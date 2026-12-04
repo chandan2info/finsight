@@ -10,7 +10,7 @@
 This matrix turns the Phase 2 entry requirements into reviewable gates. It is a readiness checklist, not approval to create production services, SQL migrations, broker topology, or frontend journeys.
 
 Phase 2 remains blocked until:
-1. Phase 1 foundation is accepted by the product owner after all applicable acceptance evidence is complete.
+1. Phase 1 foundation has been explicitly accepted by the product owner on 4 December 2026. The acceptance is recorded; it does not imply that Phase 2 contracts or production-readiness checks are complete.
 2. Identity and Workspace API, database, security, messaging and operational contracts are reviewed and explicitly approved.
 3. Frontend registration, verification, post-verification setup, setup-pending, login and error-state designs are approved.
 4. Existing service/build baselines and migration ownership are inspected before executable migrations are authored.
@@ -21,7 +21,7 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 
 | Gate | Required evidence | Current assessment | Exit condition |
 |---|---|---|---|
-| P2-0 Phase 1 foundation | Phase 1 acceptance checklist, clean-checkout evidence, CI and Compose runtime evidence, docs/security conventions | CI backend, frontend, hygiene and full Compose runtime/restart jobs passed in run 47373997733; product-owner Phase 1 acceptance and remaining checklist evidence still open | Product owner explicitly accepts Phase 1 |
+| P2-0 Phase 1 foundation | Phase 1 acceptance checklist, clean-checkout evidence, CI and Compose runtime evidence, docs/security conventions | **Accepted by product owner on 4 December 2026.** CI backend, frontend, hygiene and full Compose runtime/restart jobs passed in run 47373997733. Manual setup on the user's macOS host has not been performed and is not represented as verified. | **Complete — explicit product-owner acceptance recorded.** |
 | P2-1 API contracts | Reviewed Identity and Workspace OpenAPI operations, schemas, errors, auth, idempotency, pagination/versioning where applicable | WP-04 setup API proposal exists; full Identity/Workspace API contract is not final | OpenAPI review approved; CI validates compatibility and negative cases |
 | P2-2 Database contracts | Service-owned schemas, constraints, indexes, retention, migration order and rollback/forward-fix policy | WP-04 logical database proposal exists; it is not executable SQL and must be reconciled with actual service modules/Flyway baselines | Both service owners approve schema and ordered migration plan; migration tests pass |
 | P2-3 Security and privacy | Token lifecycle, cookie/CSRF, password policy, abuse controls, email delivery, audit/privacy and recovery decisions | Several principles approved; material implementation values remain open | Security review signs off all decisions and threat scenarios |
@@ -164,7 +164,7 @@ Release requires all critical tests green, documented operational runbooks, revi
 
 ## 9. Execution sequence after gates
 
-1. Close Phase 1 acceptance and obtain explicit product-owner sign-off.
+1. **Complete:** product-owner Phase 1 acceptance recorded on 4 December 2026.
 2. Review and approve complete Identity/Workspace OpenAPI contracts.
 3. Review and approve database contracts and ordered migrations against real service baselines.
 4. Approve security/privacy decisions and threat model.
@@ -178,6 +178,6 @@ Release requires all critical tests green, documented operational runbooks, revi
 ## 10. Current evidence and explicit non-claims
 
 - Phase 1 CI run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
-- This does not mean Phase 1 is accepted: clean-checkout/reproducibility, remaining frontend shell/routing and runtime documentation checks must be evidenced, Library blueprint reconciliation remains open, and the product owner must explicitly accept Phase 1.
+- The product owner explicitly accepted Phase 1 on 4 December 2026. CI run 47373997733 passed backend, frontend, hygiene and Compose runtime/restart checks. Manual macOS setup was not performed in this session and is not claimed. Phase 2 remains gated by its own API, database, security, messaging, UX and executable test contracts.
 - WP-04 lifecycle and six implementation decisions are approved; detailed API and database proposals remain subject to review as described above.
 - No production Identity/Workspace service implementation, production migration, or live WP-04 workflow is claimed by this matrix.
