@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsight.dev/contracts/events/identity-workspace-provisioning/personal-workspace-provisioned.v1.schema.json",
+  "title": "PersonalWorkspaceProvisioned.v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provisioningId", "userId", "workspaceId", "ownerMembershipId", "workspaceType", "provisionedAt"],
+  "properties": {
+    "provisioningId": { "type": "string", "format": "uuid" },
+    "userId": { "type": "string", "format": "uuid" },
+    "workspaceId": { "type": "string", "format": "uuid" },
+    "ownerMembershipId": { "type": "string", "format": "uuid" },
+    "workspaceType": { "const": "PERSONAL" },
+    "provisionedAt": { "type": "string", "format": "date-time" }
+  }
+}

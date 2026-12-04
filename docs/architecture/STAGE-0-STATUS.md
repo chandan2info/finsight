@@ -1,6 +1,6 @@
 # FinSight Stage 0 Status
 
-Status: Architecture direction approved; implementation contracts and executable compatibility validation remain open.
+Status: WP-03 compatibility slice validated; WP-04 provisioning contract and six implementation decisions approved; detailed OpenAPI/DB contracts and production implementation remain open.
 
 ## Approved decisions
 
@@ -32,10 +32,22 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - CI run 47300369620 passed all four jobs: backend integration, Angular install/build and Playwright, Testcontainers 2.0.5 PostgreSQL, and OpenTelemetry 1.68.0 OTLP export. The generated `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`; `npm ci` and Playwright passed in that run. The final workflow uses the committed lockfile with read-only permissions; all four jobs passed in PR CI run 47300642537.
 - CI pins TypeScript 6.0.3, and `package-lock.json` is committed. The final workflow uses read-only permissions and `npm ci` directly; all four jobs passed in PR CI run 47300642537.
 
+## WP-04 Identity–Workspace provisioning contract — approved direction
+
+- Completion is event-driven: Workspace publishes `PersonalWorkspaceProvisioned.v1` through its transactional outbox; Identity consumes it through its inbox.
+- `UserEmailVerified.v1` triggers Workspace provisioning; `UserRegistered.v1` remains registration-only.
+- Workspace creates one Personal workspace and OWNER membership atomically, then emits `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1`.
+- Identity activates the user only after the completion event is committed. No login or token issuance while the user is `PENDING_VERIFICATION` or `PENDING_SETUP`.
+- Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`.
+- Payload schemas: `contracts/events/identity-workspace-provisioning/`.
+- Six WP-04 implementation decisions are approved and recorded in `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md`; implementation sequence is in `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`.
+- Approved: dedicated Workspace `personal_workspace_provisioning` table; durable topic exchanges/consumer queues/manual ack/publisher confirms/consumer-specific retry and DLQ; five retry delays (5s, 30s, 2m, 10m, 30m); setup-status endpoint with opaque scoped continuation token and 2s/5s/10s polling capped at 2m; post-verification country/currency selection with editable `IN`/`INR` and `Personal` defaults; shared versioned JSON Schema event envelope and format assertions.
+- Still required before production: exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; detailed OpenAPI and database schemas/migrations; executable schema/contract/integration/security/failure-injection tests.
+
 ## Remaining gates before implementation
 
-1. Complete reproducible compatibility validation: all four jobs passed in run 47300369620, including committed-lockfile `npm ci`, Angular build and Playwright. The simplified read-only workflow passed on latest PR head `fa6433a898dd86b523efcdd73deb531e4bda24ef` in run 47300642537.
-2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
+1. WP-03 compatibility slice passed in final CI run 47300642537; broader production security, resilience, observability, load and deployment gates remain.
+2. Finalise WP-04 OpenAPI and database contracts/migrations, then implement the approved sequence and pass contract, integration, failure-injection and security tests. Set and validate token TTL, retention, alert thresholds and RabbitMQ resource sizing before production.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.
 5. Agree retention periods, deletion grace, legal holds, backup lifecycle, RPO and RTO before production.

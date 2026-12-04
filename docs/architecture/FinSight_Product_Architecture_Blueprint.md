@@ -1,12 +1,14 @@
 # FinSight --- Product, Architecture & Implementation Blueprint
 
 **Document type:** Product requirements and engineering baseline\
-**Version:** 1.1\
+**Version:** 1.2\
 **Status:** Approved direction / detailed implementation contracts to be
 validated\
 **Product:** FinSight\
 **Market strategy:** India first, expandable globally\
 **Last updated:** 4 December 2026
+
+**WP-04 update:** Identity–Workspace provisioning contract and all six implementation decisions approved on 4 December 2026; see `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md` and `contracts/events/identity-workspace-provisioning/`.
 
 ------------------------------------------------------------------------
 
@@ -1215,8 +1217,10 @@ Use versioned domain events. Initial event catalogue:
 
   Event                                 Producer         Consumers
   ------------------------------------- ---------------- -------------------------
-  `UserRegistered.v1`                   Identity         Workspace, Notification
+  `UserRegistered.v1`                   Identity         Notification
+  `UserEmailVerified.v1`                Identity         Workspace
   `WorkspaceCreated.v1`                 Workspace        Account, Analytics
+  `PersonalWorkspaceProvisioned.v1`     Workspace        Identity
   `AccountCreated.v1`                   Account          Import, Analytics
   `DocumentUploaded.v1`                 Import           Import workers
   `ImportCompleted.v1`                  Import           Transaction, Investment
@@ -1592,16 +1596,25 @@ not proof that implementation or compatibility testing has occurred.
 -   Registration creates a PENDING_VERIFICATION user. Verification moves
     the user to PENDING_SETUP and emits `UserEmailVerified.v1` through the
     Identity outbox.
--   Workspace consumes the event idempotently, provisions a Personal
-    workspace and OWNER membership, and emits `WorkspaceCreated.v1`.
--   Identity activates the account only after successful workspace
-    provisioning. Login and token issuance are unavailable before both
-    verification and provisioning complete.
--   `UserRegistered.v1` retains registration semantics; Workspace
-    provisioning is triggered by `UserEmailVerified.v1`.
--   Events must not contain passwords, verification tokens, or refresh
-    tokens. Exact event schemas and the provisioning-success contract
-    remain to be finalised.
+-   Workspace consumes `UserEmailVerified.v1` idempotently, provisions a Personal
+    workspace and OWNER membership in one local transaction, and writes
+    `WorkspaceCreated.v1` plus `PersonalWorkspaceProvisioned.v1` to its outbox.
+-   `PersonalWorkspaceProvisioned.v1` is the authoritative completion acknowledgement
+    consumed by Identity. Identity activates the user only after committing
+    that acknowledgement; login and token issuance remain unavailable before
+    both verification and provisioning complete.
+-   `UserRegistered.v1` retains registration semantics and is not the
+    Workspace provisioning trigger.
+-   Identity and Workspace use transactional outbox/inbox records, unique
+    event IDs, idempotent consumers, retries, dead-letter handling and safe
+    redrive. No cross-service database access or foreign keys are permitted.
+-   Event payloads must not contain passwords, verification tokens, JWTs,
+    refresh tokens, email addresses, or financial data.
+-   WP-04 event payload schemas and lifecycle contract are documented in
+    `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md` and
+    `contracts/events/identity-workspace-provisioning/`. Broker topology,
+    retry limits, DLQ retention, setup-status API, and defaults for workspace
+    naming/currency/country remain open implementation decisions.
 -   Approved authentication direction: short-lived JWT access token
     (10-minute proposal), rotating opaque refresh token (7-day idle and
     30-day absolute proposals), asymmetric signing with `kid`, hashed
@@ -1664,9 +1677,11 @@ The official-source review and version rationale are recorded in `docs/architect
     Spring Boot, Maven, Angular, Node, TypeScript, PostgreSQL, RabbitMQ,
     gateway, migration, and test-tool matrix. Record exact patch versions
     and reproducible build evidence.
-2.  Finalise the Identity-to-Workspace provisioning-success contract,
-    `UserEmailVerified.v1`, `WorkspaceCreated.v1`, event versioning,
-    outbox/inbox behaviour, retry, idempotency, and failure recovery.
+2.  Implement and validate the approved WP-04 Identity–Workspace contract:
+    `UserEmailVerified.v1`, `WorkspaceCreated.v1`, and
+    `PersonalWorkspaceProvisioned.v1`, including outbox/inbox, retry,
+    idempotency, dead-letter handling, and recovery. The documentation and
+    payload schemas are now approved; operational broker/API details remain open.
 3.  Finalise service OpenAPI contracts, trusted actor/workspace context,
     error schemas, idempotency rules, and service-to-service security.
 4.  Finalise service-owned database schemas, types, indexes, constraints,
@@ -1725,8 +1740,30 @@ production integration is implied by this blueprint update.
   2026-12-04                          Completed Stage 0 review; recorded
                                       compatibility and contract gates
                                       as prerequisites to implementation
+
+  2026-12-04                          Approved WP-04 event-driven
+                                      provisioning completion using
+                                      PersonalWorkspaceProvisioned.v1;
+                                      contract and payload schemas documented
   -----------------------------------------------------------------------
 
 ------------------------------------------------------------------------
+
+
+
+## WP-04 implementation decisions — approved 4 December 2026
+
+The product owner explicitly approved all six recommendations in `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md`. These are implementation requirements for WP-04, subject to the verification gates below.
+
+1. **Provisioning persistence:** Workspace DB owns a dedicated `personal_workspace_provisioning` table. Enforce unique external Identity user ID, provisioning ID and workspace ID. The provisioning record, Personal workspace, OWNER membership, inbox completion and both outgoing outbox events commit atomically in one Workspace DB transaction. No cross-service foreign keys.
+2. **RabbitMQ:** use durable topic exchanges `identity.events` and `workspace.events`; versioned routing keys; one independent durable queue per consumer; persistent messages; publisher confirms; manual acknowledgement only after local transaction commit; quorum queues for critical workflow queues subject to resource validation; separate retry queues and per-consumer DLQs; audited redrive preserves event ID and correlation ID. Account/Analytics consumers must not block Identity activation.
+3. **Retries and quarantine:** five delayed retries at approximately 5 seconds, 30 seconds, 2 minutes, 10 minutes and 30 minutes, then DLQ, for transient infrastructure failures only. Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately. DLQ/outbox retention and alert thresholds remain explicit deployment configuration and production acceptance items.
+4. **Setup status:** expose `GET /api/v1/auth/setup-status`, protected by a high-entropy short-lived opaque continuation token issued after successful verification; store only its hash and bind it to the user/provisioning workflow. It is not an access/refresh token and grants no workspace/financial access. Never look up by email. Return only `PENDING_SETUP` or `READY` with conservative retry guidance; generic invalid/expired response, rate limiting, no-store and no secret logging. Poll at 2s, then 5s, then 10s; stop after 2 minutes. Exact token TTL is set in the detailed security/API contract and tested before implementation.
+5. **Workspace defaults:** collect country and preferred base currency in post-verification setup before provisioning. Visible editable defaults: country `IN`, base currency `INR`; workspace display name `Personal`, editable later. Validate country/currency ISO codes. Persist on Workspace; never overwrite actual account currency from workspace base currency. Never infer from IP.
+6. **Event contract validation:** define a versioned shared JSON Schema envelope with `eventId`, `eventType`, `eventVersion`, `occurredAt`, `producer`, `correlationId`, `aggregateId`, and `payload`. Keep event payload schemas separate. Validate envelope and payload at producer and consumer boundaries; enable UUID and RFC 3339 date-time format assertions. Additive compatible payload changes remain within a version; breaking changes require a new event version. Broker headers/routing metadata stay outside domain payload.
+
+**Approved implementation sequence:** freeze envelope and compatibility rules; finalise Identity/Workspace OpenAPI contracts; finalise service-owned logical schemas and Flyway migrations; implement service-local inbox/outbox and dispatchers; implement Identity verification producer and Workspace provisioning consumer; implement Workspace completion producer and Identity activation consumer; add RabbitMQ topology/retries/DLQ/redrive/metrics; execute contract, integration, failure-injection, security and end-to-end tests.
+
+**Not waived by this approval:** detailed OpenAPI and SQL migration review; exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; Draft 2020-12 schema validator and format-assertion tests; operational, security and production-readiness acceptance. No production implementation is claimed by this documentation approval.
 
 **End of blueprint.**
