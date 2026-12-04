@@ -348,7 +348,7 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Added `docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md` to define future service health/readiness, structured logging, W3C trace context, application correlation and OpenTelemetry conventions. It explicitly distinguishes documented conventions and isolated OTLP compatibility evidence from production runtime instrumentation.
 - Updated README with architecture/engineering reference links.
 - Updated the Phase 1 baseline with evidence and remaining gaps.
-- Important gap: current Angular app is a neutral single-root shell; it has no Angular Router dependency or route foundation. No product journey was added. This remains an explicit Phase 1 acceptance decision; do not add routes or business pages without an approved scope/design.
+- Minimal Angular Router foundation now implemented: neutral home route, wildcard not-found route and return-home link. No product journeys, authentication screens or workspace provisioning were added. Push CI run `47381691075` passed all four jobs; PR run `47381703840` passed all four jobs after a transient Maven Wrapper checksum failure was retried successfully.
 - Runtime health/logging/tracing is deferred until an approved runnable service exists; do not add a generic runtime or placeholder microservices.
 - Manual setup on the user's macOS host has not been observed in this session. CI clean-checkout evidence is available but does not replace that local smoke check if required by the owner.
 - Library blueprint reconciliation remains open (Library v1.1 versus GitHub v1.2).
@@ -363,4 +363,16 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - GitHub blueprint reconciliation commit: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
 - Final push CI run `47376481745` and PR CI run `47376492601` passed all four jobs on that exact head: backend Maven verification; frontend `npm ci`, Angular production build and tests; hygiene; and PostgreSQL/RabbitMQ Compose runtime readiness, named-volume checks, restart recovery and teardown.
 - Current branch head at this review: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
-- PR #7 remains open as a draft, not merged. Phase 1 has not been product-owner accepted. Open decisions remain: whether a minimal Angular Router shell is required in Phase 1, whether manual macOS setup evidence is required, and explicit product-owner acceptance. Runtime health/logging/tracing remains deferred until an approved runnable service exists.
+- PR #7 remains open as a draft, not merged. Phase 1 has not been product-owner accepted. Remaining acceptance item: manual macOS setup evidence if the product owner requires it, plus explicit product-owner acceptance. Runtime health/logging/tracing remains deferred until an approved runnable service exists.
+
+
+## 21. Minimal Angular route foundation — 4 December 2026
+
+- Product owner approved proceeding with a minimal route shell after the Phase 1 review.
+- Added `@angular/router` 22.2.7, root `RouterOutlet`, `APP_ROUTES`, neutral `PlatformHomeComponent` and wildcard `NotFoundPageComponent`.
+- Updated frontend tests to assert router bootstrap, home and wildcard routes, and ensure this foundation does not introduce login, registration or workspace provisioning.
+- Updated frontend and root README guidance.
+- First frontend CI attempt caught an over-strict test regex; corrected the test. On commit `73c20a1c08806afe55f50cccfe45314e86705098`, push run `47381691075` passed all four jobs.
+- PR run `47381703840` passed frontend, hygiene and infrastructure. Its first backend attempt hit a Maven Wrapper checksum validation failure; retrying only that failed job succeeded. No backend source/configuration change was made.
+- Updated the Phase 1 acceptance baseline and Stage 0 status to mark the minimal routing gate verified. Product journeys remain separately gated.
+- Current branch must be rechecked after this documentation update and its CI run. Do not mark Phase 1 accepted or merge PR #7 without explicit product-owner approval.
