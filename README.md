@@ -36,7 +36,7 @@ The Phase-wise Development Execution Plan is approved and merged. Mandatory back
 
 Immediate next steps:
 1. Reconcile the canonical Library blueprint with GitHub v1.2.
-2. Close Phase 0: approve Phase 1 repository/build/CI conventions and explicitly decide whether to lock the candidate technology matrix.
+2. Close Phase 0: approve Phase 1 repository/build/CI conventions and foundation acceptance checklist (technology matrix is now locked).
 3. Prepare the Phase 1 foundation implementation scope and acceptance checklist.
 4. Finalise WP-04 detailed Identity/Workspace API/database contracts and UI/UX designs in parallel.
 5. Begin Identity/Workspace implementation only after Phase 1 acceptance and both Phase 2 readiness gates.
