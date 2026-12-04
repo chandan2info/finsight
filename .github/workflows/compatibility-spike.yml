@@ -96,12 +96,12 @@ jobs:
         env:
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: commit frontend dependency lockfile"
-            git push origin "HEAD:${BRANCH_NAME}"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$GITHUB_WORKSPACE" add validation/compatibility-spike/frontend/package-lock.json
+          if ! git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
+            git -C "$GITHUB_WORKSPACE" commit -m "chore: commit frontend dependency lockfile"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:${BRANCH_NAME}"
           fi
           npm ci --no-audit --no-fund
           npm run build
