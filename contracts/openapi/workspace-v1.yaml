@@ -108,8 +108,8 @@ components:
         displayName: { type: string }
         workspaceType:
           type: string
-          enum: [PERSONAL, FAMILY, BUSINESS]
-          description: Initial onboarding provisions PERSONAL; other types require separately approved product capability.
+          const: PERSONAL
+          description: The initial Identity/Workspace slice provisions Personal workspaces only. Family and Business workspaces require separately approved product capability.
         baseCurrency:
           type: string
           pattern: '^[A-Z]{3}$'
