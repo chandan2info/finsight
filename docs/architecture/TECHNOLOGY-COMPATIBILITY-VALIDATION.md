@@ -2,14 +2,14 @@
 
 **Date:** 4 December 2026  
 **Scope:** WP-03 — conservative baseline comparison and executable compatibility spike  
-**Status:** Candidate compatibility matrix passed all four CI jobs on final read-only workflow run 47300642537; baseline remains a candidate pending broader production gates  
-**Decision state:** Proposed baseline only. Do not lock until both CI jobs pass and remaining gates are closed.
+**Status:** Product-owner-approved technology baseline (4 December 2026); compatibility slice passed, broader production-readiness gates remain open  
+**Decision state:** APPROVED AND LOCKED for Phase 1 scaffolding on 4 December 2026 by explicit product-owner approval. The listed versions/lines are the project baseline; changes require an explicit impact-reviewed decision. This lock does not certify production readiness.
 
 ## 1. Executive recommendation
 
 Do not downgrade every component mechanically. Select a mature, supported release for each component, keep related frameworks on an officially compatible release train, and pin exact versions.
 
-Candidate under test:
+Approved and locked baseline:
 
 - Java 25 LTS.
 - Spring Boot 4.1.3.
@@ -72,9 +72,8 @@ CI run 47300369620 passed all four jobs: backend Java/Spring/Gateway/PostgreSQL/
 7. Run compatibility workflow on every dependency/workflow change.
 8. Review security advisories and support lifecycle before each baseline upgrade.
 
-## 6. Remaining validation gates
+## 6. Remaining production-readiness validation gates
 
-- Full backend and frontend CI rerun on revised matrix.
 - Gateway runtime route and health test.
 - PostgreSQL 17.12 + Flyway migration.
 - RabbitMQ 4.4 + Spring AMQP 4.1.3 publish/consume.
@@ -82,6 +81,8 @@ CI run 47300369620 passed all four jobs: backend Java/Spring/Gateway/PostgreSQL/
 - Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300369620.
 - OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300369620. Production security/resilience/load tests remain open.
 - Final simplified read-only workflow using committed lockfile: passed in CI run 47300642537.
+
+The product owner approved locking this matrix on 4 December 2026. Phase 1 must use these versions/lines in generated build files, wrappers, lockfiles and local infrastructure definitions. Any required deviation must be proposed with compatibility/security/support evidence and approved before changing the baseline.
 
 A green CI run proves only this compatibility slice, not production readiness.
 

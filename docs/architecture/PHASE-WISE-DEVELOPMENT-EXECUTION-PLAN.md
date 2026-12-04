@@ -56,16 +56,16 @@ Parallelism means documentation and implementation can progress together; it doe
 
 **Remaining work**
 - Reconcile the canonical Library blueprint with the GitHub v1.2 copy.
-- Review the technology compatibility matrix and explicitly lock versions before scaffolding depends on them.
+- Technology compatibility matrix explicitly approved and locked on 4 December 2026; use it for Phase 1 scaffolding.
 - Define service API/database contract conventions and service template requirements.
-- Close the Phase 1 repository/build/CI/container contract.
+- Approve the Phase 1 repository/build/CI/container conventions and foundation acceptance checklist.
 - Continue WP-04 detailed API/security/database review in parallel with Phase 1 planning.
 - Keep unresolved production-only values visible with owners and target gates.
 
 **Exit criteria**
 - Governing blueprint and ADRs identified and version-aligned.
 - Phase 1 architecture and build conventions approved.
-- Technology versions used by generated build files explicitly approved.
+- Technology versions used by generated build files explicitly approved and locked.
 - Phase 1 acceptance criteria and CI gates agreed.
 - No unresolved product/architecture conflict affecting Phase 1.
 
@@ -334,7 +334,7 @@ Recommended next sequence:
 ## 8. Explicit non-decisions
 
 This plan does not:
-- Lock candidate technology patch versions.
+- Change the approved technology baseline without explicit impact review and product-owner approval.
 - Select a cloud provider or production object-storage vendor.
 - Set production retention, RPO/RTO, alert thresholds or token TTL.
 - Approve direct Account Aggregator/FIU integration.

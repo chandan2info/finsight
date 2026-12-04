@@ -23,7 +23,7 @@ Status: WP-03 compatibility slice validated; WP-04 provisioning contract and six
 
 The original newest-candidate spike exposed two CI defects: an unpublished Angular package version and a Flyway migration auto-configuration issue. The isolated spike is revised to test Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.3, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2.
 
-This is a proposed conservative candidate, not a locked baseline. Java 25, Node 24 and RabbitMQ 4.4 are retained rather than blindly downgraded. Official compatibility references and rationale are in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
+This technology matrix was explicitly approved and locked by the product owner on 4 December 2026. Compatibility CI evidence is recorded below; production-readiness gates remain separate. Java 25, Node 24 and RabbitMQ 4.4 are retained rather than blindly downgraded. Official compatibility references and rationale are in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
 
 - Angular 22 officially supports Node 24.15 and TypeScript 6.0; selected 22.2.7 avoids the unavailable 22.3.2 package.
 - Spring Cloud 2025.1.2 is compatible with Spring Boot 4.1.x; Gateway is 5.0.2.
@@ -62,7 +62,7 @@ Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
 
 - PR #4, `docs: add phase-wise development execution plan`, was squash-merged to `master` as `c40e3ea8650f7aba6fdb09b3c0124fa24628853d`.
 - The plan is approved for execution. Mandatory phase-wise backend contract and frontend UI/UX design gates are recorded in §9.
-- The candidate technology matrix has passed the recorded compatibility CI slice, including run `47300642537`, but it remains a proposed baseline and is not yet formally locked.
-- Phase 0 remains open: reconcile the Library blueprint, approve Phase 1 repository/build/CI conventions, and explicitly decide on technology-version locking.
+- The approved technology matrix is locked for Phase 1 scaffolding. Compatibility CI run `47300642537` passed all four jobs; broader production security, resilience, load and deployment gates remain.
+- Phase 0 remains open: reconcile the Library blueprint and approve Phase 1 repository/build/CI conventions and the foundation acceptance checklist.
 - Phase 1 platform foundation has not started. No production application service, production database/migrations, live RabbitMQ topology, cloud resource or external financial-data integration is implemented.
 - Phase 2 Identity/Workspace remains gated on detailed API/database/security contracts and approved frontend designs.

@@ -266,14 +266,14 @@ The product owner approved mandatory phase-wise backend and frontend readiness g
 
 See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detailed gate and checklist.
 
-**Current position:** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is still in PR #4 and must be merged before it becomes the master-branch governance baseline. Production application code and live business workflows have not started. Phase 0/Phase 1 readiness work remains: resolve Phase 1 build/repository conventions and technology locks, reconcile the canonical Library blueprint, and complete the relevant backend contracts and frontend designs before each respective implementation begins.
+**Current position (updated 4 December 2026):** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is merged. The technology matrix is explicitly approved and locked. Production application code and live business workflows have not started. Phase 0 remains open for Library blueprint reconciliation and approval of Phase 1 build/repository/CI conventions and acceptance criteria.
 
 
 ## 16. Phase-wise plan merge and next readiness work — 4 December 2026
 
 - PR #4 `docs: add phase-wise development execution plan` was squash-merged to `master` on 4 December 2026. Merge commit: `c40e3ea8650f7aba6fdb09b3c0124fa24628853d`.
 - The execution plan is approved for execution. Section 9 records the product-owner-approved phase-wise backend contract gate and frontend UI/UX design gate. These apply per phase; future-phase contracts/designs can be prepared in parallel.
-- The candidate technology matrix in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` passed the recorded compatibility CI slice (including PR run `47300642537`) but is still marked proposed, not formally locked. Do not silently convert it to an approved technology baseline.
-- Phase 0 remains open. Next: reconcile the Library blueprint with GitHub master v1.2; approve Phase 1 repository/build/CI conventions; explicitly decide whether to lock the candidate technology matrix; then prepare the Phase 1 foundation implementation scope and acceptance checklist.
+- The product owner explicitly approved and locked the candidate technology matrix on 4 December 2026. The recorded compatibility CI slice, including run `47300642537`, passed; broader production-readiness gates remain open.
+- Phase 0 remains open. Next: reconcile the Library blueprint with GitHub master v1.2; approve Phase 1 repository/build/CI conventions; use the approved locked technology baseline; then prepare the Phase 1 foundation implementation scope and acceptance checklist.
 - Phase 1 platform implementation has not started. No production services, production migrations, RabbitMQ topology or live workflows are claimed.
 - In parallel, finalise Phase 2 Identity/Workspace detailed API/database/security contracts and UI/UX designs. Do not begin Phase 2 business implementation until Phase 1 is accepted and both Phase 2 gates are approved.
