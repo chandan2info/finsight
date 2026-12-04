@@ -104,9 +104,11 @@ paths:
         Returns only PENDING_SETUP or READY. It does not return user profile,
         workspace details, financial data, or authentication tokens. The
         setup-continuation token is opaque, short-lived, scoped to the user and
-        provisioning workflow, and stored only as a hash. Exact token TTL is
-        intentionally unresolved and must be set in the security contract
-        before implementation.
+        provisioning workflow, and stored only as a hash. It remains usable
+        for status polling after provisioning so the client can observe READY;
+        it is revoked only according to the approved expiry/security policy.
+        Exact token TTL is intentionally unresolved and must be set in the
+        security contract before implementation.
       security:
         - setupContinuation: []
       parameters:
