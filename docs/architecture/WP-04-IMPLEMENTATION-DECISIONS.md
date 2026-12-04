@@ -1,10 +1,10 @@
-# WP-04 — Implementation Decisions (Approval Required)
+# WP-04 — Implementation Decisions (Approved)
 
-**Status:** Recommendation proposal; none of the decisions below is approved until the product owner confirms it.  
+**Status:** All six decisions explicitly approved by the product owner on 4 December 2026.  
 **Parent contract:** `WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
 **Implementation plan:** `WP-04-IMPLEMENTATION-PLAN.md`
 
-This document resolves the implementation-plan questions into recommended defaults for review. It does not alter the approved event lifecycle or authorize production implementation.
+This document records the six approved implementation decisions. It does not change the approved event lifecycle. Implementation must follow the approved sequence and retain the verification gates below.
 
 ## Decision 1 — Durable Personal workspace provisioning record
 
@@ -44,7 +44,7 @@ Recommended baseline:
 - Separate retry queues with TTL/dead-letter routing, not immediate hot-loop requeue.
 - Keep event identity and correlation ID unchanged on redrive.
 
-**Proposed retry schedule (approval required):** 5 delayed retries at approximately 5 seconds, 30 seconds, 2 minutes, 10 minutes and 30 minutes, then DLQ. Retry only transient infrastructure failures. Invalid schema, unsupported event version, untrusted producer, unknown user and conflicting provisioning identity should be quarantined immediately.
+**Approved retry schedule:** 5 delayed retries at approximately 5 seconds, 30 seconds, 2 minutes, 10 minutes and 30 minutes, then DLQ. Retry only transient infrastructure failures. Invalid schema, unsupported event version, untrusted producer, unknown user and conflicting provisioning identity should be quarantined immediately.
 
 Rationale: bounded recovery without indefinite message churn. These timings are an initial operational proposal, not an SLO; tune them against the expected registration experience and alerting/support coverage.
 
@@ -66,7 +66,7 @@ Proposed behaviour:
 - Generic invalid/expired responses, strict rate limits, short expiry, no-store caching, no secrets in logs.
 - Once ready, user proceeds through the normal login flow; normal tokens are still issued only after Identity has committed `ACTIVE`.
 
-**Proposed polling policy:** start at 2 seconds, increase to 5 seconds, then 10 seconds; stop after 2 minutes and show a “setup is taking longer” message with a safe retry path. The exact schedule and token lifetime require approval and security review.
+**Proposed polling policy:** start at 2 seconds, increase to 5 seconds, then 10 seconds; stop after 2 minutes and show a “setup is taking longer” message with a safe retry path. The polling schedule is approved; the exact continuation-token TTL must be set in the security/API contract and validated in security tests before implementation.
 
 Rationale: avoids making a user guess whether setup completed while preserving the invariant that setup-pending users receive no authenticated application session.
 
@@ -84,7 +84,7 @@ Proposed India-first defaults:
 
 If registration is intentionally kept minimal, collect country/currency in the post-verification setup step before Workspace provisioning. The event should carry only the fields required by Workspace to provision; do not put email or financial data in it.
 
-**Decision required:** whether the product wants country/currency in registration or in the post-verification setup step. The India defaults above are recommendations, not assumptions to hard-code.
+**Approved collection point:** collect country and preferred base currency in the post-verification setup step, before Workspace provisioning. Defaults are `IN` and `INR`, visibly editable. Workspace display name defaults to `Personal`; it remains editable in Workspace settings.
 
 ## Decision 5 — Shared event envelope and schema validation
 
@@ -117,4 +117,6 @@ After approval:
 
 ## Approval record
 
-No decision is approved by the existence of this document. Record explicit product-owner approval for each decision before updating the canonical blueprint or treating these values as implementation requirements.
+**Approved by product owner: 4 December 2026 — all six decisions approved as written, with the following explicit interpretation of Decision 4:** country and preferred base currency are collected in the post-verification setup step before provisioning; `IN` / `INR` are visible editable defaults; workspace name defaults to `Personal`.
+
+Approval covers the six decisions and proposed implementation order. It does not waive schema/API review, security review, migration tests, RabbitMQ operational acceptance, or production-readiness gates.
