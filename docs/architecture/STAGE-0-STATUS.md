@@ -21,7 +21,7 @@ Status: Architecture direction approved; implementation contracts and executable
 
 ## WP-03 technology compatibility assessment — 4 December 2026
 
-The original newest-candidate spike exposed two CI defects: an unpublished Angular package version and a Flyway migration auto-configuration issue. The isolated spike is revised to test Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.0, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2.
+The original newest-candidate spike exposed two CI defects: an unpublished Angular package version and a Flyway migration auto-configuration issue. The isolated spike is revised to test Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.3, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2.
 
 This is a proposed conservative candidate, not a locked baseline. Java 25, Node 24 and RabbitMQ 4.4 are retained rather than blindly downgraded. Official compatibility references and rationale are in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
 
@@ -30,7 +30,7 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - PostgreSQL 17.12 remains supported through November 2029.
 - RabbitMQ 4.4 is retained because its support horizon is longer than 4.3.
 - CI must prove the full selected slice; no success is claimed yet.
-- Reproducibility still requires committed npm lockfile and `npm ci`.
+- CI now pins TypeScript 6.0.3, generates a temporary lockfile and runs `npm ci`; a committed lockfile remains required for reproducible dependency resolution.
 
 ## Remaining gates before implementation
 
