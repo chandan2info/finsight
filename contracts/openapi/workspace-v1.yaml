@@ -195,7 +195,6 @@ components:
           format: date-time
     ProblemDetails:
       type: object
-      additionalProperties: false
       description: RFC 9457 Problem Details with stable FinSight extensions.
       additionalProperties: true
       required: [type, title, status, code, traceId]
