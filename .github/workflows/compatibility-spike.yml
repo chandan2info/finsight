@@ -1,0 +1,86 @@
+name: WP-03 Compatibility Spike
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "validation/compatibility-spike/**"
+      - ".github/workflows/compatibility-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Java 25 / Spring Boot 4.2 / Gateway / PostgreSQL / RabbitMQ
+    runs-on: ubuntu-latest
+    container:
+      image: maven:3.10.2-eclipse-temurin-25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: finsight_spike
+          POSTGRES_USER: finsight
+          POSTGRES_PASSWORD: spike-only-password
+        options: >-
+          --health-cmd "pg_isready -U finsight -d finsight_spike"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.4-management
+        env:
+          RABBITMQ_DEFAULT_USER: finsight
+          RABBITMQ_DEFAULT_PASS: spike-only-password
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/finsight_spike
+      SPRING_DATASOURCE_USERNAME: finsight
+      SPRING_DATASOURCE_PASSWORD: spike-only-password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: finsight
+      SPRING_RABBITMQ_PASSWORD: spike-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify toolchain
+        run: |
+          java -version
+          mvn -version
+          test "$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version =/ {print $3}')" = "25"
+          test "$(mvn -version | awk '/Apache Maven/ {print $3}')" = "3.10.2"
+      - name: Build and run integration smoke tests
+        working-directory: validation/compatibility-spike/backend
+        run: mvn --batch-mode --no-transfer-progress verify
+
+  frontend:
+    name: Angular 22 / TypeScript 6 / Playwright
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          cache: npm
+          cache-dependency-path: validation/compatibility-spike/frontend/package-lock.json
+      - name: Verify Node and npm
+        run: |
+          node --version
+          npm --version
+          node -e "const major=Number(process.versions.node.split('.')[0]); if (major !== 24) process.exit(1)"
+      - name: Install and build Angular
+        working-directory: validation/compatibility-spike/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Run Playwright browser smoke test
+        working-directory: validation/compatibility-spike/frontend
+        run: |
+          npm run e2e
