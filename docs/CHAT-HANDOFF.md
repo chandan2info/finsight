@@ -241,3 +241,29 @@ This is a contract/documentation change only. No application code, API implement
 - Contract review clarified that the setup-continuation token must remain usable for status polling after provisioning so the client can observe `READY`; revocation follows the still-open TTL/security policy.
 - PR description validation text must reflect that Draft 2020-12 JSON Schema validation with UUID/date-time format assertions and OpenAPI 3.1 validation are now automated in GitHub Actions.
 - PR #3 remains draft and unmerged. Keep it unmerged until the latest head check is green and the user explicitly approves merging.
+
+
+## 14. Phase-wise development execution plan — 4 December 2026
+
+- Added `docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md` on branch `docs/phase-wise-development-execution-plan`.
+- The plan formalises contract-first, phase-wise implementation with parallel contract finalisation. It defines Phase 0 readiness, Phase 1 platform foundation, Identity/Workspace, Account/Import, Transaction Intelligence, Investment/Market Data, Analytics/Planning, AI Intelligence and cross-cutting production-readiness gates.
+- The plan is delivery sequencing only. It does not lock candidate technology versions, choose a cloud/object-storage vendor, set unresolved token/retention/RPO/RTO values, approve direct AA/FIU integration, change service boundaries or author production migrations.
+- Phase 1 is limited to monorepo/build/frontend foundation, local infrastructure, CI, developer conventions and validated cross-cutting scaffolding. It does not claim Identity/Workspace or other financial workflows are implemented.
+- WP-04 detailed API/security/database decisions are to be finalised in parallel with Phase 1; Identity/Workspace production implementation remains gated on approved detailed contracts and inspected Flyway baselines.
+- At this point the plan is proposed for review in a PR; it is not yet merged or treated as an approved change to the governing blueprint.
+- Library blueprint reconciliation remains outstanding: GitHub `master` v1.2 is the verified working baseline; the Library copy was last verified as v1.1.
+
+
+## 15. MVP delivery governance decision — 4 December 2026
+
+The product owner approved mandatory phase-wise backend and frontend readiness gates:
+- Backend implementation for a phase/capability requires approved API contracts, database schemas/migration approach, applicable event/integration contracts, security/authorization, failure/idempotency behaviour and acceptance/test criteria.
+- Frontend implementation for a phase/capability requires approved page layouts, user journeys, wireframes/high-fidelity designs, responsive behaviour, reusable components, design tokens/colour/theme/typography, interaction and all relevant loading/empty/error/success/disabled states.
+- These gates apply phase by phase, not to the entire future roadmap. Future-phase contracts and designs may be prepared in parallel with the current phase.
+- After both relevant gates are approved, backend and frontend can be implemented incrementally in parallel against those baselines, with continuous integration/testing and phase acceptance.
+- Platform foundation work can proceed once its own architecture/build/infrastructure scope and acceptance criteria are approved; it must not implement business workflows whose gates remain open.
+- Approved changes require explicit impact analysis and approval; update contracts/designs/tests before implementation. No silent changes to scope, architecture, financial semantics or UX baselines.
+
+See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detailed gate and checklist.
+
+**Current position:** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is still in PR #4 and must be merged before it becomes the master-branch governance baseline. Production application code and live business workflows have not started. Phase 0/Phase 1 readiness work remains: resolve Phase 1 build/repository conventions and technology locks, reconcile the canonical Library blueprint, and complete the relevant backend contracts and frontend designs before each respective implementation begins.
