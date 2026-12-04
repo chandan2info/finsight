@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: FinSight Workspace API
+  version: 1.0.0
+  description: |
+    Phase 2 contract proposal for authenticated access to Workspace-owned
+    workspace and membership information. Initial Personal workspace creation
+    is event-driven through the approved Identity/Workspace provisioning
+    workflow; clients must not create the initial Personal workspace directly.
+x-contract-status: proposed-for-product-and-security-review
+servers:
+  - url: /api/v1
+tags:
+  - name: Workspaces
+paths:
+  /workspaces:
+    get:
+      tags: [Workspaces]
+      operationId: listMyWorkspaces
+      summary: List workspaces accessible to the authenticated user
+      description: |
+        Returns only workspaces for which the authenticated user has an active
+        membership. Workspace Service derives the user identity from trusted
+        gateway-authenticated context/access-token claims and verifies membership
+        server-side. A client-supplied workspace ID is never proof of access.
+        Pagination strategy is intentionally left open pending expected
+        membership cardinality and product UX review.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Workspaces accessible to the current user.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /workspaces/{workspaceId}:
+    get:
+      tags: [Workspaces]
+      operationId: getMyWorkspace
+      summary: Read a workspace the user belongs to
+      description: |
+        Requires an active membership. The service must authorize the
+        authenticated user against the requested workspace on every request.
+        Return a generic not-found response for inaccessible workspace IDs
+        unless the security review explicitly approves a different disclosure
+        policy. No cross-service database lookup is permitted.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Workspace and caller membership context.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceDetails'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/WorkspaceNotFound'
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NoStore:
+      name: Cache-Control
+      in: header
+      required: false
+      schema: { type: string, const: no-store }
+      description: Client request hint; server responses must set Cache-Control: no-store.
+  schemas:
+    WorkspaceSummary:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole]
+      properties:
+        workspaceId: { type: string, format: uuid }
+        displayName: { type: string }
+        workspaceType:
+          type: string
+          enum: [PERSONAL, FAMILY, BUSINESS]
+          description: Initial onboarding provisions PERSONAL; other types require separately approved product capability.
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        membershipRole:
+          type: string
+          description: Role assigned to the authenticated caller; initial owner is OWNER.
+    WorkspaceDetails:
+      allOf:
+        - $ref: '#/components/schemas/WorkspaceSummary'
+        - type: object
+          additionalProperties: false
+          required: [status, createdAt]
+          properties:
+            status:
+              type: string
+              enum: [ACTIVE, SUSPENDED, ARCHIVED]
+            createdAt:
+              type: string
+              format: date-time
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+  responses:
+    Unauthenticated:
+      description: Access token missing, invalid or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    WorkspaceNotFound:
+      description: Workspace does not exist or is not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
