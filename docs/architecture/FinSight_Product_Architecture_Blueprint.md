@@ -1655,8 +1655,8 @@ The official-source review and version rationale are recorded in `docs/architect
 - PostgreSQL 17.12 is a supported mature release; PostgreSQL 18 remains supported, so this is a maturity preference, not a technical requirement.
 - RabbitMQ 4.4 is retained because its published support horizon is longer than RabbitMQ 4.3.
 - Spring Boot 4.1 uses `spring-boot-starter-amqp` for classic RabbitMQ AMQP 0.9.1. Boot 4.2 renamed/split these starters; do not mix starter names across Boot generations.
-- The first CI run showed Java compilation and PostgreSQL/RabbitMQ connections succeeded, but a migration assertion failed because Flyway auto-configuration was absent. Frontend install failed on an unpublished Angular version. Corrective changes are in the WP-03 branch; rerun is pending.
-- A green compatibility spike remains mandatory. A committed npm lockfile is still required for reproducibility; CI currently generates a temporary lockfile and executes `npm ci`. Testcontainers 2.x, OpenTelemetry export, security, resilience, load and production deployment remain outside this proof.
+- The initial CI run exposed missing Flyway auto-configuration and an unpublished Angular package version; both were corrected. CI run 47300369620 passed all four jobs: backend integration; Angular install/build and Playwright; Testcontainers 2.0.5 PostgreSQL start/query; and OpenTelemetry 1.68.0 OTLP/HTTP protobuf export. The generated `package-lock.json` is committed. The workflow is now read-only and uses `npm ci` directly from the committed lockfile; verify that simplified workflow on the latest branch head before locking the baseline.
+- A green compatibility spike remains mandatory. `package-lock.json` is committed and was exercised by `npm ci` in CI run 47300369620. The final workflow now runs `npm ci` directly from the committed lockfile with read-only permissions; final rerun pending. Testcontainers 2.x, OpenTelemetry export, security, resilience, load and production deployment remain outside this proof.
 
 ### 24.6 Mandatory pre-implementation validation gates
 
