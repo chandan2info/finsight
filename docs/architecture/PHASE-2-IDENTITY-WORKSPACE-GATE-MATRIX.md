@@ -200,3 +200,11 @@ Release requires all critical tests green, documented operational runbooks, revi
 - Exact refresh lost-response grace duration and persistence mechanics remain open for implementation threat review and failure tests. Numeric rate limits, actual deployment Origin/CORS allowlist, issuer/audience values, signing-key custody/rotation runbooks, audit retention and independent security review remain open.
 - Latest contract validation on prior head 1d609511611d388dad140d80f3b203b9752e466f failed because Workspace OpenAPI referenced components/responses/InvalidRequest while defining it under components/schemas. Platform Foundation CI passed on that prior head, but contract validation did not.
 - API approval does not authorize production implementation. Next gate: service-owner review and freeze of the corrected OpenAPI contracts, then logical database/data ownership and migration contracts, messaging operational decisions, and approved frontend UX/state designs. Production services remain blocked until all applicable gates pass.
+
+
+## 12. Approved API contract validation — 5 December 2026
+
+- Final Identity/Workspace OpenAPI contracts and strengthened validator are on branch head 4c88af44bd884be4c99f1648ce2c841c89c60e03.
+- WP-04 Contract Validation run 47442372991 passed on that exact head. It validates event schemas/fixtures, OpenAPI 3.1 documents, all local JSON Pointer references, approved ProblemDetails structure, registration/setup idempotency declarations and the Workspace response-component structure.
+- Platform Foundation CI run 47442372960 passed all four jobs on that exact head: backend, frontend, hygiene and infrastructure. The first backend attempt hit the known transient Maven Wrapper SHA-256 verification failure; retrying only the failed backend job succeeded. Infrastructure readiness/recovery, frontend checks and hygiene passed.
+- API-01–API-13 are now recorded as product-owner approved. Service-owner review and the remaining database, messaging, UX, test and independent security gates remain open. No production service, executable migration or API endpoint has been implemented.
