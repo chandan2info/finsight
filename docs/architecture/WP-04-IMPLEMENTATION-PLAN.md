@@ -20,10 +20,16 @@ Transaction A — successful email verification:
 2. Validate challenge hash, expiry, unused status and user binding.
 3. Mark the challenge consumed.
 4. Transition `PENDING_VERIFICATION` → `PENDING_SETUP`.
-5. Insert one `UserEmailVerified.v1` outbox record with a stable `provisioningId`.
-6. Commit before returning the verification-started response.
+5. Commit before returning the verification-success/setup-required response. Do not create a provisioning outbox event in this transaction.
 
-Transaction B — provisioning acknowledgement:
+Transaction B — post-verification setup submission and provisioning request:
+1. Require the verified user to be in `PENDING_SETUP` and validate the setup-continuation workflow.
+2. Validate country and currency against supported ISO code sets and validate the workspace display name.
+3. Create or reuse the stable `provisioningId`; reject conflicting repeated submissions.
+4. Persist the selected country, preferred base currency and workspace display name and insert one `UserEmailVerified.v1` outbox record in the same Identity DB transaction.
+5. Commit before returning the setup-submitted/provisioning-pending response.
+
+Transaction C — provisioning acknowledgement:
 1. Insert/claim the event in the Identity inbox using `eventId` as the deduplication key.
 2. Validate event type/version, trusted producer, `provisioningId`, user ID and `PERSONAL` workspace type.
 3. Require the user to be `PENDING_SETUP`, or already `ACTIVE` with the same provisioning/workspace identity.
@@ -60,7 +66,7 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 
 | Table | Proposed purpose and important fields |
 |---|---|
-| `users` | Existing identity aggregate; add/confirm `status`, `email_verified_at`, `workspace_provisioning_status`, `provisioning_id`, `workspace_id`, `owner_membership_id`, `version`. Workspace IDs are external references, not FKs. |
+| `users` | Existing identity aggregate; add/confirm `status`, `email_verified_at`, `workspace_provisioning_status`, `provisioning_id`, `workspace_id`, `owner_membership_id`, `setup_country_code`, `setup_base_currency`, `setup_workspace_display_name`, `version`. Workspace IDs are external references, not FKs. |
 | `email_verification_tokens` | `id`, `user_id` FK, `token_hash` unique, `expires_at`, `consumed_at`, `created_at`. Never persist raw tokens. |
 | `outbox_events` | `event_id` unique, `aggregate_type`, `aggregate_id`, `event_type`, `event_version`, `correlation_id`, `payload`, `occurred_at`, `created_at`, `published_at`, `publish_attempts`, `last_error`. |
 | `inbox_events` | `event_id` unique, `event_type`, `producer`, `correlation_id`, `received_at`, `processed_at`, `status`, `failure_code`. Persist only the minimum payload needed for audit/replay policy. |
