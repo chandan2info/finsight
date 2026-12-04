@@ -1767,3 +1767,15 @@ The product owner explicitly approved all six recommendations in `docs/architect
 **Not waived by this approval:** detailed OpenAPI and SQL migration review; exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; Draft 2020-12 schema validator and format-assertion tests; operational, security and production-readiness acceptance. No production implementation is claimed by this documentation approval.
 
 **End of blueprint.**
+
+### 24.2.1 Post-verification setup sequencing clarification (4 December 2026)
+
+The product owner approved the following refinement to Decision 4 and the WP-04 lifecycle:
+
+- Successful email verification moves Identity to `PENDING_SETUP` but does not publish `UserEmailVerified.v1`.
+- The user completes a post-verification setup form with editable defaults: country `IN`, preferred base currency `INR`, and workspace display name `Personal`.
+- Identity validates and persists these values and the provisioning workflow, then writes `UserEmailVerified.v1` to its outbox atomically.
+- The `UserEmailVerified.v1` payload contains `countryCode`, `baseCurrency`, and `workspaceDisplayName` alongside the existing user, verification and provisioning identifiers.
+- Workspace uses the event values to create the Personal workspace and OWNER membership. Workspace base currency never overwrites an account's actual currency.
+
+This changes the sequencing of the already-approved post-verification setup step; it does not change service ownership, the provisioning trigger event name, or the completion acknowledgement.
