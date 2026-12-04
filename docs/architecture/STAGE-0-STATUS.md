@@ -79,3 +79,13 @@ Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
 - Remaining Phase 1 acceptance evidence: clean-checkout reproducibility, real Compose readiness/persistence/reset, applicable frontend shell/routing checks, and documented runtime health/logging/correlation/OpenTelemetry conventions.
 - The Phase 1 parent-only backend intentionally has no real service modules; do not add placeholders.
 - This update supersedes earlier statements in this status file that Phase 1 has not started or its repository/build/CI baseline is awaiting approval.
+
+
+## Phase 1 infrastructure CI update — 4 December 2026
+
+- Current foundation CI run `47373997733` passed all four jobs: backend, frontend, hygiene and infrastructure.
+- The infrastructure job validated Compose configuration, started PostgreSQL and RabbitMQ, verified both services' readiness, checked named persistent volumes, exercised restart/health recovery and completed teardown.
+- This provides CI-hosted runtime evidence for the local infrastructure baseline. It is not production-readiness certification and does not, alone, constitute Phase 1 acceptance.
+- Remaining Phase 1 gates: clean-checkout reproducibility and documented setup, applicable Angular shell/routing acceptance, runtime health/structured logging/correlation/OpenTelemetry conventions and evidence, WP-04 contract workflow confirmation, Library blueprint reconciliation, and explicit product-owner acceptance.
+- Phase 2 review checklist: `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md`. It is preparation only; no Phase 2 production implementation is authorised.
+- PR #7 remains open and draft. Keep it unmerged until Phase 1 acceptance and explicit owner approval.
