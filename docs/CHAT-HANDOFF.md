@@ -422,3 +422,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 
 
 - Reference follow-up: corrected the OWASP JWT Cheat Sheet URL in the security decision pack. Latest branch head after this correction: `825ce41c87e9a54275d95af960211d8014443f32`. Platform Foundation CI runs `47387171889` and `47387162811` were still running on the preceding documentation commits when last checked; check the workflow for the latest head before treating CI as green.
+
+
+## 23. Product-owner approval of Phase 2 security baseline — 4 December 2026
+
+- The product owner explicitly approved SEC-01 through SEC-16 in the conversation on 4 December 2026. Recorded in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md`; the approval is product-owner policy approval, not independent security certification.
+- Updated Identity OpenAPI proposal to reflect the approved 15-character password minimum (with support for at least 128 characters), 24-hour verification/setup credentials, 10-minute RS256 access JWT, opaque refresh credential with 7-day idle/30-day absolute expiry, rotation/reuse detection, `__Host-finsight_refresh` cookie and synchronizer-token CSRF.
+- Added `GET /api/v1/auth/csrf` for same-origin CSRF bootstrap. Refresh/logout now require `X-CSRF-Token`; cookie attributes are explicitly Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain.
+- Workspace OpenAPI now documents the approved RS256/10-minute access-token validation baseline while preserving Workspace Service as authority for membership/authorization.
+- API contract review and Phase 2 gate matrix distinguish approved security policy from remaining operational details and outstanding product/service-owner API decisions.
+- Remaining operational work includes numeric rate limits, audit retention, deployment Origin/CORS allowlist, refresh concurrency/lost-response recovery, issuer/audience/claims values, key custody/rotation runbooks and independent security review. No production code or migrations have been authorized or created.
+- CI validation is required for these schema/document updates; latest branch head before this approval update must not be treated as evidence for the new files.
