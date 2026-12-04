@@ -14,7 +14,7 @@ test('foundation shell bootstraps Angular Router without product journeys', asyn
 
 test('foundation routes provide a neutral home and a not-found fallback', async () => {
   const source = await readSource('../src/app.routes.ts');
-  assert.match(source, /path:\s*['']\s*,\s*pathMatch:\s*['"]full['"]/);
+  assert.match(source, /path:\s*''\s*,\s*pathMatch:\s*'full'/);
   assert.match(source, /path:\s*['"]\*\*['"]/);
   assert.match(source, /PlatformHomeComponent/);
   assert.match(source, /NotFoundPageComponent/);
