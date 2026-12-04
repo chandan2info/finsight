@@ -13,7 +13,7 @@ The proposed stack is **partially supported but not yet validated as a complete 
 - Angular 22 + TypeScript 6.0 + Node 24.15+: official Angular compatibility range aligns. The currently inspected environment's Node 22.16.0 does not meet Angular 22's Node 22 minimum patch.
 - PostgreSQL 18 + Flyway: Flyway's current PostgreSQL database page explicitly lists PostgreSQL 18 as verified.
 - RabbitMQ 4.x + Spring AMQP 4.2: Spring Boot 4.2 manages Spring AMQP 4.2.0; RabbitMQ's Java client support table includes Java 25. Spring Boot 4.2 changed the RabbitMQ starter names and migration needs attention.
-- Spring Cloud Gateway: **compatibility blocker / not yet approved**. Spring's published matrix currently lists Spring Cloud 2025.1.x for Boot 4.0.x/4.1.x. It does not list a GA train for Boot 4.2. The 2026.0.0-RC2 pairing with Boot 4.2.0-RC2 is not evidence of GA compatibility.
+- Spring Cloud Gateway: **official compatibility gate resolved**. Spring Cloud 2026.0.0 (GA, released 20 November 2026) is based on Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0. The official train reference reports Supported Boot Version 4.2.0.
 - Testcontainers 2.x: current release line has breaking artifact/package changes. Docker is unavailable in the inspected environment, so no container-backed test could be executed.
 - Playwright: supported Node lines include 22, 24 and 26; use a supported current patch. Browser installation and E2E execution remain untested.
 
@@ -34,7 +34,7 @@ The proposed stack is **partially supported but not yet validated as a complete 
 | Flyway | Current compatible release + PostgreSQL module | Flyway requires the separate flyway-database-postgresql module for PostgreSQL support; PostgreSQL 18 is listed as verified. | Use matching Flyway core and database module versions. Exact Boot-managed dependency integration needs a build test. |
 | RabbitMQ | 4.x (4.4.x candidate) | RabbitMQ Java library support table includes Java 25 for AMQP 0.9.1 and AMQP 1.0 clients. | Broker/client Java baseline is supported in principle; broker/container integration still untested. |
 | Spring AMQP | 4.2.0 via Boot 4.2.0 dependency management | Spring Boot 4.2.0 dependency coordinates list Spring AMQP 4.2.0. | Version alignment exists. Follow Boot 4.2 starter migration details below. |
-| Spring Cloud Gateway | Candidate only | Spring Cloud official compatibility table lists 2025.1.x with Boot 4.0.x/4.1.x, not 4.2. | **Not validated for Boot 4.2 GA. Do not add to the locked baseline.** |
+| Spring Cloud Gateway | Spring Cloud 2026.0.0 / Gateway 5.1.0 | Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. | Official release-train compatibility confirmed; runtime route/security integration still needs the executable spike. |
 | Testcontainers | 2.x candidate | Testcontainers 2.0.0 release notes document artifact and package changes; PostgreSQL module is available. | API/dependency migration needs a proof build. Requires Docker for container-backed tests. |
 | Playwright | Current supported release | Official Playwright docs support latest Node 22.x, 24.x or 26.x. | Node line compatible; browser setup/E2E not executed. |
 
@@ -48,19 +48,20 @@ Spring Boot 4.2 distinguishes AMQP 1.0 and RabbitMQ AMQP 0.9.1 starters:
 
 FinSight's RabbitMQ 4.x event-broker direction currently aligns most naturally with the established AMQP 0.9.1 integration unless a deliberate AMQP 1.0 decision is made. Do not blindly carry forward the pre-4.2 spring-boot-starter-amqp dependency name. Confirm the chosen protocol and starter in the implementation spike.
 
-## 4. Spring Cloud Gateway decision gate
+## 4. Spring Cloud Gateway compatibility — resolved at source level
 
-The official Spring Cloud release-train table currently maps:
+Spring Cloud 2026.0.0 (Paddington) was released as GA on 20 November 2026. Its official release announcement states that the train is based on Spring Boot 4.2.0 and lists Spring Cloud Gateway 5.1.0 among its projects. The current train reference reports Supported Boot Version: 4.2.0.
 
-- Spring Cloud 2025.1.x (Oakwood) to Spring Boot 4.0.x and 4.1.x.
-- It does not publish a GA compatibility mapping for Spring Boot 4.2.x in the reviewed table.
+Therefore:
+1. The prior concern that no GA Spring Cloud train mapped to Spring Boot 4.2.0 is superseded by the 2026.0.0 GA release.
+2. Keep Spring Boot 4.2.0 and use the Spring Cloud 2026.0.0 BOM for Spring Cloud components.
+3. Spring Cloud Gateway 5.1.0 is now a compatible candidate at the official release-train level.
+4. The gateway still requires a real build and startup/routing/security integration test before the complete matrix can be declared executable-validated.
 
-A release-candidate pairing is not sufficient for a production baseline. Therefore:
-
-1. Keep Spring Cloud Gateway as a candidate only.
-2. Re-check the official compatibility table when a Spring Cloud 2026.0 GA train is published.
-3. If no supported compatible train is available when implementation begins, present gateway alternatives and their operational implications for explicit approval.
-4. Do not silently downgrade Spring Boot or introduce another gateway.
+Official evidence:
+- https://spring.io/blog/2026/11/20/spring-cloud-2026-0-0-has-been-released/
+- https://docs.spring.io/spring-cloud-release/reference/index.html
+- https://github.com/spring-cloud/spring-cloud-release/releases
 
 ## 5. Environment inspected for this assessment
 
@@ -95,8 +96,8 @@ No application code or service POM/package manifests currently exist in the repo
 
 ## 7. Recommended next technical actions
 
-1. Keep Java 25, Spring Boot 4.2.0, Maven 3.10.2 Wrapper, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x and Spring AMQP 4.2 as provisional candidates.
-2. Resolve the Spring Cloud Gateway compatibility gate before including it in the platform baseline.
+1. Retain Java 25, Spring Boot 4.2.0, Maven 3.10.2 Wrapper, Spring Cloud 2026.0.0 / Gateway 5.1.0, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x and Spring AMQP 4.2 as the leading candidate matrix; do not mark the complete stack locked until the executable spike passes.
+2. Run a real Spring Cloud Gateway 5.1.0 startup, routing, forwarded-header, authentication and rate-limit proof with Boot 4.2.0.
 3. Decide AMQP 0.9.1 versus AMQP 1.0 deliberately; for the current RabbitMQ event-broker plan, evaluate spring-boot-starter-rabbitmq first.
 4. Provision a reproducible developer/CI environment with JDK 25, Maven Wrapper, Node 24.15+, Docker and pinned PostgreSQL/RabbitMQ images.
 5. Build a minimal compatibility spike with one representative Spring Boot service, PostgreSQL/Flyway migration, RabbitMQ producer/consumer, Angular build and Playwright smoke test. Pin all exact patch versions and record test output.
@@ -106,6 +107,8 @@ No application code or service POM/package manifests currently exist in the repo
 
 - Angular version compatibility: https://angular.dev/reference/versions
 - Spring Boot 4.2 system requirements: https://docs.spring.io/spring-boot/system-requirements.html
+- Spring Cloud 2026.0.0 GA announcement: https://spring.io/blog/2026/11/20/spring-cloud-2026-0-0-has-been-released/
+- Spring Cloud train reference: https://docs.spring.io/spring-cloud-release/reference/index.html
 - Spring Cloud compatibility table: https://spring.io/projects/spring-cloud/
 - Spring Boot AMQP reference: https://docs.spring.io/spring-boot/reference/messaging/amqp.html
 - Spring Boot 4.2 release notes: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes
@@ -121,4 +124,4 @@ No application code or service POM/package manifests currently exist in the repo
 
 ## 9. Conclusion
 
-WP-03 is complete as an **official-source compatibility assessment**, not as an executable compatibility spike. The most important unresolved dependency is Spring Cloud Gateway with Spring Boot 4.2 GA. The next step should be to close that architecture choice and prepare the reproducible compatibility spike before locking exact technology versions or creating production service scaffolding.
+WP-03 is complete as an **official-source compatibility assessment**, not as an executable compatibility spike. The Spring Cloud Gateway compatibility concern is resolved at the official release-train level by Spring Cloud 2026.0.0 GA / Gateway 5.1.0 for Spring Boot 4.2.0. The remaining gap is execution: this environment lacks JDK 25, Maven and Docker, and no application project exists. Prepare the reproducible spike in a suitable developer/CI environment before locking exact technology versions or creating production service scaffolding.
