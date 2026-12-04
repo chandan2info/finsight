@@ -14,7 +14,7 @@ on:
       - ".github/workflows/compatibility-spike.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   backend:
@@ -54,6 +54,8 @@ jobs:
       SPRING_RABBITMQ_PASSWORD: spike-only-password
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - name: Verify toolchain
         run: |
           java -version
@@ -86,6 +88,19 @@ jobs:
         working-directory: validation/compatibility-spike/frontend
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit generated package lock
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: validation/compatibility-spike/frontend
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: commit frontend dependency lockfile"
+            git push origin "HEAD:${BRANCH_NAME}"
+          fi
           npm ci --no-audit --no-fund
           npm run build
       - name: Publish generated npm lockfile for review
