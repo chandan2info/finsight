@@ -19,6 +19,6 @@
     "@angular/compiler-cli": "22.2.7",
     "@playwright/test": "1.57.0",
     "http-server": "14.1.1",
-    "typescript": "6.0.0"
+    "typescript": "6.0.3"
   }
 }
