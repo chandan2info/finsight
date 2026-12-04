@@ -2,7 +2,7 @@
 
 FinSight is a complete financial intelligence platform. This repository is the approved monorepo source of truth.
 
-## Phase 1 foundation (in progress)
+## Phase 1 foundation (product-owner accepted; PR #7 remains open draft)
 
 ### Prerequisites
 - Java 25
@@ -47,6 +47,7 @@ Identity/Workspace business flows, financial APIs, production schemas, event top
 - [Phase 1 foundation acceptance baseline](docs/architecture/PHASE-1-FOUNDATION-IMPLEMENTATION-BASELINE.md)
 - [Platform observability conventions](docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md)
 - [Backend module and Java naming conventions](docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md)
+- [Project-wide backend and frontend coding standards](docs/engineering/ENGINEERING-CODING-STANDARDS.md)
 - [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
 
 ### Frontend foundation
