@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsight.dev/contracts/events/identity-workspace-provisioning/user-email-verified.v1.schema.json",
+  "title": "UserEmailVerified.v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["userId", "verificationId", "verifiedAt", "provisioningId"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "verificationId": { "type": "string", "format": "uuid" },
+    "verifiedAt": { "type": "string", "format": "date-time" },
+    "provisioningId": { "type": "string", "format": "uuid" }
+  }
+}
