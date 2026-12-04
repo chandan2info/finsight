@@ -88,6 +88,13 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
           npm run build
+      - name: Publish generated npm lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: finsight-compatibility-spike-package-lock
+          path: validation/compatibility-spike/frontend/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Run Playwright browser smoke test
         working-directory: validation/compatibility-spike/frontend
         run: |
