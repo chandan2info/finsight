@@ -89,7 +89,7 @@ Rules:
 Rules:
 - Token is high-entropy and opaque; store only a one-way cryptographic hash.
 - Bind it to both `user_id` and `provisioning_id`; it is not an access/refresh token and grants no workspace/financial access.
-- Keep it valid for the setup submission and status polling until expiry/revocation. Do not consume it on first status read.
+- Keep it valid for setup submission and status polling until expiry/revocation. Do not consume it on first status read. Do not revoke it immediately when provisioning completes: the client must be able to observe `READY` through the status endpoint, subject to the approved TTL and security policy.
 - Never log token material. Return generic invalid/expired responses and rate-limit reads/submissions.
 - Exact TTL and whether token rotation is required remain security-contract decisions.
 
