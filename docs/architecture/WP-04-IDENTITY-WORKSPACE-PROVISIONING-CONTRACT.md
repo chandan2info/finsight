@@ -129,14 +129,14 @@ Only Identity may transition the user to `ACTIVE`. Workspace never writes Identi
 4. The post-verification setup form presents editable `IN`, `INR`, and `Personal` defaults.
 5. Valid setup submission persists country, preferred base currency, workspace display name and provisioning identity, and writes one `UserEmailVerified.v1` outbox record atomically.
 6. Workspace provisions one Personal workspace and one OWNER membership using the event's setup values.
-5. Workspace writes `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1` only after the workspace and membership transaction commits.
-6. Duplicate verification events do not duplicate workspace or membership.
-7. Duplicate completion events do not cause invalid transitions or duplicate activation side effects.
-8. Identity remains `PENDING_SETUP` until the completion event is consumed and committed.
-9. Login and token issuance are denied in `PENDING_VERIFICATION` and `PENDING_SETUP`.
-10. Transient failures retry; exhausted messages are dead-lettered and observable.
-11. Redrive preserves event identity and is safe.
-12. Tests prove no cross-service database access and no cross-database foreign keys are required.
+7. Workspace writes `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1` only after the workspace and membership transaction commits.
+8. Duplicate verification events do not duplicate workspace or membership.
+9. Duplicate completion events do not cause invalid transitions or duplicate activation side effects.
+10. Identity remains `PENDING_SETUP` until the completion event is consumed and committed.
+11. Login and token issuance are denied in `PENDING_VERIFICATION` and `PENDING_SETUP`.
+12. Transient failures retry; exhausted messages are dead-lettered and observable.
+13. Redrive preserves event identity and is safe.
+14. Tests prove no cross-service database access and no cross-database foreign keys are required.
 
 ## 10. Contract boundaries still to decide before production
 
