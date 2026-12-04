@@ -7,7 +7,7 @@ This isolated proof project validates a conservative, explicitly pinned candidat
 - Java 25 LTS.
 - Spring Boot 4.1.3 with Spring Cloud 2025.1.2 / Gateway 5.0.2.
 - Maven 3.10.2 with Maven Wrapper.
-- Angular 22.2.7 packages, TypeScript 6.0.0, RxJS 7.8.2.
+- Angular 22.2.7 packages, TypeScript 6.0.3, RxJS 7.8.2.
 - Node.js 24.15.0.
 - PostgreSQL 17.12.
 - RabbitMQ 4.4; Spring Boot 4.1.3 `spring-boot-starter-amqp` exercises classic AMQP 0.9.1.
@@ -25,7 +25,7 @@ Frontend: Node 24.15.0, Angular 22.2.7 / TypeScript 6.0.0 production build, Play
 ## Reproducibility gates
 
 - Exact direct dependency versions are pinned.
-- Commit `package-lock.json` and use `npm ci` before treating the frontend build as reproducible. This remains open until the lockfile is committed.
+- The workflow currently generates a lockfile in the CI workspace before `npm ci`; because that generated lockfile is not committed, dependency-tree reproducibility remains an open gate. Commit the reviewed `package-lock.json` before locking the baseline.
 - Maven Wrapper distribution is pinned and exercised.
 - Prefer immutable container image digests before production.
 
