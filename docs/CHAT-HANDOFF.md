@@ -419,3 +419,6 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Proposed lifetimes: verification 24h, setup continuation 24h, access token 10m, refresh idle 7d / absolute 30d. Proposed password-only minimum is 15 characters; Argon2id is recommended with OWASP's minimum parameters as a floor, subject to load benchmarking.
 - Recommended refresh cookie is `__Host-finsight_refresh` (Secure, HttpOnly, SameSite=Lax, Path=/, no Domain) with a server-bound synchronizer CSRF token and exact Origin validation. This differs from the earlier narrow-path cookie candidate and must not be copied into the OpenAPI contract until approved.
 - No production security behavior or API implementation was added. API contract and UX/database/security gates remain open.
+
+
+- Reference follow-up: corrected the OWASP JWT Cheat Sheet URL in the security decision pack. Latest branch head after this correction: `825ce41c87e9a54275d95af960211d8014443f32`. Platform Foundation CI runs `47387171889` and `47387162811` were still running on the preceding documentation commits when last checked; check the workflow for the latest head before treating CI as green.
