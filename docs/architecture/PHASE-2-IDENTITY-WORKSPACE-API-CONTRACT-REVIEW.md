@@ -207,3 +207,25 @@ The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHAS
 - Password recommendations are grounded in NIST SP 800-63B-4 and OWASP guidance. See the security decision document's references.
 - All SEC-01 through SEC-16 decisions remain pending explicit product-owner/security approval. Numeric rate limits, retention, setup-token transport details, refresh concurrency recovery, MFA scope and operational thresholds remain open.
 - No production service, endpoint, migration, token implementation, cookie, CSRF mechanism or security policy has been implemented.
+
+
+## 25. Product-owner approval of API-01–API-13 — 5 December 2026
+
+The product owner explicitly approved API-01 through API-13 on 5 December 2026. This approval supersedes the earlier pending-approval language and checklist in Sections 5–8 below. It is an API product decision, not a service-owner sign-off, independent security certification or authorization to start production implementation.
+
+Approved baseline:
+- **API-01:** Registration collects email and password only; workspace display name is collected during post-verification setup.
+- **API-02:** Trim whitespace, normalize Unicode to NFC, IDNA-normalize the domain and lowercase the full address for account identity/uniqueness. Preserve submitted/display form separately. Do not apply provider-specific dot/plus transformations.
+- **API-03:** /auth/me returns only userId, email, status and emailVerifiedAt.
+- **API-04:** Workspace summary/detail fields and statuses are frozen as proposed: workspaceId, displayName, PERSONAL type, baseCurrency, countryCode, OWNER role; detail adds status and createdAt. Active members can read minimal metadata for suspended/archived workspaces; financial operations remain blocked.
+- **API-05:** OWNER is the only role in the first Personal slice. Authorization is server-side; no client-authoritative permission list.
+- **API-06:** Cursor pagination, default limit 20, maximum 100, opaque cursor, items and optional nextCursor; no total count.
+- **API-07:** Membership listing/mutation, invitations, role changes, member removal, workspace settings and Family/Business creation are out of scope for this first slice.
+- **API-08:** RFC 9457 Problem Details using application/problem+json, with stable code, optional fieldErrors and traceId. Status policy: 400 malformed syntax, 401 unauthenticated/invalid continuation, 403 authenticated-but-disallowed/CSRF, 404 unknown or inaccessible workspace, 409 idempotency/setup conflict, 422 syntactically valid but invalid field values, and 429 with Retry-After. Avoid account/workspace enumeration.
+- **API-09:** Require Idempotency-Key for registration and setup. Store request fingerprint and outcome for 24 hours; same key/same request replays the outcome; same key/different request returns 409. Setup also has business-level identical-retry idempotency.
+- **API-10:** Repeated registration follows generic 202 behavior: new address creates PENDING_VERIFICATION and sends mail; existing pending address is not duplicated and receives no duplicate mail (use resend); ACTIVE/ineligible address is unchanged and receives no mail. Keep body and timing as uniform as practical.
+- **API-11:** Refresh is atomic compare-and-rotate. A narrowly bounded retry for the same token family and same client nonce recovers the already-created replacement after a lost response; different reuse revokes the family. Exact grace duration and storage mechanics remain a threat-review and failure-test decision; no value is invented here.
+- **API-12:** Gateway and each downstream service validate JWT signature, issuer, audience and time claims using trusted public keys. Services independently authorize. Never trust client-supplied identity headers; internal calls use authenticated workload identity; internal-only endpoints are not publicly routed.
+- **API-13:** Keep /api/v1; additive optional fields are backward-compatible; do not repurpose/remove fields; breaking changes require a new major version. Retain identity-wp04-setup.yaml as a checked lifecycle reference until v1 equivalence is validated, then remove only in a separate reviewed change.
+
+The Identity and Workspace OpenAPI documents are being aligned to this baseline. Service-owner review, DB/migration contracts, messaging operations, UX/state designs, executable acceptance tests and independent security assurance remain open. No production code or migration is authorized by this approval alone.
