@@ -1594,11 +1594,14 @@ not proof that implementation or compatibility testing has occurred.
 
 -   Email verification is mandatory before login.
 -   Registration creates a PENDING_VERIFICATION user. Verification moves
-    the user to PENDING_SETUP and emits `UserEmailVerified.v1` through the
-    Identity outbox.
+    the user to PENDING_SETUP but does not emit the Workspace provisioning
+    event. After post-verification setup submission, Identity persists the
+    selected country, preferred base currency and workspace display name and
+    emits `UserEmailVerified.v1` through its outbox atomically.
 -   Workspace consumes `UserEmailVerified.v1` idempotently, provisions a Personal
-    workspace and OWNER membership in one local transaction, and writes
-    `WorkspaceCreated.v1` plus `PersonalWorkspaceProvisioned.v1` to its outbox.
+    workspace and OWNER membership using the event's submitted setup values in
+    one local transaction, and writes `WorkspaceCreated.v1` plus
+    `PersonalWorkspaceProvisioned.v1` to its outbox.
 -   `PersonalWorkspaceProvisioned.v1` is the authoritative completion acknowledgement
     consumed by Identity. Identity activates the user only after committing
     that acknowledgement; login and token issuance remain unavailable before
@@ -1610,11 +1613,12 @@ not proof that implementation or compatibility testing has occurred.
     redrive. No cross-service database access or foreign keys are permitted.
 -   Event payloads must not contain passwords, verification tokens, JWTs,
     refresh tokens, email addresses, or financial data.
--   WP-04 event payload schemas and lifecycle contract are documented in
-    `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md` and
-    `contracts/events/identity-workspace-provisioning/`. Broker topology,
-    retry limits, DLQ retention, setup-status API, and defaults for workspace
-    naming/currency/country remain open implementation decisions.
+-   WP-04 event payload schemas, lifecycle and detailed database contracts are documented in
+    `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`,
+    `docs/architecture/WP-04-DATABASE-CONTRACTS.md`, and
+    `contracts/events/identity-workspace-provisioning/`. Broker topology and retry limits are approved. Exact continuation-token TTL,
+    DLQ/outbox retention, alert thresholds, supported country/currency sets,
+    and operational resource sizing remain open implementation configuration.
 -   Approved authentication direction: short-lived JWT access token
     (10-minute proposal), rotating opaque refresh token (7-day idle and
     30-day absolute proposals), asymmetric signing with `kid`, hashed
@@ -1779,3 +1783,8 @@ The product owner approved the following refinement to Decision 4 and the WP-04 
 - Workspace uses the event values to create the Personal workspace and OWNER membership. Workspace base currency never overwrites an account's actual currency.
 
 This changes the sequencing of the already-approved post-verification setup step; it does not change service ownership, the provisioning trigger event name, or the completion acknowledgement.
+
+
+### 24.2.2 WP-04 database contracts (4 December 2026)
+
+Detailed Identity and Workspace logical database contracts, uniqueness constraints, local foreign keys, indexes, transaction boundaries and migration specifications are documented in `docs/architecture/WP-04-DATABASE-CONTRACTS.md`. This is a design contract only. Executable Flyway migrations must wait until actual service modules and current schema baselines are inspected; no database implementation is implied.
