@@ -138,6 +138,25 @@ def main() -> None:
         assert isinstance(openapi.get("paths"), dict) and openapi["paths"], (
             f"{openapi_path.name}: OpenAPI paths must be a non-empty mapping"
         )
+        # Validate every local JSON Pointer reference, including nested component refs.
+        def walk_refs(node):
+            if isinstance(node, dict):
+                ref = node.get("$ref")
+                if isinstance(ref, str) and ref.startswith("#/"):
+                    target = openapi
+                    for token in ref[2:].split("/"):
+                        token = token.replace("~1", "/").replace("~0", "~")
+                        assert isinstance(target, dict) and token in target, (
+                            f"{openapi_path.name}: unresolved local reference {ref}"
+                        )
+                        target = target[token]
+                for value in node.values():
+                    walk_refs(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk_refs(value)
+
+        walk_refs(openapi)
         schemas = openapi.get("components", {}).get("schemas", {})
         assert isinstance(schemas, dict) and schemas, (
             f"{openapi_path.name}: components.schemas must be a non-empty mapping"
@@ -145,8 +164,23 @@ def main() -> None:
         assert all(isinstance(schema, dict) for schema in schemas.values()), (
             f"{openapi_path.name}: every component schema must be an object"
         )
+        if openapi_path.name in {"identity-v1.yaml", "workspace-v1.yaml"}:
+            assert openapi.get("x-contract-status") == "product-owner-approved-pending-service-owner-review", (
+                f"{openapi_path.name}: product-owner API approval status must be explicit"
+            )
+            problem_schema = schemas.get("ProblemDetails", {})
+            assert {"type", "title", "status", "code", "traceId"}.issubset(
+                set(problem_schema.get("required", []))
+            ), f"{openapi_path.name}: RFC 9457 ProblemDetails contract is incomplete"
+        if openapi_path.name == "identity-v1.yaml":
+            for operation_path in ("/auth/register", "/auth/setup"):
+                params = openapi["paths"][operation_path]["post"].get("parameters", [])
+                assert any(p.get("$ref") == "#/components/parameters/IdempotencyKey" for p in params), (
+                    f"identity-v1.yaml: {operation_path} must require Idempotency-Key"
+                )
+            assert "RefreshRequestNonce" in openapi["components"]["parameters"]
         if openapi_path.name == "workspace-v1.yaml":
-            required_schemas = {"WorkspaceListResponse", "WorkspaceSummary", "WorkspaceDetails", "ApiError"}
+            required_schemas = {"WorkspaceListResponse", "WorkspaceSummary", "WorkspaceDetails", "ProblemDetails"}
             assert required_schemas.issubset(schemas), (
                 "workspace-v1.yaml: missing required component schemas "
                 + ", ".join(sorted(required_schemas - set(schemas)))
