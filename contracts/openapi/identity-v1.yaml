@@ -1,0 +1,515 @@
+openapi: 3.1.0
+info:
+  title: FinSight Identity API
+  version: 1.0.0
+  description: |
+    Phase 2 contract proposal for Identity-owned registration, email verification,
+    post-verification setup, authentication and session lifecycle.
+
+    This is a review proposal, not an implementation contract. Security values
+    explicitly marked unresolved must be approved before implementation.
+x-contract-status: proposed-for-product-and-security-review
+servers:
+  - url: /api/v1
+tags:
+  - name: Registration
+  - name: Verification
+  - name: Setup
+  - name: Authentication
+  - name: Session
+paths:
+  /auth/register:
+    post:
+      tags: [Registration]
+      operationId: registerUser
+      summary: Submit a new registration
+      description: |
+        Creates an Identity user in PENDING_VERIFICATION and initiates email
+        verification delivery. It must not create a Workspace or publish the
+        workspace-provisioning trigger. The response is generic and must not
+        disclose whether the email address already exists. Exact duplicate
+        registration and resend behavior remains subject to security review.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+      responses:
+        '202':
+          description: Registration request accepted; response is non-enumerating.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/resend-verification:
+    post:
+      tags: [Verification]
+      operationId: resendEmailVerification
+      summary: Request another email verification message
+      description: |
+        Uses a generic response for known, unknown, already verified and
+        ineligible email addresses to resist account enumeration. Resend
+        throttling, token invalidation and delivery-failure policy require
+        security approval.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '202':
+          description: Request accepted with non-enumerating response.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/verify-email:
+    post:
+      tags: [Verification]
+      operationId: verifyEmail
+      summary: Verify email and begin post-verification setup
+      description: |
+        Consumes a valid, unexpired, single-use email verification token and
+        transitions PENDING_VERIFICATION to PENDING_SETUP. This operation
+        does not publish UserEmailVerified.v1 and does not provision a
+        workspace. It returns a scoped setup-continuation token. Token TTL
+        and secure delivery details require security-contract approval.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verificationToken]
+              properties:
+                verificationToken:
+                  type: string
+                  writeOnly: true
+      responses:
+        '200':
+          description: Email verified; post-verification setup is required.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerifiedSetupRequired'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          description: Verification token is invalid, expired or already consumed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/setup:
+    post:
+      tags: [Setup]
+      operationId: submitPostVerificationSetup
+      summary: Submit Personal workspace setup details
+      description: |
+        Requires the opaque setup-continuation token issued after email
+        verification. The token is not an application access or refresh token
+        and grants no workspace or financial-resource access. Identity
+        validates and persists the selected setup values and UserEmailVerified.v1
+        outbox record atomically. Identical retries are idempotent; conflicting
+        retries for the same provisioning workflow are rejected.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceSetupRequest'
+            examples:
+              indiaDefaults:
+                value:
+                  countryCode: IN
+                  baseCurrency: INR
+                  workspaceDisplayName: Personal
+      responses:
+        '202':
+          description: Setup accepted; asynchronous provisioning is pending.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '409':
+          description: Conflicting setup submission for an existing provisioning workflow.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/setup-status:
+    get:
+      tags: [Setup]
+      operationId: getPostVerificationSetupStatus
+      summary: Read Personal workspace provisioning status
+      description: |
+        Returns only PENDING_SETUP or READY. It reveals no profile, workspace
+        identifiers, event details or financial data. The scoped continuation
+        token remains usable for polling after provisioning so READY can be
+        observed. Exact TTL and expiry behavior remain unresolved.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Current provisioning status.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Authenticate an active user
+      description: |
+        Valid credentials for an ACTIVE user establish a session. PENDING_VERIFICATION
+        and PENDING_SETUP users must not receive access or refresh tokens.
+        Invalid credentials and ineligible account states must not reveal
+        sensitive account-state details. Access-token claims, lifetime and
+        signing-key policy require security approval.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, writeOnly: true }
+      responses:
+        '200':
+          description: Authenticated; refresh credential is delivered using the approved cookie policy.
+          headers:
+            Set-Cookie:
+              description: Secure HttpOnly refresh cookie; exact attributes and path require security approval.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          description: Credentials invalid or account not eligible for login.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/refresh:
+    post:
+      tags: [Session]
+      operationId: refreshSession
+      summary: Rotate the refresh credential and issue a new access token
+      description: |
+        Uses the Secure HttpOnly refresh cookie and applies refresh-token
+        rotation and reuse detection. Exact cookie name/path, CSRF mechanism,
+        idle/absolute lifetime, concurrent refresh semantics and family
+        revocation response require security-contract approval.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Refresh accepted; refresh cookie rotated.
+          headers:
+            Set-Cookie:
+              description: Rotated Secure HttpOnly refresh cookie.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '401':
+          description: Refresh credential invalid, expired, revoked or reused.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: CSRF validation failed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/logout:
+    post:
+      tags: [Session]
+      operationId: logout
+      summary: Revoke the current refresh session
+      description: |
+        Revokes the current refresh-token family/session and clears the refresh
+        cookie. The already-issued access token expires according to its
+        approved lifetime; sensitive-operation revocation checks are governed
+        by the security contract. CSRF requirements must be approved.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Session revoked or already absent; refresh cookie cleared.
+          headers:
+            Set-Cookie:
+              description: Expired refresh cookie with approved matching attributes.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+        '403':
+          description: CSRF validation failed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /auth/me:
+    get:
+      tags: [Session]
+      operationId: getCurrentIdentity
+      summary: Read the authenticated Identity profile
+      description: |
+        Requires a valid access token. Returns only Identity-owned profile and
+        lifecycle information; it does not return Workspace membership or
+        financial data. Only ACTIVE users can obtain normal access tokens.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Current authenticated identity.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentIdentity'
+        '401':
+          description: Access token missing, invalid or expired.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-finsight-refresh
+      description: |
+        Proposed cookie name only. Cookie path, SameSite and CSRF policy require
+        explicit security review before this name/transport is frozen.
+    setupContinuation:
+      type: apiKey
+      in: header
+      name: X-Setup-Continuation
+      description: Opaque high-entropy setup-only secret; hash at rest, never log.
+  parameters:
+    NoStore:
+      name: Cache-Control
+      in: header
+      required: false
+      schema: { type: string, const: no-store }
+      description: Client request hint; server responses must set Cache-Control: no-store.
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      schema: { type: string }
+      description: Proposed header; mandatory behavior and token issuance model require security approval.
+  schemas:
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+          description: Password policy and maximum length require security approval.
+    GenericAccepted:
+      type: object
+      additionalProperties: false
+      required: [status, message]
+      properties:
+        status: { type: string, const: ACCEPTED }
+        message:
+          type: string
+          description: Generic text that must not reveal whether the email is registered.
+    EmailVerifiedSetupRequired:
+      type: object
+      additionalProperties: false
+      required: [status, setupContinuationToken, expiresAt]
+      properties:
+        status: { type: string, const: PENDING_SETUP }
+        setupContinuationToken:
+          type: string
+          writeOnly: true
+          description: Opaque high-entropy secret; exact TTL and delivery security unresolved.
+        expiresAt:
+          type: string
+          format: date-time
+    WorkspaceSetupRequest:
+      type: object
+      additionalProperties: false
+      required: [countryCode, baseCurrency, workspaceDisplayName]
+      properties:
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Supported ISO 3166-1 alpha-2 code; editable default IN.
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Supported ISO 4217 code; editable default INR.
+        workspaceDisplayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Editable default Personal.
+    SetupAccepted:
+      type: object
+      additionalProperties: false
+      required: [status, retryAfterSeconds]
+      properties:
+        status: { type: string, const: PENDING_SETUP }
+        retryAfterSeconds:
+          type: integer
+          enum: [2, 5, 10]
+    SetupStatus:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [PENDING_SETUP, READY]
+        retryAfterSeconds:
+          type: integer
+          enum: [2, 5, 10]
+          description: Omitted when status is READY.
+    AccessTokenResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType]
+      properties:
+        accessToken:
+          type: string
+          description: Short-lived JWT; exact lifetime and claims require security approval.
+        tokenType:
+          type: string
+          const: Bearer
+    CurrentIdentity:
+      type: object
+      additionalProperties: false
+      required: [userId, email, status]
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, const: ACTIVE }
+        emailVerifiedAt: { type: string, format: date-time }
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+  responses:
+    InvalidRequest:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    InvalidContinuation:
+      description: Continuation token invalid or expired; response is generic.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    RateLimited:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
