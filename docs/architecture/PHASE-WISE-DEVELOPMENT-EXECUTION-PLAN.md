@@ -1,6 +1,6 @@
 # FinSight — Phase-wise Development Execution Plan
 
-**Status:** Proposed execution plan for product-owner review  
+**Status:** Approved for execution on 4 December 2026  
 **Baseline:** Architecture Blueprint v1.2 on `master`; WP-04 decisions approved  
 **Planning principle:** Contract-first, phase-wise implementation with parallel contract finalisation  
 **Scope of this document:** Delivery sequencing and governance only. It does not approve new product scope, service boundaries, technology versions, security parameters, or financial semantics.
@@ -318,19 +318,18 @@ A contract change PR must explain:
 
 ## 7. Current status and immediate next actions
 
-At the time this plan is proposed:
+Current verified position after PR #4 merge (4 December 2026):
 - GitHub `master` contains architecture and contract documentation plus validation workflows.
 - WP-04 event envelope/OpenAPI/schema validation is present.
 - No production frontend, backend services, production migrations, RabbitMQ topology or live registration/provisioning flow exists.
 - The Library blueprint remains v1.1 while GitHub `master` has v1.2; reconciliation remains outstanding.
 
 Recommended next sequence:
-1. Review and approve this execution plan.
-2. Reconcile the canonical Library blueprint with GitHub v1.2.
-3. Close Phase 1 repository structure/build/CI and technology-version decisions.
-4. Create a dedicated Phase 1 implementation branch and build the platform foundation.
-5. Finalise WP-04 detailed API/security/database contracts in parallel.
-6. Start Phase 2 only after its contract entry gate is satisfied.
+1. Reconcile the canonical Library blueprint with GitHub v1.2; keep GitHub master as the verified working baseline until then.
+2. Complete Phase 0 exit criteria: approve the Phase 1 build/repository/CI conventions and explicitly decide whether to lock the candidate technology matrix.
+3. Prepare the Phase 1 foundation implementation scope and acceptance checklist; begin implementation only after its entry gate is approved.
+4. Finalise WP-04 detailed API/security/database contracts and frontend UX designs in parallel with Phase 1.
+5. Start Phase 2 Identity/Workspace implementation only after Phase 1 is accepted and both Phase 2 readiness gates are approved.
 
 ## 8. Explicit non-decisions
 

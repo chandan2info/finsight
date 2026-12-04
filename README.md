@@ -32,9 +32,11 @@ The approved delivery sequencing and per-phase entry/exit criteria are maintaine
 
 - `docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md`
 
+The Phase-wise Development Execution Plan is approved and merged. Mandatory backend-contract and frontend-design gates apply phase by phase.
+
 Immediate next steps:
-1. Review and approve the execution plan.
-2. Reconcile the canonical Library blueprint with the verified GitHub v1.2 copy.
-3. Close Phase 1 repository/build/CI conventions and technology-version decisions.
-4. Start the Phase 1 platform foundation on a dedicated branch.
-5. Finalise WP-04 detailed Identity/Workspace contracts in parallel; do not start those production workflows until their entry gate is satisfied.
+1. Reconcile the canonical Library blueprint with GitHub v1.2.
+2. Close Phase 0: approve Phase 1 repository/build/CI conventions and explicitly decide whether to lock the candidate technology matrix.
+3. Prepare the Phase 1 foundation implementation scope and acceptance checklist.
+4. Finalise WP-04 detailed Identity/Workspace API/database contracts and UI/UX designs in parallel.
+5. Begin Identity/Workspace implementation only after Phase 1 acceptance and both Phase 2 readiness gates.

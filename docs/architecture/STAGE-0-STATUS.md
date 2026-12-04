@@ -56,8 +56,13 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 
 ## Governance
 
-Always read and synchronise with the complete `FinSight_Product_Architecture_Blueprint.md` in the ChatGPT Library before starting any FinSight development task. The Library document is the canonical source of truth. Do not drift product direction, architecture, scope, financial semantics or service boundaries without explicit approval.
+Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md` from GitHub `master` and the relevant ADRs/contracts before every task. GitHub `master` v1.2 is the verified working baseline while the ChatGPT Library copy (last verified v1.1) remains unreconciled. Reconcile the Library copy before treating it as current. Do not drift product direction, architecture, scope, financial semantics or service boundaries without explicit approval.
 
-## Current status
+## Current status — 4 December 2026
 
-This repository is planning-only. No application service, production infrastructure, cloud resource, or external financial-data integration is implemented.
+- PR #4, `docs: add phase-wise development execution plan`, was squash-merged to `master` as `c40e3ea8650f7aba6fdb09b3c0124fa24628853d`.
+- The plan is approved for execution. Mandatory phase-wise backend contract and frontend UI/UX design gates are recorded in §9.
+- The candidate technology matrix has passed the recorded compatibility CI slice, including run `47300642537`, but it remains a proposed baseline and is not yet formally locked.
+- Phase 0 remains open: reconcile the Library blueprint, approve Phase 1 repository/build/CI conventions, and explicitly decide on technology-version locking.
+- Phase 1 platform foundation has not started. No production application service, production database/migrations, live RabbitMQ topology, cloud resource or external financial-data integration is implemented.
+- Phase 2 Identity/Workspace remains gated on detailed API/database/security contracts and approved frontend designs.
