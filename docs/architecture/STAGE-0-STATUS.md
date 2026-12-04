@@ -122,5 +122,14 @@ Phase 1 remains pending manual macOS setup evidence if required by the product o
 - Phase 1 CI run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
 - Manual local setup on the user's macOS machine was not performed in this session and is not claimed.
 - Project-wide Java/Spring Boot and Angular coding conventions are documented in `docs/engineering/ENGINEERING-CODING-STANDARDS.md`. The backend service/package structure remains governed by `docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md`.
-- The standards document is a proposed Phase 2 implementation standard pending owner review. Backend remains a parent-only Maven foundation; no production Identity/Workspace service code is claimed.
+- The product owner approved the engineering coding standard on 4 December 2026; it is mandatory for new Phase 2 code. Backend remains a parent-only Maven foundation; no production Identity/Workspace service code is claimed.
 - Phase 2 production coding still requires completion and approval of the Identity/Workspace API, database, security/privacy, messaging/operations, frontend UX and executable test gates in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md`.
+
+
+## Phase 2 API contract drafting — 4 December 2026
+
+- Added proposed Identity OpenAPI 3.1 contract `contracts/openapi/identity-v1.yaml` for registration, verification, setup, authentication and session operations.
+- Added proposed Workspace OpenAPI 3.1 contract `contracts/openapi/workspace-v1.yaml` for authenticated workspace list/detail reads.
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md` with the unresolved decisions required for product/security/service-owner approval.
+- Updated the WP-04 contract validator to validate the two new OpenAPI documents as well as the existing setup proposal. CI status must be verified on the current branch head.
+- These are contract proposals only. No production service code, endpoints, migrations or gateway routes are claimed.
