@@ -74,9 +74,61 @@ The first release provisions a Personal workspace through the approved event flo
 
 Workspace IDs supplied by a client are selectors, never proof of access. Inaccessible and unknown workspace IDs should have a non-enumerating response policy approved by security. No cross-service database reads are permitted.
 
-## 5. Decisions required before contract approval
 
-### 5.1 Product and data shape
+## 5. API decision recommendations for product-owner approval
+
+The following are proposed defaults to close the remaining API/product decisions. They are recommendations, not approvals. The OpenAPI documents remain proposals until the product owner and service owners approve these decisions.
+
+### API-01 — Registration fields
+**Recommendation:** Keep registration to `email` and `password` only. Do not collect legal name, phone number or display name in the first Identity slice. Collect only the workspace display name in the post-verification setup form, using the approved editable default `Personal`.
+
+**Reason:** Avoid collecting profile data without a concrete first-release use case and keep the approved lifecycle simple.
+
+### API-02 — Email canonicalization and uniqueness
+**Recommendation:** Trim surrounding whitespace, normalize Unicode to NFC, normalize the domain using IDNA and lowercase the address for account identity comparison. Do not apply provider-specific transformations such as Gmail dot removal or plus-address stripping. Store the submitted/display form separately from the canonical uniqueness key. Treat the address as case-insensitive for FinSight account identity.
+
+**Reason:** Predictable duplicate detection without provider-specific assumptions. Email delivery still uses a validated address.
+
+### API-03 — Current Identity response
+**Recommendation:** Keep `GET /auth/me` limited to `userId`, `email`, `status` and `emailVerifiedAt`. Do not include workspace membership, preferences, financial data or a profile display name in the Identity response.
+
+### API-04 — Workspace response fields and status
+**Recommendation:** Workspace summary returns `workspaceId`, `displayName`, `workspaceType=PERSONAL`, `baseCurrency`, `countryCode` and `membershipRole=OWNER`. Workspace detail adds `status` and `createdAt`. Use `ACTIVE`, `SUSPENDED`, `ARCHIVED` for workspace status. An active member may read minimal metadata/status for a suspended or archived workspace, but all financial-resource operations remain blocked by server-side authorization. No cross-service database access.
+
+### API-05 — Membership role and permission payload
+**Recommendation:** Return `membershipRole=OWNER` only in the first Personal-workspace slice. Do not return a client-authoritative permission list. Workspace Service enforces every authorization decision server-side. Additional roles/permission summaries belong to a separately approved Family/Business membership feature.
+
+### API-06 — Workspace pagination
+**Recommendation:** Cursor pagination from the first version: `limit` defaults to 20 and is bounded 1–100; `cursor` is opaque; response contains `items` and optional `nextCursor`; do not return a total count. This avoids a breaking response redesign when multiple workspaces become available.
+
+### API-07 — First-slice membership scope
+**Recommendation:** Explicitly exclude membership listing, invitations, role changes, member removal, workspace settings and Family/Business workspace creation from this first Identity/Workspace slice. Initial Personal workspace provisioning remains event-driven and creates the OWNER membership.
+
+### API-08 — Error format and status semantics
+**Recommendation:** Adopt RFC 9457 Problem Details using `application/problem+json`, with stable extension fields `code`, optional `fieldErrors` and `traceId`. Use 400 for malformed syntax, 401 for missing/invalid authentication or continuation credentials, 403 for authenticated but disallowed operations/CSRF failure, 404 for unknown or inaccessible workspace IDs, 409 for idempotency-key payload conflicts or conflicting setup submissions, 422 for syntactically valid but semantically invalid fields, and 429 with `Retry-After`. Error details must not expose whether an email is registered or whether a workspace exists.
+
+### API-09 — Idempotency
+**Recommendation:** Require `Idempotency-Key` for `POST /auth/register` and `POST /auth/setup`. Keys are opaque high-entropy client-generated values; persist a request fingerprint and outcome for 24 hours. Same key + same request replays the original response; same key + different request returns 409. Setup also retains the approved business-level identical-retry behavior. Do not require idempotency keys for login, refresh, logout or resend-verification: session rotation and resend throttling have their own semantics.
+
+### API-10 — Repeated registration behavior
+**Recommendation:** Always return the same generic 202 response for syntactically valid registration requests. If the canonical email is new, create one PENDING_VERIFICATION identity and send verification. If it already belongs to a PENDING_VERIFICATION identity, do not create a duplicate or send another message; the user uses the resend endpoint. If it belongs to an ACTIVE or otherwise ineligible identity, do not mutate account state or send mail. Keep response body and observable processing behavior as uniform as practical.
+
+### API-11 — Refresh concurrency and recovery
+**Recommendation:** Do not allow two concurrent refreshes to create two descendants from one token. Use an atomic compare-and-rotate operation. Support a narrowly bounded, short retry grace for the same token family and same client-held idempotency nonce so a lost response can recover the already-created replacement; a different reuse attempt revokes the family and requires login. Exact grace duration and storage mechanics must be specified in the implementation threat review and failure tests before implementation.
+
+### API-12 — Service trust boundary
+**Recommendation:** API Gateway validates the access JWT and applies edge policy; each downstream service also validates the JWT signature/issuer/audience/time claims using trusted public keys and independently enforces its own authorization. Never trust client-supplied identity headers. Internal service calls use authenticated workload identity; public routing to internal-only endpoints is denied.
+
+### API-13 — Versioning and legacy contract
+**Recommendation:** Keep the `/api/v1` URL versioning policy. Treat additive optional response fields as backward-compatible; do not repurpose or remove existing fields; breaking changes require a new major API version. Retain `identity-wp04-setup.yaml` as a checked lifecycle reference until the v1 Identity contract is approved and the validator explicitly verifies equivalent lifecycle invariants; then remove it in a separate reviewed change.
+
+### Approval required
+
+Please approve or amend API-01 through API-13. In particular, API-02 (case-insensitive canonical email identity), API-08 (RFC 9457 error format), API-09 (idempotency scope), API-11 (refresh retry grace) and API-12 (Gateway plus service-side JWT validation) affect implementation and operational behavior.
+
+## 6. Decisions still required before contract approval
+
+### 6.1 Product and data shape
 
 - [ ] Confirm whether registration collects only email/password or also a user display name / legal name.
 - [ ] Confirm canonical email normalization, case handling and uniqueness semantics.
@@ -86,7 +138,7 @@ Workspace IDs supplied by a client are selectors, never proof of access. Inacces
 - [ ] Confirm whether Workspace list needs cursor pagination now or can begin as an unpaginated bounded list.
 - [ ] Confirm whether membership listing, invitations, role changes and workspace settings are explicitly outside the first Identity/Workspace slice.
 
-### 5.2 Security and privacy — product-owner security baseline approved
+### 6.2 Security and privacy — product-owner security baseline approved
 
 The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` on 4 December 2026. The Identity OpenAPI proposal has been aligned to the approved baseline; remaining work is implementation, operational configuration and test evidence. The following implementation/operational details remain to be finalized and tested; they are not reasons to silently alter the approved policy:
 
@@ -102,7 +154,7 @@ The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHAS
 - [ ] Finalize exact CORS/browser-origin allowlist and Gateway-to-service identity propagation.
 - [ ] Implement approved minimal security audit fields and secret redaction; finalize retention/deletion periods, IP/device signal retention and alert thresholds.
 
-### 5.3 API behavior and compatibility
+### 6.3 API behavior and compatibility
 
 - [ ] Select and approve the API error envelope (current proposal is `code/message/fieldErrors` versus RFC 9457 Problem Details).
 - [ ] Freeze status codes and stable error codes for invalid input, duplicate/conflicting commands, unauthenticated, forbidden, not found, rate limited and dependency failure.
@@ -112,7 +164,7 @@ The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHAS
 - [ ] Define API deprecation/version compatibility policy and OpenAPI generated-client workflow.
 - [ ] Decide whether the legacy setup-only OpenAPI file is removed after v1 approval or retained as a checked subset.
 
-### 5.4 Workspace authorization and operations
+### 6.4 Workspace authorization and operations
 
 - [ ] Confirm access-token validation model: Gateway validation plus service-side trusted identity propagation, direct service validation, or both. Do not trust arbitrary client-supplied identity headers.
 - [ ] Define role/permission response shape and how permission changes take effect for existing sessions.
