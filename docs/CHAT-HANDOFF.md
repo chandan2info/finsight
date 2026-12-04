@@ -241,3 +241,14 @@ This is a contract/documentation change only. No application code, API implement
 - Contract review clarified that the setup-continuation token must remain usable for status polling after provisioning so the client can observe `READY`; revocation follows the still-open TTL/security policy.
 - PR description validation text must reflect that Draft 2020-12 JSON Schema validation with UUID/date-time format assertions and OpenAPI 3.1 validation are now automated in GitHub Actions.
 - PR #3 remains draft and unmerged. Keep it unmerged until the latest head check is green and the user explicitly approves merging.
+
+
+## 14. Phase-wise development execution plan — 4 December 2026
+
+- Added `docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md` on branch `docs/phase-wise-development-execution-plan`.
+- The plan formalises contract-first, phase-wise implementation with parallel contract finalisation. It defines Phase 0 readiness, Phase 1 platform foundation, Identity/Workspace, Account/Import, Transaction Intelligence, Investment/Market Data, Analytics/Planning, AI Intelligence and cross-cutting production-readiness gates.
+- The plan is delivery sequencing only. It does not lock candidate technology versions, choose a cloud/object-storage vendor, set unresolved token/retention/RPO/RTO values, approve direct AA/FIU integration, change service boundaries or author production migrations.
+- Phase 1 is limited to monorepo/build/frontend foundation, local infrastructure, CI, developer conventions and validated cross-cutting scaffolding. It does not claim Identity/Workspace or other financial workflows are implemented.
+- WP-04 detailed API/security/database decisions are to be finalised in parallel with Phase 1; Identity/Workspace production implementation remains gated on approved detailed contracts and inspected Flyway baselines.
+- At this point the plan is proposed for review in a PR; it is not yet merged or treated as an approved change to the governing blueprint.
+- Library blueprint reconciliation remains outstanding: GitHub `master` v1.2 is the verified working baseline; the Library copy was last verified as v1.1.
