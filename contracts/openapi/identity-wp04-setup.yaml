@@ -8,6 +8,48 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: Verify email and begin post-verification setup
+      description: |
+        Consumes a valid, unexpired, single-use email verification token and
+        transitions the user from PENDING_VERIFICATION to PENDING_SETUP.
+        This operation does not publish UserEmailVerified.v1 and does not
+        provision a workspace. It returns an opaque setup-continuation token
+        for the subsequent setup submission. The token TTL and secure delivery
+        details require security-contract approval.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verificationToken]
+              properties:
+                verificationToken:
+                  type: string
+                  minLength: 32
+                  writeOnly: true
+      responses:
+        '200':
+          description: Email verified; post-verification setup is required.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerifiedSetupRequired'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          description: Verification token is invalid, expired or already consumed.
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /auth/setup:
     post:
       operationId: submitPostVerificationSetup
@@ -121,6 +163,22 @@ components:
           minLength: 1
           maxLength: 100
           description: Defaults to Personal; editable by the user.
+    EmailVerifiedSetupRequired:
+      type: object
+      additionalProperties: false
+      required: [status, setupContinuationToken, expiresAt]
+      properties:
+        status:
+          type: string
+          const: PENDING_SETUP
+        setupContinuationToken:
+          type: string
+          minLength: 32
+          writeOnly: true
+          description: Opaque high-entropy secret; exact TTL remains subject to security review.
+        expiresAt:
+          type: string
+          format: date-time
     SetupAccepted:
       type: object
       additionalProperties: false
@@ -136,7 +194,7 @@ components:
     SetupStatus:
       type: object
       additionalProperties: false
-      required: [status, retryAfterSeconds]
+      required: [status]
       properties:
         status:
           type: string
