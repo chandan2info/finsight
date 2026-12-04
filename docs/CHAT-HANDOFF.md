@@ -384,6 +384,19 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Phase 1 CI evidence remains: run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, persistent volumes and restart recovery. Manual setup on the user's macOS host was not performed in this session.
 - The active branch remains `feature/phase-1-platform-foundation`; the foundation PR #7 remains open and draft, not merged. Do not merge or mark ready without explicit approval.
 - Added `docs/engineering/ENGINEERING-CODING-STANDARDS.md` to define project-wide Java/Spring Boot and Angular coding, package, dependency, documentation, testing and review conventions. The existing `docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md` remains authoritative for backend module/package naming and hexagonal layering.
-- The coding standard is a proposed Phase 2 implementation standard for owner review. It explicitly distinguishes target structure from current implementation: backend remains parent-only; frontend remains a minimal Angular shell with strict TypeScript enabled.
+- The product owner approved the engineering coding standard on 4 December 2026. It is now mandatory for new Phase 2 code. It explicitly distinguishes target structure from current implementation: backend remains parent-only; frontend remains a minimal Angular shell with strict TypeScript enabled.
 - Root README links the new standard. Phase 2 production implementation remains gated by the Identity/Workspace API, database, security, messaging/operations and UX contracts plus executable test plans. Phase 1 acceptance does not waive those gates.
 - Next work: review and approve the engineering standard, then close Phase 2 gates in order. Do not create placeholder services or executable migrations to make the repository appear more complete.
+
+
+## 13. Phase 2 API contract drafting — 4 December 2026
+
+- Product owner approval of `docs/engineering/ENGINEERING-CODING-STANDARDS.md` is recorded; the standard is mandatory for new Phase 2 code.
+- Added proposed OpenAPI 3.1 Identity contract: `contracts/openapi/identity-v1.yaml`. It covers registration, resend verification, email verification, post-verification setup/status, login, refresh, logout and current Identity profile.
+- Added proposed OpenAPI 3.1 Workspace contract: `contracts/openapi/workspace-v1.yaml`. It covers authenticated workspace list/detail reads and caller membership context. Initial Personal workspace creation remains event-driven, not a client create endpoint.
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md` with service ownership, endpoint inventory, approved lifecycle invariants and unresolved product/security/API decisions.
+- Updated `validation/contracts/validate_wp04_contracts.py` to validate the original WP-04 setup proposal and both new OpenAPI documents. CI validation is pending for the current head at the time of this note; do not claim it passed until observed.
+- Updated `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md` to reflect draft API contract artifacts and the remaining approval decisions.
+- No production service code, database migrations, gateway routes or live endpoints have been implemented.
+- Explicitly unresolved: registration/profile fields and email normalization; password policy/hash; verification and setup token TTLs; access/refresh token TTL/claims/key lifecycle; refresh cookie attributes and CSRF; rate limits/abuse controls; error format and idempotency; Workspace permission response, pagination and membership mutation scope; Gateway identity propagation; retention/privacy/audit policy.
+- Next: validate OpenAPI CI, review the draft contract decisions with the product owner/security, then finalize logical DB contracts and approved UX designs. Do not create production service modules until all applicable gates are approved.
