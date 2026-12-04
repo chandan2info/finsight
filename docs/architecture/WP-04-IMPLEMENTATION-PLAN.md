@@ -69,7 +69,8 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 | Table | Proposed purpose and important fields |
 |---|---|
 | `users` | Existing identity aggregate; add/confirm `status`, `email_verified_at`, `workspace_provisioning_status`, `provisioning_id`, `workspace_id`, `owner_membership_id`, `setup_country_code`, `setup_base_currency`, `setup_workspace_display_name`, `version`. Workspace IDs are external references, not FKs. |
-| `email_verification_tokens` | `id`, `user_id` FK, unique `token_hash`, `expires_at`, `consumed_at`, `created_at`. Never persist raw tokens. |\n| `setup_continuation_tokens` | `id`, `user_id` FK, `provisioning_id`, unique `token_hash`, `expires_at`, `revoked_at`, `last_used_at`, `created_at`; hash only, bound to user/workflow. |
+| `email_verification_tokens` | `id`, `user_id` FK, unique `token_hash`, `expires_at`, `consumed_at`, `created_at`. Never persist raw tokens. |
+| `setup_continuation_tokens` | `id`, `user_id` FK, `provisioning_id`, unique `token_hash`, `expires_at`, `revoked_at`, `last_used_at`, `created_at`; hash only, bound to user/workflow. |
 | `outbox_events` | `event_id` unique, `aggregate_type`, `aggregate_id`, `event_type`, `event_version`, `correlation_id`, `payload`, `occurred_at`, `created_at`, `published_at`, `publish_attempts`, `last_error`. |
 | `inbox_events` | `event_id` unique, `event_type`, `producer`, `correlation_id`, `received_at`, `processed_at`, `status`, `failure_code`. Persist only the minimum payload needed for audit/replay policy. |
 | `login_audit` | Existing security audit responsibility; record activation and rejected login outcomes without secrets. |
@@ -94,7 +95,9 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 
 **Approved:** create a dedicated `personal_workspace_provisioning` table in Workspace DB. Enforce unique external `identity_user_id`, `provisioning_id`, and `workspace_id`; Workspace-owned IDs may have local foreign keys only. Provisioning, workspace, OWNER membership, inbox completion and both outbox events commit in one Workspace DB transaction.
 
-For complete columns, check constraints, partial/unique indexes, outbox dispatch leases, inbox status semantics and migration order, use the dedicated database contract. Do not create SQL migrations until the actual service modules and Flyway baselines have been inspected.\n\n## 3. RabbitMQ topology proposal
+For complete columns, check constraints, partial/unique indexes, outbox dispatch leases, inbox status semantics and migration order, use the dedicated database contract. Do not create SQL migrations until the actual service modules and Flyway baselines have been inspected.
+
+## 3. RabbitMQ topology proposal
 
 Use RabbitMQ 4.x, consistent with the approved architecture. Keep topology declarative and version-controlled.
 
