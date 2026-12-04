@@ -15,7 +15,7 @@ Candidate under test:
 - Spring Boot 4.1.3.
 - Spring Cloud 2025.1.2 / Gateway 5.0.2.
 - Maven 3.10.2 with Maven Wrapper.
-- Angular 22.2.7, TypeScript 6.0.0, RxJS 7.8.2.
+- Angular 22.2.7, TypeScript 6.0.3, RxJS 7.8.2.
 - Node.js 24.15.0.
 - PostgreSQL 17.12.
 - RabbitMQ 4.4.x.
@@ -35,7 +35,7 @@ This is a selective maturity strategy, not a blanket downgrade. Java 25 and Node
 | Maven | 3.10.2 | 3.10.2 | Retain; use Wrapper and exact distribution pin. |
 | Angular | 22.3.2 (unpublished) | 22.2.7 | Supported major 22, stable npm latest patch line shown at review. |
 | Node.js | 24.15.0 | 24.15.0 | Retain supported Node 24 line; Angular 22 requires at least 24.15.0. |
-| TypeScript | 6.0.0 | 6.0.0 | Angular 22 requires >=6.0.0 <6.1.0. |
+| TypeScript | 6.0.0 | 6.0.3 | Angular 22 requires >=6.0.0 <6.1.0; TypeScript 6.0.3 is a published stable patch. |
 | PostgreSQL | 18.x | 17.12 | Mature supported major; support through November 2029. |
 | RabbitMQ | 4.4.x | 4.4.x | Retain 4.4; longer community-support horizon than 4.3. |
 | Spring AMQP | 4.2.0 | 4.1.3 | Managed by Boot 4.1.3; classic AMQP 0.9.1 starter is `spring-boot-starter-amqp`. |
@@ -59,11 +59,11 @@ The first GitHub Actions run identified two issues:
 1. Frontend install failed because `@angular/build@22.3.2` was not published. The spike now pins Angular packages to 22.2.7.
 2. Backend migration test failed because Flyway had not auto-configured/applied the migration. The POM now uses Spring Boot's Flyway starter with the PostgreSQL database module. The revised Boot 4.1.3 stack must prove migration execution.
 
-A fresh CI run is required. No build/test success is claimed yet.
+The next CI run must confirm the published TypeScript patch resolves the peer dependency and that the build proceeds.
 
 ## 5. Reproducibility controls
 
-1. Commit `package-lock.json` and use `npm ci`.
+1. Generate a lockfile in CI and use `npm ci`; commit the reviewed lockfile before baseline lock.
 2. Keep Angular framework, CLI, compiler CLI and build package on exactly the same published patch.
 3. Pin Node, Java, Maven Wrapper, Playwright image and service container versions. Prefer immutable image digests for production pipelines.
 4. Use Spring Boot and Spring Cloud BOMs; do not manually override managed Spring dependencies without an ADR.
@@ -81,7 +81,7 @@ A fresh CI run is required. No build/test success is claimed yet.
 - Playwright browser smoke test.
 - Testcontainers 2.x proof build (not yet included).
 - OpenTelemetry export and production security/resilience/load tests.
-- Committed npm lockfile and `npm ci` workflow.
+- Committed npm lockfile (still outstanding); the workflow now runs `npm ci` after generating a temporary lockfile.
 
 A green CI run proves only this compatibility slice, not production readiness.
 
