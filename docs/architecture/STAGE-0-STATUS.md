@@ -1,6 +1,6 @@
 # FinSight Stage 0 Status
 
-Status: Architecture direction approved; implementation contracts and executable compatibility validation remain open.
+Status: WP-03 compatibility slice validated; WP-04 provisioning contract documented and approved; implementation contracts and production implementation remain open.
 
 ## Approved decisions
 
@@ -32,10 +32,20 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - CI run 47300369620 passed all four jobs: backend integration, Angular install/build and Playwright, Testcontainers 2.0.5 PostgreSQL, and OpenTelemetry 1.68.0 OTLP export. The generated `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`; `npm ci` and Playwright passed in that run. The final workflow uses the committed lockfile with read-only permissions; all four jobs passed in PR CI run 47300642537.
 - CI pins TypeScript 6.0.3, and `package-lock.json` is committed. The final workflow uses read-only permissions and `npm ci` directly; all four jobs passed in PR CI run 47300642537.
 
+## WP-04 Identity–Workspace provisioning contract — approved direction
+
+- Completion is event-driven: Workspace publishes `PersonalWorkspaceProvisioned.v1` through its transactional outbox; Identity consumes it through its inbox.
+- `UserEmailVerified.v1` triggers Workspace provisioning; `UserRegistered.v1` remains registration-only.
+- Workspace creates one Personal workspace and OWNER membership atomically, then emits `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1`.
+- Identity activates the user only after the completion event is committed. No login or token issuance while the user is `PENDING_VERIFICATION` or `PENDING_SETUP`.
+- Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`.
+- Payload schemas: `contracts/events/identity-workspace-provisioning/`.
+- Implementation, broker topology, retry/DLQ operational values and optional setup-status API remain pending.
+
 ## Remaining gates before implementation
 
-1. Complete reproducible compatibility validation: all four jobs passed in run 47300369620, including committed-lockfile `npm ci`, Angular build and Playwright. The simplified read-only workflow passed on latest PR head `fa6433a898dd86b523efcdd73deb531e4bda24ef` in run 47300642537.
-2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
+1. WP-03 compatibility slice passed in final CI run 47300642537; broader production security, resilience, observability, load and deployment gates remain.
+2. Implement and test the approved WP-04 contract; resolve the listed operational details before production deployment.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.
 5. Agree retention periods, deletion grace, legal holds, backup lifecycle, RPO and RTO before production.
