@@ -1,13 +1,13 @@
 # Phase 2 — Identity and Workspace Security Decisions
 
-**Status:** Recommendation pack for explicit product-owner and security approval — no decision in this document is approved merely by publication  
+**Status:** SEC-01–SEC-16 approved by the product owner on 4 December 2026; implementation and independent security assurance gates remain open  
 **Date:** 4 December 2026  
 **Scope:** First Identity/Workspace release, browser-based Angular client, API Gateway, Java/Spring Boot services  
 **Governing baseline:** Architecture Blueprint v1.2, approved WP-04 lifecycle decisions, Identity/Workspace OpenAPI proposals, Engineering Coding Standards
 
 ## 1. Purpose and decision status
 
-This document proposes a coherent security baseline so the API contracts can be reviewed without inventing implementation policy. Every numeric lifetime, cookie choice, algorithm choice and operational threshold below is a recommendation, not an approved requirement. The product owner and security reviewer must explicitly accept, amend or reject each decision before the OpenAPI contracts or production code are changed.
+This document records the product owner's explicit approval of SEC-01–SEC-16 on 4 December 2026. The approved baseline is authoritative for Phase 2 contract design. This is product-owner approval, not an independent penetration test, formal security certification or deployment sign-off. Unspecified operational parameters (including exact rate-limit thresholds, audit retention periods, alert thresholds, deployment origins and refresh concurrency recovery details) must be finalized and tested before production release.
 
 The approved WP-04 lifecycle remains unchanged:
 - Registration creates `PENDING_VERIFICATION`.
@@ -21,22 +21,22 @@ The approved WP-04 lifecycle remains unchanged:
 
 | ID | Area | Recommended baseline | Status |
 |---|---|---|---|
-| SEC-01 | Password length | Minimum 15 characters for password-only login; maximum at least 128 characters; accept spaces and Unicode | Proposed |
-| SEC-02 | Password composition | No upper/lower/digit/symbol composition rules; block common, expected and known-compromised passwords; no routine forced rotation | Proposed |
-| SEC-03 | Password hashing | Argon2id, benchmarked on deployment hardware; start at or above OWASP minimum 19 MiB memory, 2 iterations, parallelism 1; tune upward where capacity permits | Proposed |
-| SEC-04 | Email verification | Single-use, cryptographically random opaque token; 24-hour expiry; hash at rest; resend invalidates prior unused tokens | Proposed |
-| SEC-05 | Setup continuation | Separate, narrowly scoped opaque capability; 24-hour expiry; hash at rest; status-only access; no workspace or account access | Proposed |
-| SEC-06 | Access token | Signed JWT, 10-minute expiry; audience-restricted; minimal claims; held in Angular memory only | Proposed |
-| SEC-07 | JWT signing | Asymmetric RS256 with `kid`, private key held in managed secret/KMS facility; public-key distribution to services; overlap during rotation | Proposed |
-| SEC-08 | Refresh credential | Opaque random token, not JWT; 7-day idle and 30-day absolute session lifetime; rotate on every successful use | Proposed |
-| SEC-09 | Refresh reuse | Token-family reuse detection; revoke the family/session on confirmed reuse; require fresh login; audit security event | Proposed |
-| SEC-10 | Refresh cookie | `__Host-finsight_refresh`; Secure, HttpOnly, SameSite=Lax, Path=/, no Domain; HTTPS only | Proposed |
-| SEC-11 | CSRF | Server-bound synchronizer token in a custom header for cookie-authenticated state-changing endpoints, plus strict Origin validation and SameSite defense-in-depth | Proposed |
-| SEC-12 | Rate limits | Layered per-IP/network and per-account or normalized-identifier limits; progressive delay; avoid permanent lockout as the sole control | Proposed |
-| SEC-13 | Enumeration | Generic externally visible responses for registration, resend and login; equivalent processing paths where practical | Proposed |
-| SEC-14 | MFA | Design for future MFA/passkeys; require step-up for sensitive account/security changes when introduced; privileged staff/admin access must receive a separate threat review | Proposed |
-| SEC-15 | Transport and browser policy | TLS everywhere, HSTS at public edge, exact allowlisted CORS origins, no wildcard credentialed CORS | Proposed |
-| SEC-16 | Audit/privacy | Security event audit with actor, outcome, timestamp, correlation ID and minimal context; never log passwords, tokens, cookies or secrets | Proposed |
+| SEC-01 | Password length | Minimum 15 characters for password-only login; maximum at least 128 characters; accept spaces and Unicode | Approved by product owner |
+| SEC-02 | Password composition | No upper/lower/digit/symbol composition rules; block common, expected and known-compromised passwords; no routine forced rotation | Approved by product owner |
+| SEC-03 | Password hashing | Argon2id, benchmarked on deployment hardware; start at or above OWASP minimum 19 MiB memory, 2 iterations, parallelism 1; tune upward where capacity permits | Approved by product owner |
+| SEC-04 | Email verification | Single-use, cryptographically random opaque token; 24-hour expiry; hash at rest; resend invalidates prior unused tokens | Approved by product owner |
+| SEC-05 | Setup continuation | Separate, narrowly scoped opaque capability; 24-hour expiry; hash at rest; status-only access; no workspace or account access | Approved by product owner |
+| SEC-06 | Access token | Signed JWT, 10-minute expiry; audience-restricted; minimal claims; held in Angular memory only | Approved by product owner |
+| SEC-07 | JWT signing | Asymmetric RS256 with `kid`, private key held in managed secret/KMS facility; public-key distribution to services; overlap during rotation | Approved by product owner |
+| SEC-08 | Refresh credential | Opaque random token, not JWT; 7-day idle and 30-day absolute session lifetime; rotate on every successful use | Approved by product owner |
+| SEC-09 | Refresh reuse | Token-family reuse detection; revoke the family/session on confirmed reuse; require fresh login; audit security event | Approved by product owner |
+| SEC-10 | Refresh cookie | `__Host-finsight_refresh`; Secure, HttpOnly, SameSite=Lax, Path=/, no Domain; HTTPS only | Approved by product owner |
+| SEC-11 | CSRF | Server-bound synchronizer token in a custom header for cookie-authenticated state-changing endpoints, plus strict Origin validation and SameSite defense-in-depth | Approved by product owner |
+| SEC-12 | Rate limits | Layered per-IP/network and per-account or normalized-identifier limits; progressive delay; avoid permanent lockout as the sole control | Approved by product owner |
+| SEC-13 | Enumeration | Generic externally visible responses for registration, resend and login; equivalent processing paths where practical | Approved by product owner |
+| SEC-14 | MFA | Design for future MFA/passkeys; require step-up for sensitive account/security changes when introduced; privileged staff/admin access must receive a separate threat review | Approved by product owner |
+| SEC-15 | Transport and browser policy | TLS everywhere, HSTS at public edge, exact allowlisted CORS origins, no wildcard credentialed CORS | Approved by product owner |
+| SEC-16 | Audit/privacy | Security event audit with actor, outcome, timestamp, correlation ID and minimal context; never log passwords, tokens, cookies or secrets | Approved by product owner |
 
 ## 3. Password policy
 
@@ -163,19 +163,19 @@ Before implementation approval, the security review and test plan must cover at 
 
 ## 11. Approval checklist
 
-Each row requires an explicit decision. A generic “go ahead” to continue drafting does not mark these security choices approved.
+The product owner explicitly approved all SEC-01–SEC-16 on 4 December 2026. The approval applies to the recommended baseline as written. It does not waive implementation verification, independent security review, operational configuration, threat testing or release acceptance.
 
-- [ ] SEC-01–03 Password length, blocklist and Argon2id parameters.
-- [ ] SEC-04–05 Verification and setup-continuation credential TTL, scope, transport and invalidation.
-- [ ] SEC-06–07 Access JWT lifetime, claims, algorithm and key lifecycle.
-- [ ] SEC-08–09 Refresh lifetime, rotation, concurrency and reuse response.
-- [ ] SEC-10–11 Cookie attributes and CSRF design.
-- [ ] SEC-12–13 Abuse limits and enumeration behavior.
-- [ ] SEC-14 MFA/step-up scope for the first release.
-- [ ] SEC-15 TLS, CORS and Gateway/service trust.
-- [ ] SEC-16 Audit, privacy, retention and incident controls.
+- [x] SEC-01–03 Password length, blocklist and Argon2id parameters.
+- [x] SEC-04–05 Verification and setup-continuation credential TTL, scope, transport and invalidation.
+- [x] SEC-06–07 Access JWT lifetime, claims, algorithm and key lifecycle.
+- [x] SEC-08–09 Refresh lifetime, rotation, concurrency and reuse response.
+- [x] SEC-10–11 Cookie attributes and CSRF design.
+- [x] SEC-12–13 Abuse limits and enumeration behavior.
+- [x] SEC-14 MFA/step-up scope for the first release.
+- [x] SEC-15 TLS, CORS and Gateway/service trust.
+- [x] SEC-16 Audit, privacy, retention and incident controls.
 
-After approval, update the OpenAPI contracts and gate matrix, add security-specific contract examples/tests, and only then evaluate production implementation readiness.
+After approval, the OpenAPI contracts and gate matrix are updated to reflect the approved baseline. Add security-specific contract examples/tests and complete independent security and operational reviews before evaluating production implementation readiness.
 
 ## 12. References
 
@@ -188,4 +188,4 @@ After approval, update the OpenAPI contracts and gate matrix, add security-speci
 
 ## 13. Non-claims
 
-This document is a recommendation pack, not a security certification, threat-model sign-off or approved production policy. No production Identity/Workspace service, token/session implementation, password hashing configuration, cookie, CSRF mechanism, rate limit, key-management integration or migration is implemented by this document.
+This document records product-owner-approved security policy recommendations, not a security certification, independent threat-model sign-off or production-readiness approval. No production Identity/Workspace service, token/session implementation, password hashing configuration, cookie, CSRF mechanism, rate limit, key-management integration or migration is implemented by this document.
