@@ -60,6 +60,8 @@ A redelivery must resolve to the same workspace and membership and must not crea
 
 ## 2. Persistence proposal
 
+The post-verification setup/status API proposal is versioned at `contracts/openapi/identity-wp04-setup.yaml`. It defines `POST /api/v1/auth/setup` and `GET /api/v1/auth/setup-status`; the exact continuation-token TTL and delivery mechanism remain open for security review. Polling is 2s, then 5s, then 10s, stopping after 2 minutes.
+
 The following are logical table contracts, not final SQL migrations. Use UUID primary keys, UTC timestamps, explicit status columns, optimistic versioning where mutable aggregates require it, and service-local foreign keys only.
 
 ### Identity database
