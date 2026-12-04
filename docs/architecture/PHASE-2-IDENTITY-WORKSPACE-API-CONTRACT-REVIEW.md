@@ -143,3 +143,13 @@ Workspace IDs supplied by a client are selectors, never proof of access. Inacces
 - No endpoint in these proposals is implemented or deployed.
 - No password policy, token TTL, cookie policy, CSRF mechanism, rate-limit value, pagination policy or retention value is approved by this document.
 - CI OpenAPI validation proves document structure only; it does not prove API behavior, security or production readiness.
+
+
+## 9. Security recommendation pack — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` as an approval-ready recommendation pack. It is explicitly proposed, not approved policy.
+- Recommendations cover password length/composition/blocklist and Argon2id hashing; 24-hour email-verification and setup-continuation credentials; 10-minute access JWTs; asymmetric signing/key rotation; opaque rotating refresh tokens with 7-day idle/30-day absolute lifetime; refresh reuse detection; cookie/CSRF; abuse controls; enumeration; Gateway/service trust; audit/privacy and security tests.
+- The cookie recommendation is `__Host-finsight_refresh` with Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain. This intentionally supersedes the earlier narrow-path cookie candidate as a recommendation only; no OpenAPI schema has been changed pending approval.
+- Password recommendations are grounded in NIST SP 800-63B-4 and OWASP guidance. See the security decision document's references.
+- All SEC-01 through SEC-16 decisions remain pending explicit product-owner/security approval. Numeric rate limits, retention, setup-token transport details, refresh concurrency recovery, MFA scope and operational thresholds remain open.
+- No production service, endpoint, migration, token implementation, cookie, CSRF mechanism or security policy has been implemented.
