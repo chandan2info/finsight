@@ -438,3 +438,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Latest contract validation after security approval: [WP-04 Contract Validation run 47388168006](https://github.com/chandan2info/finsight/actions/runs/47388168006) passed on head `bcb55b706522457a8230b0136feac6ccf8236f1e`, validating JSON event schemas and all OpenAPI 3.1 files, including the new Identity CSRF bootstrap operation.
 - Platform Foundation CI run `47388037510` passed all four jobs on contract head `27cf1adbf88e7a62418f756c0ea313979eb73502`. Full Platform Foundation CI for the latest head `bcb55b706522457a8230b0136feac6ccf8236f1e` was still running at last check (runs `47388167943` / `47388160794`); do not mark latest head fully green until a run completes.
 - Product-owner security approval is recorded; no production implementation is authorized by that approval alone. Remaining API/service-owner, database, messaging operations, frontend UX and independent security/operational gates remain open.
+
+
+## 24. Phase 2 Identity/Workspace API decision recommendations — 4 December 2026
+
+- Continued API contract review after explicit instruction to proceed. No production service implementation or migration created.
+- Deeper inspection found that `workspace-v1.yaml` had an incomplete `WorkspaceDetails` schema (truncated country/currency patterns and missing properties) despite prior OpenAPI validation reporting success. Rebuilding the Workspace OpenAPI document with complete schemas and strengthening contract validation to assert critical component schemas, required fields, ISO code patterns, PERSONAL-only type and list response reference.
+- Added API-01–API-13 recommendation pack to the API contract review document: registration fields; email canonicalization; /auth/me shape; workspace response/status; OWNER-only role and server-side authorization; cursor pagination; first-slice membership scope; RFC 9457 errors/status semantics; idempotency scope; repeated registration behavior; refresh concurrency recovery; Gateway + downstream JWT validation; versioning/legacy contract policy.
+- These API recommendations are proposals only and require explicit product-owner approval. Security baseline SEC-01–SEC-16 remains approved and unchanged.
+- Next approval request: product owner to approve or amend API-01 through API-13, particularly email canonicalization, error format, idempotency, refresh retry recovery and service trust boundaries. Once approved, freeze the OpenAPI documents and then proceed to logical database/migration contracts.
