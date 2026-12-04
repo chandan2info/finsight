@@ -362,10 +362,12 @@ components:
     refreshCookie:
       type: apiKey
       in: cookie
-      name: __Host-finsight-refresh
+      name: finsight_refresh
       description: |
-        Proposed cookie name only. Cookie path, SameSite and CSRF policy require
-        explicit security review before this name/transport is frozen.
+        Provisional cookie name for review. The intended cookie is Secure,
+        HttpOnly and narrowly scoped to the authentication routes. Exact Path,
+        SameSite, Domain policy and CSRF mechanism require explicit security
+        approval before the cookie contract is frozen.
     setupContinuation:
       type: apiKey
       in: header
