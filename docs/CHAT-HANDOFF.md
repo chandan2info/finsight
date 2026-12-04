@@ -130,11 +130,11 @@ The repository is currently a planning/documentation baseline. No application mi
 
 ## 7. Stage 0 open gates / next work
 
-**WP-03 maturity comparison — 4 December 2026:** The original spike identified an unpublished Angular version and a Flyway migration auto-configuration gap. The candidate matrix is revised to Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.0, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2. This is a selective maturity strategy, not a blanket downgrade. See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. CI rerun is pending; no success is claimed.
+**WP-03 maturity comparison — 4 December 2026:** The original spike identified an unpublished Angular version and a Flyway migration auto-configuration gap. The candidate matrix is revised to Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.3, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2. This is a selective maturity strategy, not a blanket downgrade. See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. CI rerun is pending; no success is claimed.
 
 Proceed in this order unless a newer approved decision changes it:
 
-1. **Complete WP-03 executable validation:** Re-run revised stack in GitHub Actions; prove migration, gateway, RabbitMQ, Angular build and Playwright. Commit npm lockfile and use `npm ci`. Then prove Testcontainers 2.x separately.
+1. **Complete WP-03 executable validation:** Re-run revised stack in GitHub Actions; prove migration, gateway, RabbitMQ, Angular build and Playwright. CI now generates a temporary lockfile and uses `npm ci`; commit the reviewed lockfile before declaring reproducibility complete. Then prove Testcontainers 2.x separately.
 2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
