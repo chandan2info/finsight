@@ -30,7 +30,7 @@ class CompatibilityIntegrationTest {
     RouteLocator routeLocator;
 
     @Test
-    void gatewayStartsAndExposesHealthEndpoint() {
+    void gatewayStartsAndExposesHealthEndpoint() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/actuator/health"))
                 .GET()
