@@ -20,21 +20,25 @@
 | Actor | Action | Identity user state |
 |---|---|---|
 | Identity | Registration persists user and verification challenge | `PENDING_VERIFICATION` |
-| Identity | Verification token validated, single-use token consumed, `UserEmailVerified.v1` written to outbox in same local transaction | `PENDING_SETUP` |
-| Workspace | Consumes verification event and provisions Personal workspace + OWNER membership in one local transaction | `PENDING_SETUP` |
+| Identity | Verification token validated and consumed; user enters `PENDING_SETUP` | `PENDING_SETUP` |
+| User | Submits post-verification setup details: country, preferred base currency and workspace display name | `PENDING_SETUP` |
+| Identity | Validates and persists setup details, records the provisioning workflow, and writes `UserEmailVerified.v1` to outbox in one local transaction | `PENDING_SETUP` |
+| Workspace | Consumes the event and provisions Personal workspace + OWNER membership using the supplied setup details in one local transaction | `PENDING_SETUP` |
 | Workspace | Writes `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1` to its outbox in that same transaction | `PENDING_SETUP` |
 | Identity | Consumes provisioning completion event and atomically records workspace provisioning completion and activates eligible user | `ACTIVE` |
 | Identity | Login checks state and issues tokens only for `ACTIVE` user | `ACTIVE` |
 
-A verification success response means the email address has been verified and setup has started. It does not promise that provisioning has completed. The UI should show a setup-pending state and may poll a safe setup-status endpoint; it must not receive authentication tokens during this interval.
+Email verification and workspace setup are separate steps. Successful verification moves the user to `PENDING_SETUP` and presents the setup form; it does not publish the provisioning event. Only after the user submits valid setup details does Identity atomically persist them and enqueue `UserEmailVerified.v1`. Provisioning completion remains asynchronous. The setup-status continuation token is issued for the provisioning wait and grants no authenticated application access.
 
 ## 3. Event responsibilities
 
 ### 3.1 `UserEmailVerified.v1` — Identity → Workspace
 
-Trigger: Identity successfully consumes a valid, unexpired, single-use email verification token.
+Trigger: the user has verified their email, submitted valid post-verification setup details, and Identity commits the provisioning request and outbox event.
 
-Required meaning: the user has verified control of the email address and is eligible for Personal workspace provisioning.
+Required meaning: the user has verified control of the email address and explicitly supplied the workspace country, preferred base currency and display name needed for Personal workspace provisioning.
+
+Required payload fields: `userId`, `verificationId`, `verifiedAt`, `provisioningId`, `countryCode`, `baseCurrency`, and `workspaceDisplayName`. Defaults are `IN`, `INR`, and `Personal`; country and currency are visibly editable. Identity validates ISO country and currency codes. Workspace persists the selected values; the base currency must never overwrite an account's actual currency.
 
 Workspace must not use `UserRegistered.v1` as the provisioning trigger. That event retains registration semantics.
 
@@ -69,10 +73,11 @@ The shared machine-readable envelope contract is `contracts/events/common/event-
 
 ## 5. Idempotency and persistence
 
-### Identity producer
-- Consume verification token once.
-- In one Identity DB transaction: mark token used, transition user to `PENDING_SETUP`, and insert `UserEmailVerified.v1` into the Identity outbox.
-- A repeated verification request for an already consumed token must not create a second provisioning workflow.
+### Identity verification and provisioning-request producer
+- Consume the email verification token once and transition the user to `PENDING_SETUP`; do not publish the provisioning event at this stage.
+- Present the post-verification setup form. Validate country and currency against supported ISO code sets and validate the workspace display name.
+- In one Identity DB transaction after setup submission: persist the selected setup values and provisioning identity, then insert `UserEmailVerified.v1` into the Identity outbox.
+- Enforce one provisioning workflow per user. Repeated setup submissions must be idempotent and must not create a second provisioning request with conflicting values.
 
 ### Workspace consumer
 - Persist consumed event IDs in a Workspace inbox with a unique constraint.
@@ -120,8 +125,10 @@ Only Identity may transition the user to `ACTIVE`. Workspace never writes Identi
 
 1. Registration creates a `PENDING_VERIFICATION` user and does not create a workspace.
 2. Invalid, expired, or reused verification tokens do not start provisioning.
-3. Successful verification atomically changes state to `PENDING_SETUP` and writes one `UserEmailVerified.v1` outbox record.
-4. Workspace provisions one Personal workspace and one OWNER membership.
+3. Successful email verification changes the user to `PENDING_SETUP` but does not publish `UserEmailVerified.v1` or create a workspace.
+4. The post-verification setup form presents editable `IN`, `INR`, and `Personal` defaults.
+5. Valid setup submission persists country, preferred base currency, workspace display name and provisioning identity, and writes one `UserEmailVerified.v1` outbox record atomically.
+6. Workspace provisions one Personal workspace and one OWNER membership using the event's setup values.
 5. Workspace writes `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1` only after the workspace and membership transaction commits.
 6. Duplicate verification events do not duplicate workspace or membership.
 7. Duplicate completion events do not cause invalid transitions or duplicate activation side effects.
@@ -136,8 +143,8 @@ Only Identity may transition the user to `ACTIVE`. Workspace never writes Identi
 - Exact broker exchange, queue, routing-key, retry and DLQ names/policies.
 - Retry counts, backoff, DLQ retention and alert thresholds.
 - Shared event-envelope JSON Schema and schema registry/compatibility policy.
-- Whether a safe setup-status read API is exposed through Gateway, including response shape and polling limits.
-- Workspace naming/default currency/country values and whether those are sourced from registration or a later setup step.
+- Exact continuation-token TTL in the setup-status API security contract.
+- Workspace display-name length/character policy and supported country/currency code sets.
 - Operational reconciliation permissions, audit detail, and support tooling.
 
 These are not silently defaulted by this contract. Resolve them in the relevant messaging, API, and product decisions before production implementation.
