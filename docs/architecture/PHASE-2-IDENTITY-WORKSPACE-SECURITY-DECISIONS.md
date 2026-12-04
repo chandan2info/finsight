@@ -25,7 +25,7 @@ The approved WP-04 lifecycle remains unchanged:
 | SEC-02 | Password composition | No upper/lower/digit/symbol composition rules; block common, expected and known-compromised passwords; no routine forced rotation | Approved by product owner |
 | SEC-03 | Password hashing | Argon2id, benchmarked on deployment hardware; start at or above OWASP minimum 19 MiB memory, 2 iterations, parallelism 1; tune upward where capacity permits | Approved by product owner |
 | SEC-04 | Email verification | Single-use, cryptographically random opaque token; 24-hour expiry; hash at rest; resend invalidates prior unused tokens | Approved by product owner |
-| SEC-05 | Setup continuation | Separate, narrowly scoped opaque capability; 24-hour expiry; hash at rest; status-only access; no workspace or account access | Approved by product owner |
+| SEC-05 | Setup continuation | Separate, narrowly scoped opaque capability; 24-hour expiry; hash at rest; setup-submission and status-only access; no workspace or account access | Approved by product owner |
 | SEC-06 | Access token | Signed JWT, 10-minute expiry; audience-restricted; minimal claims; held in Angular memory only | Approved by product owner |
 | SEC-07 | JWT signing | Asymmetric RS256 with `kid`, private key held in managed secret/KMS facility; public-key distribution to services; overlap during rotation | Approved by product owner |
 | SEC-08 | Refresh credential | Opaque random token, not JWT; 7-day idle and 30-day absolute session lifetime; rotate on every successful use | Approved by product owner |
