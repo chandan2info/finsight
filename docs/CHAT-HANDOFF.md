@@ -130,11 +130,11 @@ The repository is currently a planning/documentation baseline. No application mi
 
 ## 7. Stage 0 open gates / next work
 
-**Completed on 4 December 2026 — WP-03 official-source compatibility assessment:** See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. This is not an executed compatibility spike. The key unresolved issue is that the official Spring Cloud table reviewed does not list a GA compatibility train for Spring Boot 4.2; keep Spring Cloud Gateway provisional. The environment also lacked JDK 25, Maven and Docker, and its Node 22.16.0 was below Angular 22's Node 22 patch floor.
+**Completed on 4 December 2026 — WP-03 official-source compatibility assessment:** See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. The earlier Spring Cloud Gateway concern is resolved at source level: Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. This is not an executed compatibility spike. The environment still lacks JDK 25, Maven and Docker, and Node 22.16.0 is below Angular 22's Node 22 patch floor.
 
 Proceed in this order unless a newer approved decision changes it:
 
-1. **Close the gateway compatibility gate and run the executable compatibility spike:** Resolve Spring Cloud Gateway for Boot 4.2 or seek explicit approval for an alternative. Then run reproducible Java/Spring/Maven, Angular/Node/TypeScript, PostgreSQL/Flyway, RabbitMQ/Spring AMQP, Testcontainers and Playwright checks.
+1. **Run the executable compatibility spike:** Reproducibly validate Java/Spring/Maven, Angular/Node/TypeScript, PostgreSQL/Flyway, RabbitMQ/Spring AMQP, Spring Cloud 2026.0.0/Gateway 5.1.0, Testcontainers and Playwright. Pin exact versions and preserve test output.
 2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
