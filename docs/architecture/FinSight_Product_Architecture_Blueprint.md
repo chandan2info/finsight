@@ -1644,26 +1644,19 @@ not proof that implementation or compatibility testing has occurred.
 
 ### 24.5 Technology version candidates (not yet locked)
 
-The following remain proposed candidates and must pass a compatibility
-spike before being locked: Java 25 LTS; Spring Boot 4.2.x; Maven 3.10.2
-with Maven Wrapper; Angular 22; Node 24; TypeScript 6; PostgreSQL 18.x;
-RabbitMQ 4.x; Flyway; JUnit 5; Spring Boot Test; Testcontainers; and
-Playwright. Spring Cloud 2026.0.0 GA is the documented release train
-for Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0; Spring AMQP
-4.2.0 is managed by Spring Boot 4.2.0. These source-level compatibility
-mappings do not replace the required executable build and integration
-spike. Maven as the build system and the use of a Wrapper are approved;
-the exact Maven version is provisional.
+A conservative, supported candidate matrix is under executable validation. Prefer mature supported patch releases, official compatibility matrices, exact dependency pins and controlled upgrades rather than mechanically downgrading every component. Candidate versions: Java 25 LTS; Spring Boot 4.1.3; Spring Cloud 2025.1.2 / Gateway 5.0.2; Maven 3.10.2 with Maven Wrapper; Angular 22.2.7; Node 24.15.0; TypeScript 6.0.0; PostgreSQL 17.12; RabbitMQ 4.4.x; Spring AMQP 4.1.3 using classic AMQP 0.9.1; Flyway; JUnit 5; Spring Boot Test; Testcontainers; and Playwright 1.57.0. Java 25, Node 24 and RabbitMQ 4.4 are intentionally retained; PostgreSQL 17 and the previous compatible Spring Boot / Cloud train are selected for maturity. Angular remains on supported major 22 but uses stable 22.2 patch line. These are candidates, not locked production versions.
 
-### 24.5.1 WP-03 official compatibility assessment (4 December 2026; corrected 4 December 2026)
+### 24.5.1 WP-03 maturity comparison and compatibility assessment (4 December 2026)
 
-The official-source review is recorded in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
+The official-source review and version rationale are recorded in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
 
-- Java 25, Spring Boot 4.2.0, Maven 3.10.2, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x, and Spring AMQP 4.2 have documented component-level compatibility, subject to the executable spike.
-- Spring Boot 4.2's RabbitMQ starter names/protocol split must be followed; evaluate the AMQP 0.9.1 starter deliberately for the current RabbitMQ event-broker direction.
-- **Spring Cloud Gateway compatibility is resolved at source level:** Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. Use the 2026.0.0 BOM for Spring Cloud components. Gateway runtime/build validation remains pending.
-- Testcontainers 2.x requires review of its changed artifact/package names. Docker was unavailable in the inspected environment.
-- The review is documentation-based only. No complete build, integration, migration, broker, gateway, container, or E2E test has been executed. The complete version matrix remains provisional pending the executable spike.
+- Spring Boot 4.1.3 and Spring Cloud 2025.1.2 / Gateway 5.0.2 are an officially compatible release-train combination.
+- Angular 22 supports Node 24.15+, TypeScript 6.0.x and RxJS 7.x. The package set is pinned to 22.2.7; the previous 22.3.2 pin failed because that package version was not published.
+- PostgreSQL 17.12 is a supported mature release; PostgreSQL 18 remains supported, so this is a maturity preference, not a technical requirement.
+- RabbitMQ 4.4 is retained because its published support horizon is longer than RabbitMQ 4.3.
+- Spring Boot 4.1 uses `spring-boot-starter-amqp` for classic RabbitMQ AMQP 0.9.1. Boot 4.2 renamed/split these starters; do not mix starter names across Boot generations.
+- The first CI run showed Java compilation and PostgreSQL/RabbitMQ connections succeeded, but a migration assertion failed because Flyway auto-configuration was absent. Frontend install failed on an unpublished Angular version. Corrective changes are in the WP-03 branch; rerun is pending.
+- A green compatibility spike remains mandatory. A committed npm lockfile plus `npm ci` is a reproducibility gate. Testcontainers 2.x, OpenTelemetry export, security, resilience, load and production deployment remain outside this proof.
 
 ### 24.6 Mandatory pre-implementation validation gates
 
