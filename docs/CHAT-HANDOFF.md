@@ -85,7 +85,7 @@ WP-03's isolated compatibility slice has passed its recorded CI checks; producti
 
 - Email verification is mandatory before login.
 - Registration creates a `PENDING_VERIFICATION` user.
-- Successful email verification changes the user to `PENDING_SETUP` and publishes `UserEmailVerified.v1`.
+- Successful email verification changes the user to `PENDING_SETUP`; the user then submits country, preferred base currency and workspace display name in a post-verification setup step. Identity publishes `UserEmailVerified.v1` only after setup details are validated and persisted.
 - Workspace Service provisions a Personal workspace and OWNER membership.
 - User becomes `ACTIVE` only after successful workspace provisioning.
 - No access or refresh token before email verification and successful provisioning.
@@ -95,7 +95,7 @@ WP-03's isolated compatibility slice has passed its recorded CI checks; producti
 - `UserRegistered.v1` is not the provisioning trigger; `UserEmailVerified.v1` is.
 - Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`; payload schemas: `contracts/events/identity-workspace-provisioning/`.
 - All six WP-04 implementation decisions were explicitly approved on 4 December 2026. See `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`.
-- Approved: dedicated Workspace `personal_workspace_provisioning` record; RabbitMQ durable topic exchanges, per-consumer queues, publisher confirms/manual ack, consumer-specific retry/DLQ; retries at ~5s, 30s, 2m, 10m, 30m then DLQ; setup-status endpoint with hashed opaque continuation token and 2s/5s/10s polling capped at 2m; post-verification setup collects country/currency with editable `IN`/`INR` defaults and `Personal` workspace name; shared versioned event envelope JSON Schema with producer/consumer validation and UUID/date-time format assertions.
+- Approved: dedicated Workspace `personal_workspace_provisioning` record; RabbitMQ durable topic exchanges, per-consumer queues, publisher confirms/manual ack, consumer-specific retry/DLQ; retries at ~5s, 30s, 2m, 10m, 30m then DLQ; setup-status endpoint with hashed opaque continuation token and 2s/5s/10s polling capped at 2m; post-verification setup collects country/currency with editable `IN`/`INR` defaults and `Personal` workspace name; the `UserEmailVerified.v1` payload carries `countryCode`, `baseCurrency` and `workspaceDisplayName`; shared versioned event envelope JSON Schema with producer/consumer validation and UUID/date-time format assertions.
 - Still open as implementation configuration/contracts: exact continuation-token TTL, DLQ/outbox retention, alert thresholds, RabbitMQ quorum queue resource sizing, detailed OpenAPI/DB schemas and migrations, and executable contract/integration/security tests.
 
 ### Authentication
@@ -173,7 +173,7 @@ For every task:
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
 - PR #2 (`docs/wp04-identity-workspace-contract` → `master`) was marked ready and squash-merged on 4 December 2026. Merge commit: `9aa078ffcfdbbf2826e4ba66994d54433cdb052b`.
 - Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
-- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. Remaining task: freeze detailed event envelope, OpenAPI and DB contracts before service implementation.
+- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. PR #3 now includes the shared event envelope. The provisioning event is emitted after post-verification setup submission, not immediately on verification; its payload carries country, base currency and workspace display name. Remaining task: finalise detailed OpenAPI and DB contracts before service implementation.
 - No production service code, migrations, broker topology or live workflow has been implemented. The shared envelope schema is now drafted on `docs/wp04-shared-event-envelope` at `contracts/events/common/event-envelope.v1.schema.json`; the WP-04 contract and implementation plan reference it. PR review and executable Draft 2020-12 validation with UUID/date-time format assertions are still pending. Next: validate the schema and complete OpenAPI/DB contracts. The Library blueprint remains stale (v1.1 versus GitHub v1.2); do not overwrite it with a partial copy.
 
 ## 10. How to continue when a chat reaches its limit
@@ -187,3 +187,15 @@ For every task:
 - Before ending a long session, update this document with: completed work, exact commit SHA, tests/results, decisions approved, unresolved questions, and next task.
 
 **Continuity rule:** GitHub documentation and the canonical blueprint carry project decisions across chats. The previous conversation is context, not the source of truth.
+
+
+## 11. Post-verification setup sequencing clarification — 4 December 2026
+
+The product owner approved the clarified sequence:
+- Email verification moves Identity user to `PENDING_SETUP` but does not trigger Workspace provisioning.
+- The user submits the post-verification setup form with editable country `IN`, base currency `INR`, and workspace display name `Personal` defaults.
+- Identity validates and persists those values and the provisioning workflow, then writes `UserEmailVerified.v1` to its outbox in the same local transaction.
+- The event payload includes `countryCode`, `baseCurrency`, and `workspaceDisplayName` in addition to the existing identifiers and verification timestamp.
+- Workspace provisions using those explicit values. Workspace base currency never overwrites the currency of an individual financial account.
+
+This is a contract/documentation change only. No application code, API implementation, database migration, or live provisioning flow is claimed.
