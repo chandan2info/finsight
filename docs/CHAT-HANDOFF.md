@@ -266,7 +266,7 @@ The product owner approved mandatory phase-wise backend and frontend readiness g
 
 See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detailed gate and checklist.
 
-**Current position (updated 4 December 2026):** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is merged. The technology matrix is explicitly approved and locked. Production application code and live business workflows have not started. Phase 0 remains open for Library blueprint reconciliation and approval of Phase 1 build/repository/CI conventions and acceptance criteria.
+**Current position before Phase 1 foundation PR (superseded by §17 below):** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is merged. The technology matrix is explicitly approved and locked. Production application code and live business workflows have not started. Phase 0 remains open for Library blueprint reconciliation and approval of Phase 1 build/repository/CI conventions and acceptance criteria.
 
 
 ## 16. Phase-wise plan merge and next readiness work — 4 December 2026
@@ -275,5 +275,55 @@ See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detai
 - The execution plan is approved for execution. Section 9 records the product-owner-approved phase-wise backend contract gate and frontend UI/UX design gate. These apply per phase; future-phase contracts/designs can be prepared in parallel.
 - The product owner explicitly approved and locked the candidate technology matrix on 4 December 2026. The recorded compatibility CI slice, including run `47300642537`, passed; broader production-readiness gates remain open.
 - Phase 0 remains open. Next: reconcile the Library blueprint with GitHub master v1.2; approve Phase 1 repository/build/CI conventions; use the approved locked technology baseline; then prepare the Phase 1 foundation implementation scope and acceptance checklist.
-- Phase 1 platform implementation has not started. No production services, production migrations, RabbitMQ topology or live workflows are claimed.
+- Phase 1 foundation implementation is now in progress on `feature/phase-1-platform-foundation` (PR #7). See §17 for verified branch/CI/acceptance status. No production business services, production migrations, live RabbitMQ domain topology or business workflows are claimed.
 - In parallel, finalise Phase 2 Identity/Workspace detailed API/database/security contracts and UI/UX designs. Do not begin Phase 2 business implementation until Phase 1 is accepted and both Phase 2 gates are approved.
+
+
+## 17. Phase 1 foundation implementation status — 4 December 2026
+
+**Active branch:** `feature/phase-1-platform-foundation`  
+**Pull request:** [#7 — feat: establish Phase 1 platform foundation](https://github.com/chandan2info/finsight/pull/7) (open, draft; intentionally not merged)  
+**Latest inspected head:** `00904ca53ee0e12c9f6df49c7dee98c08693d09a`  
+**Master baseline at inspection:** `a8d64b271072d4b3bf85493338d189ad2a07a0d6`
+
+### Verified implementation
+
+- Parent-only Maven build at `backend/pom.xml`; no generic runnable platform runtime and no empty business services.
+- Apache Maven Wrapper 3.3.4, Maven 3.10.2 distribution and wrapper JAR SHA-256 checksums.
+- Approved Spring Boot 4.1.3 / Spring Cloud 2025.1.2 dependency management and Java 25 compiler release.
+- Angular 22.2.7 foundation shell with TypeScript 6.0.3, RxJS 7.8.2 and committed npm lockfile.
+- Local PostgreSQL 17.12 and RabbitMQ 4.4.0 Compose definitions, health checks, named volumes and placeholder-only environment configuration.
+- Backend naming/module convention and Phase 1 acceptance baseline documented.
+- Foundation CI workflow with backend Maven verification, frontend `npm ci`/build/test and repository hygiene.
+
+### Latest observed CI
+
+GitHub Actions run `47372820334` completed successfully on the current PR head:
+- Backend: success.
+- Frontend install/build/test: success.
+- Hygiene: success.
+
+The workflow run does not prove Docker Compose startup/health, clean-host setup, or production readiness. Compose YAML/structure was reviewed, but Docker Engine/Compose were unavailable in the implementation environment. PR #7 has no submitted reviews or inline review threads in the inspected snapshot and remains a draft pending owner acceptance.
+
+### Remaining Phase 1 acceptance evidence
+
+- Clean-checkout reproducibility using documented prerequisites and commands.
+- Execute Compose on a host with Docker Engine/Compose and verify PostgreSQL/RabbitMQ readiness, persistence and reset behaviour.
+- Complete/document frontend shell and routing acceptance applicable to the approved foundation scope.
+- Demonstrate health/readiness, structured logging, correlation ID and validated OpenTelemetry conventions where included.
+- Confirm CI keeps the separate WP-04 contract validation workflow green.
+- Complete the Phase 1 acceptance checklist and record owner acceptance before Phase 2 implementation.
+
+The backend parent is intentionally parent-only. Independent service-module tests are not applicable until an approved business service module is introduced. Do not create placeholder services to satisfy this checklist.
+
+### Governance corrections
+
+- The Phase 1 repository/build/CI baseline and acceptance checklist are approved, and the technology matrix is locked. The old statement that these approvals are still pending is superseded.
+- Phase 0's remaining Library blueprint reconciliation is still open.
+- Phase 2 Identity/Workspace production implementation remains gated on final reviewed API/security contracts, inspected database baselines/migration plan, and approved frontend designs.
+- Successful email verification moves the Identity user to `PENDING_SETUP`; it does not itself publish `UserEmailVerified.v1`. The event is written only after post-verification setup values are validated/persisted. Preserve the approved WP-04 contract and six decisions.
+- Do not merge PR #7, promote it to ready, begin Phase 2 business services, or implement production workflows without satisfying the applicable acceptance/approval gates.
+
+### Next task
+
+Complete the remaining Phase 1 acceptance evidence and reconcile the canonical ChatGPT Library blueprint with GitHub blueprint v1.2. Then obtain explicit Phase 1 acceptance. Only after that, continue Phase 2 contract finalisation and its UI/UX gate; do not start Identity/Workspace production code until both are approved.
