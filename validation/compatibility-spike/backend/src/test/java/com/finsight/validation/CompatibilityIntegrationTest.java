@@ -7,6 +7,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.cloud.gateway.route.RouteLocator;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CompatibilityIntegrationTest {
@@ -16,6 +18,29 @@ class CompatibilityIntegrationTest {
 
     @Autowired
     RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    WebTestClient webTestClient;
+
+    @Autowired
+    RouteLocator routeLocator;
+
+    @Test
+    void gatewayStartsAndExposesHealthEndpoint() {
+        webTestClient.get()
+                .uri("/actuator/health")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("UP");
+    }
+
+    @Test
+    void gatewayRouteConfigurationLoads() {
+        assertThat(routeLocator.getRoutes().collectList().block())
+                .extracting("id")
+                .contains("compatibility-probe");
+    }
 
     @Test
     void flywayMigrationRunsAgainstPostgresql() {
