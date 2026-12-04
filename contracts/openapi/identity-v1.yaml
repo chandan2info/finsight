@@ -377,7 +377,7 @@ components:
       in: header
       required: false
       schema: { type: string, const: no-store }
-      description: Client request hint; server responses must set Cache-Control: no-store.
+      description: "Client request hint; server responses must set Cache-Control: no-store."
     CsrfToken:
       name: X-CSRF-Token
       in: header
