@@ -69,7 +69,7 @@ All events use the shared envelope:
 | `aggregateId` | UUID | Required; user ID for verification event, workspace ID for workspace events |
 | `payload` | object | Required; event-specific schema |
 
-The shared machine-readable envelope contract is `contracts/events/common/event-envelope.v1.schema.json` (JSON Schema Draft 2020-12). Event-specific payload schemas remain under `contracts/events/identity-workspace-provisioning/`. Producers and consumers must validate both the envelope and the event-specific payload. Validators must enable format assertions for `uuid` and `date-time`; merely recognising the format keyword is insufficient. The schema requires exactly the eight fields above and rejects undeclared envelope properties. The `eventType` version suffix and positive integer `eventVersion` must agree. Broker-specific headers, routing keys, exchange topology, and serialization framing remain separate infrastructure metadata and must be pinned in messaging configuration before production.
+The shared machine-readable envelope contract is `contracts/events/common/event-envelope.v1.schema.json` (JSON Schema Draft 2020-12). Event-specific payload schemas remain under `contracts/events/identity-workspace-provisioning/`. The post-verification setup/status API proposal is `contracts/openapi/identity-wp04-setup.yaml` (OpenAPI 3.1). Producers and consumers must validate both the envelope and the event-specific payload. Validators must enable format assertions for `uuid` and `date-time`; merely recognising the format keyword is insufficient. The schema requires exactly the eight fields above and rejects undeclared envelope properties. The `eventType` version suffix and positive integer `eventVersion` must agree. Broker-specific headers, routing keys, exchange topology, and serialization framing remain separate infrastructure metadata and must be pinned in messaging configuration before production.
 
 ## 5. Idempotency and persistence
 
@@ -144,7 +144,8 @@ Only Identity may transition the user to `ACTIVE`. Workspace never writes Identi
 - Retry counts, backoff, DLQ retention and alert thresholds.
 - Shared event-envelope JSON Schema and schema registry/compatibility policy.
 - Exact continuation-token TTL in the setup-status API security contract.
-- Workspace display-name length/character policy and supported country/currency code sets.
+- Final supported country/currency code sets and workspace display-name character policy.
+- Whether the setup continuation token is delivered through the verification response body or a secure link/session handoff; the API proposal assumes the `X-Setup-Continuation` header.
 - Operational reconciliation permissions, audit detail, and support tooling.
 
 These are not silently defaulted by this contract. Resolve them in the relevant messaging, API, and product decisions before production implementation.
