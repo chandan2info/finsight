@@ -54,6 +54,7 @@ The compatibility workflow passed its recorded CI slice (run `47300642537`). Thi
 - Docker Compose is the local development entry point for PostgreSQL and RabbitMQ.
 - Use the locked PostgreSQL 17.12 and RabbitMQ 4.4 line.
 - Health checks must gate dependent service startup; persist local data in named volumes and document a safe reset procedure.
+- CI must execute the Compose stack, wait for both services to become healthy, verify PostgreSQL/RabbitMQ readiness and named volumes, exercise restart recovery, and tear down resources.
 - Provide `.env.example` with placeholders only. Never commit credentials, API keys, certificates, or production endpoints.
 - Local service database identities must be separate by service when service databases are introduced; no shared superuser application credentials.
 - No production cloud resources, Kubernetes, public endpoints, or external financial-data provider integration in Phase 1.
@@ -95,11 +96,12 @@ Out of scope: production registration/login, Workspace provisioning, financial C
 ### Local infrastructure
 - [ ] Docker Compose starts PostgreSQL and RabbitMQ reproducibly.
 - [ ] Container health checks pass before dependent use.
+- [ ] CI verifies PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
 - [ ] Local data persistence and reset instructions are documented.
 - [ ] No real secrets are committed.
 
 ### CI and contracts
-- [ ] Pull-request CI runs backend compile/tests, frontend install/build/tests, contract validation and repository hygiene.
+- [ ] Pull-request CI runs backend compile/tests, frontend install/build/tests, contract validation, infrastructure startup/readiness checks and repository hygiene.
 - [ ] Existing WP-04 OpenAPI/JSON Schema validation remains green.
 - [ ] CI uses least-privilege permissions and committed lockfiles.
 - [ ] Failure logs are actionable and do not expose secrets.
