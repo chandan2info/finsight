@@ -14,7 +14,7 @@ Status: WP-03 compatibility slice validated; WP-04 provisioning contract and six
 - Private S3-compatible object storage.
 - OpenTelemetry-based observability.
 - Email verification mandatory before login.
-- Identity creates PENDING_VERIFICATION user; successful verification moves to PENDING_SETUP and publishes UserEmailVerified.v1. Workspace provisions Personal workspace and OWNER membership; account becomes ACTIVE only after provisioning succeeds.
+- Identity creates PENDING_VERIFICATION user; successful email verification moves to PENDING_SETUP. The user then submits the post-verification setup form; Identity validates and persists country, preferred base currency and workspace display name and atomically writes UserEmailVerified.v1 to its outbox. Workspace provisions Personal workspace and OWNER membership; Identity marks the user ACTIVE only after consuming the committed PersonalWorkspaceProvisioned.v1 completion event.
 - Short-lived JWT access tokens and rotating opaque refresh tokens in Secure, HttpOnly cookies; access token held in Angular memory.
 - Investment analytics methodology baseline: XIRR primary money-weighted return, absolute return complementary; traceable calculation/data versions and data completeness disclosures.
 - Security, export, deletion, retention, audit and backup controls as specified in ADR-010; exact periods remain open.
@@ -44,7 +44,7 @@ This technology matrix was explicitly approved and locked by the product owner o
 - Approved: dedicated Workspace `personal_workspace_provisioning` table; durable topic exchanges/consumer queues/manual ack/publisher confirms/consumer-specific retry and DLQ; five retry delays (5s, 30s, 2m, 10m, 30m); setup-status endpoint with opaque scoped continuation token and 2s/5s/10s polling capped at 2m; post-verification country/currency selection with editable `IN`/`INR` and `Personal` defaults; shared versioned JSON Schema event envelope and format assertions.
 - Still required before production: exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; detailed OpenAPI and database schemas/migrations; executable schema/contract/integration/security/failure-injection tests.
 
-## Remaining gates before implementation
+## Remaining gates before Phase 2 business implementation
 
 1. WP-03 compatibility slice passed in final CI run 47300642537; broader production security, resilience, observability, load and deployment gates remain.
 2. Finalise WP-04 OpenAPI and database contracts/migrations, then implement the approved sequence and pass contract, integration, failure-injection and security tests. Set and validate token TTL, retention, alert thresholds and RabbitMQ resource sizing before production.
@@ -63,6 +63,19 @@ Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
 - PR #4, `docs: add phase-wise development execution plan`, was squash-merged to `master` as `c40e3ea8650f7aba6fdb09b3c0124fa24628853d`.
 - The plan is approved for execution. Mandatory phase-wise backend contract and frontend UI/UX design gates are recorded in §9.
 - The approved technology matrix is locked for Phase 1 scaffolding. Compatibility CI run `47300642537` passed all four jobs; broader production security, resilience, load and deployment gates remain.
-- Phase 0 remains open: reconcile the Library blueprint and approve Phase 1 repository/build/CI conventions and the foundation acceptance checklist.
-- Phase 1 platform foundation has not started. No production application service, production database/migrations, live RabbitMQ topology, cloud resource or external financial-data integration is implemented.
+- Phase 0's Library blueprint reconciliation remains open. Phase 1 repository/build/CI conventions and foundation acceptance baseline have been explicitly approved.
+- Phase 1 platform foundation is in progress on `feature/phase-1-platform-foundation` (PR #7, open draft). Its Maven parent, Angular shell, pinned wrapper/lockfile, PostgreSQL/RabbitMQ Compose definitions, naming conventions and foundation CI are implemented. Latest inspected head: `00904ca53ee0e12c9f6df49c7dee98c08693d09a`; CI run `47372820334` passed backend, frontend and hygiene jobs. Clean-host Compose runtime/health validation and remaining Phase 1 acceptance evidence are outstanding. No production business service, production database schema/migration, live RabbitMQ domain topology, cloud resource or external financial-data integration is implemented.
 - Phase 2 Identity/Workspace remains gated on detailed API/database/security contracts and approved frontend designs.
+
+
+## Phase 1 foundation implementation update — 4 December 2026
+
+- Approved Phase 1 baseline: `docs/architecture/PHASE-1-FOUNDATION-IMPLEMENTATION-BASELINE.md`.
+- Active implementation PR: #7 `feature/phase-1-platform-foundation`, open draft, not merged.
+- Verified head: `00904ca53ee0e12c9f6df49c7dee98c08693d09a`.
+- Implemented: parent-only Maven build and verified wrapper pins, Angular foundation shell and npm lockfile, PostgreSQL 17.12/RabbitMQ 4.4 Compose definitions, backend naming conventions, developer documentation and least-privilege foundation CI.
+- Latest PR CI run `47372820334`: backend, frontend install/build/test and hygiene all passed.
+- Compose configuration was structurally reviewed, but Docker runtime startup and health were not tested in the available environment. The PR description explicitly records this limitation.
+- Remaining Phase 1 acceptance evidence: clean-checkout reproducibility, real Compose readiness/persistence/reset, applicable frontend shell/routing checks, and documented runtime health/logging/correlation/OpenTelemetry conventions.
+- The Phase 1 parent-only backend intentionally has no real service modules; do not add placeholders.
+- This update supersedes earlier statements in this status file that Phase 1 has not started or its repository/build/CI baseline is awaiting approval.
