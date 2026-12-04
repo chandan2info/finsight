@@ -1653,6 +1653,16 @@ verified against the selected Spring Boot release. Maven as the build
 system and the use of a Wrapper are approved; the exact Maven version is
 provisional.
 
+### 24.5.1 WP-03 official compatibility assessment (4 December 2026)
+
+The official-source review is recorded in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
+
+- Java 25, Spring Boot 4.2.0, Maven 3.10.2, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x, and Spring AMQP 4.2 have documented compatibility support at the component level, subject to the executable spike.
+- Spring Boot 4.2's RabbitMQ starter names/protocol split must be followed; evaluate the AMQP 0.9.1 starter deliberately for the current RabbitMQ event-broker direction.
+- Spring Cloud's published compatibility table does not yet show a GA release-train mapping for Spring Boot 4.2. Spring Cloud Gateway remains provisional and must not be treated as validated.
+- Testcontainers 2.x requires review of its changed artifact/package names. Docker was unavailable in the inspected environment.
+- The review is documentation-based only. No complete build, integration, migration, broker, gateway, container, or E2E test has been executed. The proposed version matrix remains unlocked.
+
 ### 24.6 Mandatory pre-implementation validation gates
 
 1.  Execute a compatibility spike for the complete selected Java,
