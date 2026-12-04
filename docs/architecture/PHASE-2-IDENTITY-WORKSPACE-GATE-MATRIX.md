@@ -182,3 +182,13 @@ Release requires all critical tests green, documented operational runbooks, revi
 - The product owner explicitly accepted Phase 1 on 4 December 2026. CI run 47373997733 passed backend, frontend, hygiene and Compose runtime/restart checks. Manual macOS setup was not performed in this session and is not claimed. Phase 2 remains gated by its own API, database, security, messaging, UX and executable test contracts.
 - WP-04 lifecycle and six implementation decisions are approved; detailed API and database proposals remain subject to review as described above.
 - No production Identity/Workspace service implementation, production migration, or live WP-04 workflow is claimed by this matrix.
+
+
+## 5. Security decision pack — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` with proposed SEC-01 through SEC-16 recommendations and an explicit approval checklist.
+- Proposed values include 15-character minimum password for password-only authentication, Argon2id hashing (OWASP minimum as floor), 24-hour email-verification/setup-continuation credentials, 10-minute access JWT, opaque rotating refresh credential with 7-day idle/30-day absolute lifetime, refresh-family reuse detection, and secure cookie + synchronizer-token CSRF protection.
+- Password policy references NIST SP 800-63B-4; session, CSRF, JWT and password-storage recommendations reference OWASP Cheat Sheet Series.
+- The cookie proposal recommends `__Host-finsight_refresh` with Path=/ and no Domain. It is a recommendation only and is not yet reflected in OpenAPI.
+- **No security decision is approved by this document.** SEC-01–SEC-16 require explicit product-owner/security approval. The API contracts remain proposals and production implementation remains blocked.
+- Latest verified head at time of this entry: `96615406eb7dd348e63a645f545466af064d2f15` (security decision pack commit). The immediately preceding Platform Foundation CI run `47386654085` completed with backend, frontend, hygiene and infrastructure all successful on the prior head `7d31485198a25d0db4d19944a4c226a1c39fd7c4`; new commit CI must be checked separately.
