@@ -199,3 +199,14 @@ The product owner approved the clarified sequence:
 - Workspace provisions using those explicit values. Workspace base currency never overwrites the currency of an individual financial account.
 
 This is a contract/documentation change only. No application code, API implementation, database migration, or live provisioning flow is claimed.
+
+
+## 12. WP-04 post-verification setup contract update — 4 December 2026
+
+- Product owner approved the clarified sequence: email verification moves the user to `PENDING_SETUP`; it does not emit the Workspace provisioning event.
+- A post-verification setup submission collects country, preferred base currency and workspace display name (editable defaults `IN`, `INR`, `Personal`).
+- Identity persists those values and writes `UserEmailVerified.v1` to its outbox atomically. Its payload now requires `countryCode`, `baseCurrency` and `workspaceDisplayName`.
+- Workspace provisions using the supplied values. Workspace base currency must never overwrite an individual account's actual currency.
+- Added OpenAPI 3.1 proposal: `contracts/openapi/identity-wp04-setup.yaml`, defining `POST /api/v1/auth/setup` and `GET /api/v1/auth/setup-status`. The proposal uses `X-Setup-Continuation`; token TTL and token delivery mechanism remain open security decisions.
+- PR #3 remains draft and open; do not merge without explicit product-owner approval. Branch: `docs/wp04-shared-event-envelope`. Latest documentation commits include the event sequencing, payload schema, API proposal, implementation plan, blueprint and handoff updates. Verify live PR head before relying on any commit SHA.
+- Documentation/API proposal only. No service code, migrations, broker topology, or live flow has been implemented. Executable OpenAPI and JSON Schema contract tests remain a gate.
