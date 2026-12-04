@@ -102,6 +102,8 @@ jobs:
           git -C "$GITHUB_WORKSPACE" add validation/compatibility-spike/frontend/package-lock.json
           if ! git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
             git -C "$GITHUB_WORKSPACE" commit -m "chore: commit frontend dependency lockfile"
+            git -C "$GITHUB_WORKSPACE" fetch origin "$BRANCH_NAME"
+            git -C "$GITHUB_WORKSPACE" rebase "origin/$BRANCH_NAME"
             git -C "$GITHUB_WORKSPACE" push origin "HEAD:${BRANCH_NAME}"
           fi
           npm ci --no-audit --no-fund
