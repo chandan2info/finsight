@@ -210,3 +210,13 @@ This is a contract/documentation change only. No application code, API implement
 - Added OpenAPI 3.1 proposal: `contracts/openapi/identity-wp04-setup.yaml`, defining `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/setup` and `GET /api/v1/auth/setup-status`. The verification response proposes returning the opaque continuation token; subsequent calls use `X-Setup-Continuation`. Token TTL and delivery security remain open review items.
 - PR #3 remains draft and open; do not merge without explicit product-owner approval. Branch: `docs/wp04-shared-event-envelope`. Latest documentation commits include the event sequencing, payload schema, API proposal, implementation plan, blueprint and handoff updates. Verify live PR head before relying on any commit SHA.
 - Documentation/API proposal only. No service code, migrations, broker topology, or live flow has been implemented. Executable OpenAPI and JSON Schema contract tests remain a gate.
+
+
+## 13. WP-04 Identity/Workspace database contract update — 4 December 2026
+
+- Added `docs/architecture/WP-04-DATABASE-CONTRACTS.md` on PR #3 branch. It defines column-level logical schemas for Identity users, verification tokens, setup-continuation tokens, inbox/outbox, Workspace workspaces, memberships and the approved dedicated `personal_workspace_provisioning` table.
+- Includes database constraints, indexes, transaction matrix, ordered Identity/Workspace Flyway migration specifications, migration test matrix and explicit unresolved configuration decisions.
+- Email verification and post-verification setup are separate Identity transactions. Verification changes state to `PENDING_SETUP` and creates the continuation proof; setup submission persists country/currency/display name and atomically writes `UserEmailVerified.v1`.
+- Workspace provisioning, OWNER membership, provisioning row, inbox completion and both outgoing events remain one Workspace DB transaction. Identity activates only after the completion event transaction commits.
+- Migration SQL has deliberately not been authored: actual Identity/Workspace service modules and Flyway/schema baselines must be inspected first. No service code or database has been changed.
+- PR #3 remains draft/open pending schema/OpenAPI executable validation and review. Do not merge without explicit user approval.
