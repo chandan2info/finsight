@@ -37,3 +37,28 @@ jobs:
       - run: git diff --check
       - name: Reject local environment file
         run: '! git ls-files | grep -E "(^|/)\.env$"'
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate Compose configuration
+        run: docker compose --env-file .env.example -f infrastructure/compose.yaml config --quiet
+      - name: Start PostgreSQL and RabbitMQ
+        run: docker compose --env-file .env.example -f infrastructure/compose.yaml up -d --wait --wait-timeout 120
+      - name: Verify service readiness
+        run: |
+          docker compose --env-file .env.example -f infrastructure/compose.yaml exec -T postgres pg_isready -U finsight_local -d finsight
+          docker compose --env-file .env.example -f infrastructure/compose.yaml exec -T rabbitmq rabbitmq-diagnostics -q ping
+      - name: Verify named persistent volumes
+        run: |
+          docker volume ls --quiet --filter label=com.docker.compose.volume=finsight-postgres-data | grep -q .
+          docker volume ls --quiet --filter label=com.docker.compose.volume=finsight-rabbitmq-data | grep -q .
+      - name: Verify restart and health recovery
+        run: |
+          docker compose --env-file .env.example -f infrastructure/compose.yaml restart
+          docker compose --env-file .env.example -f infrastructure/compose.yaml up -d --wait --wait-timeout 120
+          docker compose --env-file .env.example -f infrastructure/compose.yaml ps
+      - name: Tear down local infrastructure
+        if: always()
+        run: docker compose --env-file .env.example -f infrastructure/compose.yaml down -v
