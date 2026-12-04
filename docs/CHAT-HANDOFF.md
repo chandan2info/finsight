@@ -94,7 +94,9 @@ WP-03's isolated compatibility slice has passed its recorded CI checks; producti
 - Approved WP-04 completion contract: Workspace publishes `PersonalWorkspaceProvisioned.v1` through its transactional outbox; Identity consumes it through its inbox and activates only after the completion event is committed.
 - `UserRegistered.v1` is not the provisioning trigger; `UserEmailVerified.v1` is.
 - Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`; payload schemas: `contracts/events/identity-workspace-provisioning/`.
-- Broker topology, retry/DLQ operational values, setup-status API and workspace defaults remain open.
+- All six WP-04 implementation decisions were explicitly approved on 4 December 2026. See `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`.
+- Approved: dedicated Workspace `personal_workspace_provisioning` record; RabbitMQ durable topic exchanges, per-consumer queues, publisher confirms/manual ack, consumer-specific retry/DLQ; retries at ~5s, 30s, 2m, 10m, 30m then DLQ; setup-status endpoint with hashed opaque continuation token and 2s/5s/10s polling capped at 2m; post-verification setup collects country/currency with editable `IN`/`INR` defaults and `Personal` workspace name; shared versioned event envelope JSON Schema with producer/consumer validation and UUID/date-time format assertions.
+- Still open as implementation configuration/contracts: exact continuation-token TTL, DLQ/outbox retention, alert thresholds, RabbitMQ quorum queue resource sizing, detailed OpenAPI/DB schemas and migrations, and executable contract/integration/security tests.
 
 ### Authentication
 
@@ -138,7 +140,7 @@ The repository is currently a planning/documentation baseline. No application mi
 Proceed in this order unless a newer approved decision changes it:
 
 1. **Complete WP-03 executable validation:** Re-run revised stack in GitHub Actions; prove migration, gateway, RabbitMQ, Angular build and Playwright. `package-lock.json` is committed and `npm ci`, Angular build and Playwright passed in run 47300369620. The final workflow now uses the committed lockfile with read-only permissions; the simplified workflow passed on latest head in PR run 47300642537. Testcontainers 2.0.5 PostgreSQL 17.12 and OpenTelemetry 1.68.0 OTLP export probes also passed in run 47300369620; preserve their separate jobs.
-2. **WP-04 implementation:** Implement and test the approved event-driven Identity–Workspace contract. Resolve broker topology, retry/DLQ operational values, setup-status API and workspace defaults before production.
+2. **WP-04 implementation:** Follow the six approved decisions and sequence in `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`; first freeze the shared event envelope, then finalise Identity/Workspace OpenAPI and DB schemas/migrations. Do not start production code until those detailed contracts are reviewed. Verify exact token TTL, retention/alert configuration and RabbitMQ resource sizing before production.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
 5. **Investment methodology:** Detail XIRR solver, cash-flow construction, cost basis, fee/tax treatment, rounding and independent test fixtures.
@@ -171,8 +173,8 @@ For every task:
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
 - PR #2 (`docs/wp04-identity-workspace-contract` → `master`) contains the documentation-only WP-04 contract and remains open as a draft pending the user's merge instruction.
 - Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
-- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` with recommended defaults for provisioning persistence, RabbitMQ topology/retries/DLQ, setup-status API, workspace defaults and shared event-envelope validation. All are explicitly approval-required proposals.
-- No production service code, migrations, broker topology or live workflow has been implemented. Next: agree the implementation-level database, broker, retry/DLQ and setup-status decisions, then implement with contract/integration tests.
+- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. Remaining task: freeze detailed event envelope, OpenAPI and DB contracts before service implementation.
+- No production service code, migrations, broker topology or live workflow has been implemented. Next: finalise the shared event envelope, Identity/Workspace OpenAPI contracts and per-service DB schema/migration specifications, then implement in the approved sequence with contract/integration/security tests.
 
 ## 10. How to continue when a chat reaches its limit
 
