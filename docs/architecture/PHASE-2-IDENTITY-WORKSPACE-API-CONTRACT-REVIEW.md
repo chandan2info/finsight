@@ -14,7 +14,7 @@ This review pack turns the approved Identity–Workspace responsibilities into v
 - `contracts/openapi/workspace-v1.yaml` — proposed authenticated workspace list and detail reads.
 - `contracts/openapi/identity-wp04-setup.yaml` — original WP-04 setup-only proposal retained temporarily as a compatibility/reference artifact. Once Identity v1 is approved, decide whether to remove it or keep a generated compatibility subset; do not allow the two files to drift.
 
-Both new contracts carry `x-contract-status: proposed-for-product-and-security-review`. They are not yet approved API contracts.
+The product owner approved SEC-01–SEC-16 on 4 December 2026. The Identity and Workspace API contracts remain proposed for product/API and service-owner review; approval of the security baseline does not approve every API field or behavior.
 
 ## 2. Service ownership and routing
 
@@ -86,23 +86,25 @@ Workspace IDs supplied by a client are selectors, never proof of access. Inacces
 - [ ] Confirm whether Workspace list needs cursor pagination now or can begin as an unpaginated bounded list.
 - [ ] Confirm whether membership listing, invitations, role changes and workspace settings are explicitly outside the first Identity/Workspace slice.
 
-### 5.2 Security and privacy — no values are silently selected
+### 5.2 Security and privacy — product-owner security baseline approved
 
-- [ ] Password policy, maximum length, breach-password checks and password hashing algorithm/parameters.
-- [ ] Email verification token TTL, entropy, resend throttling, token invalidation and delivery failure/recovery.
-- [ ] Setup-continuation token exact TTL, rotation/revocation, expiry response and secure delivery mechanism.
-- [ ] Access-token TTL, issuer, audience, claims, signing algorithm, key storage and rotation/compromise procedure.
-- [ ] Refresh-token idle/absolute lifetime, rotation concurrency, reuse detection, family revocation and logout behavior.
-- [ ] Exact refresh-cookie name, Path, Domain policy, SameSite, Secure and HttpOnly attributes.
-- [ ] CSRF mechanism, token issuance, required origins and which cookie-authenticated endpoints require validation.
-- [ ] Registration/login/resend/verification/setup/status rate limits and abuse controls.
-- [ ] Email enumeration and response timing policy.
+The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` on 4 December 2026. The OpenAPI contract is being aligned to that baseline. The following implementation/operational details remain to be finalized and tested; they are not reasons to silently alter the approved policy:
+
+- [ ] Implement and benchmark the approved password policy and Argon2id parameters; confirm the concrete upper input bound (must support at least 128 characters) and Unicode normalization behavior.
+- [ ] Implement the approved 24-hour, single-use, 256-bit-entropy email verification token; set operational resend thresholds and delivery failure/recovery runbooks.
+- [ ] Implement the approved 24-hour scoped setup-continuation credential and finalize secure delivery/recovery details, including whether setup submission and status polling share the same credential.
+- [ ] Implement the approved 10-minute RS256 access JWT and finalize issuer/audience values, claims, key custody, rotation automation and emergency-compromise runbook.
+- [ ] Implement the approved opaque refresh token, 7-day idle/30-day absolute lifetime, rotation and family reuse revocation; define and test lost-response/parallel-refresh recovery.
+- [ ] Implement `__Host-finsight_refresh` with Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain; verify deployment host topology supports `__Host-`.
+- [ ] Implement session-bound synchronizer CSRF token, `X-CSRF-Token` on refresh/logout, same-origin bootstrap and exact Origin allowlist; finalize actual allowed origins.
+- [ ] Configure and load-test layered Gateway/Identity rate limits and progressive delays; numeric thresholds remain an operational decision.
+- [ ] Verify the approved generic registration/resend/login responses and timing behavior with automated tests.
 - [ ] CORS/browser-origin policy and Gateway-to-service identity propagation.
-- [ ] Audit fields, privacy minimization, retention, deletion and redaction.
+- [ ] Implement approved minimal security audit fields and secret redaction; finalize retention/deletion periods, IP/device signal retention and alert thresholds.
 
 ### 5.3 API behavior and compatibility
 
-- [ ] Decide standard error format: retain the current `code/message/fieldErrors` envelope or adopt RFC 9457 Problem Details consistently.
+- [ ] Select and approve the API error envelope (current proposal is `code/message/fieldErrors` versus RFC 9457 Problem Details).
 - [ ] Freeze status codes and stable error codes for invalid input, duplicate/conflicting commands, unauthenticated, forbidden, not found, rate limited and dependency failure.
 - [ ] Decide idempotency-key requirements for registration, resend, setup and session operations.
 - [ ] Define repeated registration behavior for an existing pending, active or disabled email address without enabling enumeration.
