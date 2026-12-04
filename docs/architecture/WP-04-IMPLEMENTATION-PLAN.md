@@ -1,10 +1,10 @@
-# WP-04 — Identity–Workspace Implementation Plan (Proposal)
+# WP-04 — Identity–Workspace Implementation Plan
 
-**Status:** Proposed implementation design; not yet approved for production implementation  
+**Status:** Implementation design approved on 4 December 2026; detailed contracts, migrations and implementation remain to be completed and tested  
 **Parent contract:** `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
 **Scope:** First-time Personal workspace provisioning after mandatory email verification
 
-This document translates the approved event lifecycle into an implementation plan. It does not change the approved event semantics. Items marked **Decision required** must be explicitly approved before they become implementation contracts.
+This document translates the approved event lifecycle and six approved implementation decisions into the implementation plan. Logical schemas and API details still require detailed contract review and tests before production deployment.
 
 ## 1. Service responsibilities and transaction boundaries
 
@@ -84,7 +84,7 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 - Workspace/membership/provisioning records and the two outgoing events commit atomically.
 - No cross-database foreign keys or SQL access.
 
-**Decision required:** confirm whether `personal_workspace_provisioning` is a durable domain record or whether the unique external-user key on `workspaces` is sufficient. The explicit record is recommended because it gives operators a queryable workflow state and supports reconciliation.
+**Approved:** create a dedicated `personal_workspace_provisioning` table in Workspace DB. Enforce unique external `identity_user_id`, `provisioning_id`, and `workspace_id`; Workspace-owned IDs may have local foreign keys only. Provisioning, workspace, OWNER membership, inbox completion and both outbox events commit in one Workspace DB transaction.
 
 ## 3. RabbitMQ topology proposal
 
@@ -106,7 +106,7 @@ Recommended baseline:
 - Versioned routing keys and schema validation before domain processing.
 - Service-specific credentials and least-privilege configure/write/read permissions.
 
-**Decision required:** approve queue type, exchange names, routing-key naming, retry queue strategy, DLQ retention and alert thresholds. Do not deploy broker topology until these are pinned.
+**Approved topology:** durable topic exchanges `identity.events` and `workspace.events`; versioned routing keys shown above; one independent durable queue per consumer; persistent messages; publisher confirms; manual acknowledgements only after local DB commit; quorum queues for critical workflow queues subject to resource validation; consumer-specific retry queues using TTL/dead-letter routing and consumer-specific DLQs; audited redrive preserving event and correlation IDs. Exact DLQ retention and alert thresholds are operational configuration to be set and tested before production.
 
 ## 4. Retry and outbox dispatch proposal
 
@@ -118,11 +118,11 @@ Recommended baseline:
 - Redrive retains original `eventId` and `correlationId`; operators must not edit event identity or payload in place.
 - Alert on oldest unpublished outbox age, queue depth/age, retry rate, DLQ arrivals and users stuck in `PENDING_SETUP`.
 
-**Decision required:** numerical retry attempts, delay schedule/ceiling, outbox retention, DLQ retention and alert thresholds. These depend on operational SLOs and should not be guessed.
+**Approved transient retry schedule:** five delayed retries at approximately 5 seconds, 30 seconds, 2 minutes, 10 minutes and 30 minutes, then DLQ. Retry transient infrastructure failures only. Invalid schema, unsupported event version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately. Outbox/DLQ retention and alert thresholds remain deployment-level operational settings and must be explicitly configured and tested before production; they are not silently fixed by this approval.
 
 ## 5. Setup-pending user experience and API
 
-The approved contract permits a safe setup-status endpoint but does not require one.
+**Approved:** expose the minimal setup-status endpoint described below.
 
 Proposed minimal read contract:
 - `GET /api/v1/auth/setup-status`
@@ -131,19 +131,19 @@ Proposed minimal read contract:
 - Strict rate limits, short expiry, no email enumeration, no financial/workspace resource access.
 - Once provisioning completes, the client proceeds to the normal login flow; tokens are still issued only by the normal login endpoint for an `ACTIVE` user.
 
-**Decision required:** whether to expose this endpoint, whether to use a scoped continuation proof or a one-time setup-status reference, and the polling interval/maximum duration. Do not expose an unauthenticated lookup by email address.
+**Approved:** use a high-entropy, short-lived opaque setup-continuation token, store only its hash, bind it to the user and provisioning workflow, and expose no email-based lookup. Poll at 2 seconds, then 5 seconds, then 10 seconds; stop after 2 minutes and show a safe retry path. The exact token TTL is set in the detailed security/API contract and verified before implementation.
 
 ## 6. Workspace defaults and registration data
 
 The event payloads intentionally do not contain email address or financial data. Workspace creation still needs a name, country and base currency.
 
-**Decision required before API/schema finalisation:**
-- Which display name to use for the initial Personal workspace (for example, a user-provided label versus a neutral default).
-- Whether country and base currency are collected at registration or in a post-verification setup step.
-- Whether INR is merely the India-first default or an explicit user selection.
-- Behaviour when country/currency are missing or changed later.
-
-Do not hard-code these defaults in the Workspace consumer until the product decision is recorded.
+**Approved workspace defaults and collection point:**
+- Collect country and preferred base currency in a post-verification setup step, before Workspace provisioning.
+- Defaults are country `IN`, base currency `INR`, and workspace display name `Personal`; country/currency are visibly editable.
+- Validate country and currency against supported ISO code sets.
+- Persist selected country and currency on the Workspace record. A workspace base currency must never overwrite an individual financial account's actual currency.
+- Workspace name can be edited later in Workspace settings.
+- Do not infer country/currency from IP address.
 
 ## 7. Contract and test plan
 
@@ -184,16 +184,15 @@ Do not hard-code these defaults in the Workspace consumer until the product deci
 
 ## 8. Implementation sequence
 
-1. Approve the decision-required items in Sections 2–6.
-2. Freeze the shared event envelope and payload compatibility policy.
-3. Finalise Identity and Workspace OpenAPI contracts, including verification response and optional setup status.
-4. Finalise per-service migrations and uniqueness constraints.
-5. Implement outbox/inbox infrastructure in each service with contract tests.
-6. Implement Identity verification producer and Workspace provisioning consumer.
-7. Implement Workspace event producers and Identity completion consumer.
-8. Add RabbitMQ topology, retry/DLQ, redrive and operational alerts.
-9. Add end-to-end integration, failure-injection and security tests.
-10. Update the blueprint, ADRs and chat handoff with approved decisions and verified results.
+1. Freeze the shared event envelope schema and payload compatibility policy.
+2. Finalise Identity and Workspace OpenAPI contracts, including verification response and setup-status endpoint.
+3. Finalise per-service logical schemas, Flyway migrations and uniqueness constraints.
+4. Implement service-local inbox/outbox persistence and dispatchers with contract tests.
+5. Implement Identity verification producer and Workspace provisioning consumer.
+6. Implement Workspace event producers and Identity completion consumer.
+7. Add declarative RabbitMQ topology, approved retry/DLQ/redrive behaviour and operational metrics.
+8. Run contract, integration, failure-injection, security and end-to-end tests, including broker crash windows and stuck-setup reconciliation.
+9. Update the blueprint, ADRs and handoff with verified implementation results.
 
 ## 9. Explicit non-goals
 
