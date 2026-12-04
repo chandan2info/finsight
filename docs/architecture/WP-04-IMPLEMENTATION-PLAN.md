@@ -150,8 +150,8 @@ The event payloads intentionally do not contain email address or financial data.
 ### Schema and contract tests
 - Parse all three JSON Schema documents using a Draft 2020-12 validator.
 - Enable format assertions for UUID and date-time in the validator configuration.
-- Positive fixtures for each event payload.
-- Negative fixtures: missing required field, extra field, invalid UUID, invalid timestamp, wrong workspace type.
+- Positive fixtures for each event payload, including `UserEmailVerified.v1` with valid ISO country/currency codes and workspace display name.
+- Negative fixtures: missing required field, extra field, invalid UUID, invalid timestamp, wrong workspace type, malformed country/currency codes, blank or oversized workspace display name.
 - Validate `contracts/events/common/event-envelope.v1.schema.json` using a Draft 2020-12 validator with UUID and date-time format assertions enabled; validate each event payload against its corresponding versioned payload schema.
 - Verify producer/consumer event name, version, payload and routing-key compatibility.
 
@@ -166,14 +166,14 @@ The event payloads intentionally do not contain email address or financial data.
 - Login/refresh/token issuance denied until `ACTIVE`.
 
 ### Workspace tests
-- Valid verification event creates one Personal workspace and OWNER membership.
+- Valid `UserEmailVerified.v1` event, including country, preferred base currency and workspace display name, creates one Personal workspace and OWNER membership with those selected values.
 - Duplicate event ID and duplicate provisioning ID do not create duplicates.
 - Different event IDs for the same user/provisioning workflow still resolve to the same workspace and membership.
 - Workspace and both outgoing outbox events are atomic under forced failures.
 - Account/Analytics event delivery failure does not block Identity completion delivery.
 
 ### Cross-service integration tests
-- End-to-end registration → verification → workspace creation → completion acknowledgement → activation.
+- End-to-end registration → email verification → post-verification setup submission → provisioning event → workspace creation → completion acknowledgement → activation.
 - Broker redelivery at each boundary.
 - Consumer crash before commit and after commit/before ack.
 - Outbox publish/mark-published crash window.
