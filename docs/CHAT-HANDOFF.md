@@ -353,3 +353,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Manual setup on the user's macOS host has not been observed in this session. CI clean-checkout evidence is available but does not replace that local smoke check if required by the owner.
 - Library blueprint reconciliation remains open (Library v1.1 versus GitHub v1.2).
 - Phase 1 is not accepted yet. Product owner review and explicit acceptance remain required before Phase 2 production implementation.
+
+
+## 20. Blueprint reconciliation and final Phase 1 CI — 4 December 2026
+
+- Reconciled the GitHub canonical blueprint and ChatGPT Library copy. Both are version 1.2; the Library file was updated from version 4 to version 6 after refreshing metadata and applying an optimistic-version check.
+- Corrected the malformed WP-07 / WP-08 boundary in both copies, removed duplicated authentication-policy text, and aligned the approved locked technology baseline and WP-03 compatibility evidence.
+- Preserved the WP-04 implementation decisions and post-verification setup/database-contract sections. The repository remains the authoritative engineering source; future changes must be reflected in both copies after explicit product decisions.
+- GitHub blueprint reconciliation commit: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
+- Final push CI run `47376481745` and PR CI run `47376492601` passed all four jobs on that exact head: backend Maven verification; frontend `npm ci`, Angular production build and tests; hygiene; and PostgreSQL/RabbitMQ Compose runtime readiness, named-volume checks, restart recovery and teardown.
+- Current branch head at this review: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
+- PR #7 remains open as a draft, not merged. Phase 1 has not been product-owner accepted. Open decisions remain: whether a minimal Angular Router shell is required in Phase 1, whether manual macOS setup evidence is required, and explicit product-owner acceptance. Runtime health/logging/tracing remains deferred until an approved runnable service exists.
