@@ -20,15 +20,15 @@ This is a selective maturity strategy, not a blanket downgrade. Java 25 and Node
 
 Backend: Java 25, Maven 3.10.2, Spring Boot 4.1.3 startup/health, Spring Cloud 2025.1.2 Gateway route, PostgreSQL 17.12 Flyway migration, RabbitMQ 4.4 publish/consume.
 
-Frontend: Node 24.15.0, Angular 22.2.7 / TypeScript 6.0.0 production build, Playwright 1.57.0 Chromium smoke test.
+Frontend: Node 24.15.0, Angular 22.2.7 / TypeScript 6.0.3 production build, Playwright 1.57.0 Chromium smoke test.
 
 ## Reproducibility gates
 
 - Exact direct dependency versions are pinned.
-- The workflow currently generates a lockfile in the CI workspace before `npm ci`; because that generated lockfile is not committed, dependency-tree reproducibility remains an open gate. Commit the reviewed `package-lock.json` before locking the baseline.
+- The workflow generates the npm lockfile, commits it to the same PR branch, then runs `npm ci` against that committed lockfile. The lockfile must be reviewed as part of this spike.
 - Maven Wrapper distribution is pinned and exercised.
 - Prefer immutable container image digests before production.
 
 ## Limitations
 
-This representative slice does not validate authentication, JWT policy, rate limiting, TLS, production topology, resilience, load, observability export, deployment, Testcontainers 2.x, or all production dependencies. A passing run is evidence only for this slice, not production approval.
+The main compatibility slice does not validate authentication, JWT policy, rate limiting, TLS, production topology, resilience, load, or deployment. Separate Testcontainers 2.x and OpenTelemetry OTLP export probes are added as additional CI jobs; their results must be reported independently. A passing run is evidence only for this slice, not production approval.
