@@ -998,3 +998,730 @@ Example request:
   }
 }
 ```
+
+The server must independently verify permissions, retrieve validated
+data and calculations, and return evidence references.
+
+Example response:
+
+``` json
+{
+  "answer": "Your portfolio increased in value during the selected period.",
+  "period": "LAST_12_MONTHS",
+  "evidence": [
+    {
+      "type": "portfolio_performance",
+      "referenceId": "performance-123",
+      "calculation": "XIRR"
+    }
+  ],
+  "dataCompleteness": "PARTIAL",
+  "assumptions": [],
+  "generatedAt": "2026-12-04T12:00:00Z"
+}
+```
+
+Example values and identifiers are illustrative. Actual values must come
+from the Investment and Analytics services.
+
+## 12. Account Aggregator integration
+
+### 12.1 Product direction
+
+FinSight supports manual uploads first and Account Aggregator
+integration as an additional data source. Both sources must enter the
+same normalisation, validation, deduplication, and reconciliation
+pipeline.
+
+### 12.2 Regulatory/eligibility gate
+
+FinSight must not assume an ordinary SaaS company can directly act as an
+FIU. Confirm regulatory eligibility and an appropriate partner model
+before committing to a direct production integration. Obtain legal and
+partner confirmation against the current RBI framework and applicable
+specifications.
+
+Do not collect bank passwords or imitate an AA consent journey.
+
+### 12.3 AA workflow
+
+``` mermaid
+sequenceDiagram
+    actor User
+    participant UI as FinSight UI
+    participant AA as AA Integration Service
+    participant Provider as AA Provider
+    participant FIP as Financial Institution
+    participant Import as Import Service
+    participant Tx as Transaction Service
+
+    User->>UI: Connect account
+    UI->>AA: Request connection
+    AA->>Provider: Initiate consent request
+    Provider->>User: Consent authorisation
+    User->>Provider: Approve consent
+    Provider->>AA: Consent status callback
+    AA->>Provider: Request authorised information
+    Provider->>FIP: Retrieve data
+    FIP-->>Provider: Financial information
+    Provider-->>AA: Financial information
+    AA->>Import: Submit retrieved data
+    Import->>Tx: Normalised transactions
+    Tx-->>UI: Import/reconciliation status
+    UI-->>User: Review uncertain records
+```
+
+### 12.4 AA requirements
+
+-   Consent purpose, data types, validity, and expiry.
+-   Consent revocation and renewal.
+-   Callback authentication and replay protection.
+-   Secure handling of encrypted financial information.
+-   Retrieval session tracking.
+-   Data minimisation and retention controls.
+-   Duplicate prevention between uploads and AA data.
+-   Audit of consent and retrieval activity.
+-   Provider-independent adapter interface.
+
+## 13. User journeys
+
+### 13.1 Registration and onboarding
+
+``` mermaid
+flowchart TD
+    A[Visit FinSight] --> B[Register]
+    B --> C[Verify identity]
+    C --> D[Create Personal Workspace]
+    D --> E[Set country and currency]
+    E --> F[Choose financial categories]
+    F --> G[Guided onboarding]
+    G --> H[Dashboard]
+```
+
+Users can skip optional setup steps, resume later, and access a partial
+dashboard. The dashboard must communicate missing data.
+
+### 13.2 Bank statement upload
+
+1.  Open Import Centre.
+2.  Select Bank Statement.
+3.  Select or create bank account.
+4.  Upload PDF, CSV, or Excel.
+5.  Detect statement format.
+6.  Extract records asynchronously.
+7.  Run duplicate and balance checks.
+8.  Apply rules and AI classification.
+9.  Review uncertain records.
+10. Confirm records.
+11. Update transactions and analytics.
+
+### 13.3 Mutual fund and stock import
+
+1.  Select investment statement type/platform.
+2.  Upload CAS or supported broker statement.
+3.  Extract holdings and transactions.
+4.  Resolve instruments.
+5.  Obtain available NAV and market prices.
+6.  Calculate holdings, returns, gains, and allocation.
+7.  Update consolidated financial analytics.
+
+### 13.4 Dashboard
+
+The dashboard should answer: - What is my current financial position? -
+How much money came in and went out? - What did I spend? - How much did
+I invest? - What is my portfolio worth? - How much debt do I have? - How
+has my net worth changed?
+
+### 13.5 AI assistant
+
+1.  User asks a question.
+2.  AI identifies relevant financial domains.
+3.  It verifies workspace membership and AI permissions.
+4.  It requests validated data/calculations from domain services.
+5.  It returns a grounded answer with evidence references.
+6.  User can open the relevant transaction, portfolio, or calculation.
+
+### 13.6 Account Aggregator
+
+1.  User selects Connect Account.
+2.  FinSight creates an authorised consent request.
+3.  User completes the provider consent flow.
+4.  FinSight receives consent status.
+5.  Authorised information is retrieved.
+6.  Import pipeline normalises and reconciles it.
+7.  User reviews uncertain matches.
+
+## 14. Security, privacy, and reliability
+
+  -----------------------------------------------------------------------
+  Area                                Required controls
+  ----------------------------------- -----------------------------------
+  Authentication                      Secure password hashing, token
+                                      rotation, session revocation, MFA
+                                      option
+
+  Authorisation                       Workspace membership and resource
+                                      permission checks on every
+                                      protected request
+
+  Data isolation                      Tenant-scoped queries, database
+                                      constraints, automated isolation
+                                      tests
+
+  Documents                           Private object storage, encryption,
+                                      short-lived access URLs
+
+  Financial data                      Encryption in transit and at rest,
+                                      sensitive field protection
+
+  AI                                  Permission enforcement, evidence
+                                      references, restricted context
+
+  Audit                               Access, financial corrections,
+                                      permission changes, consent events
+
+  Imports                             File validation, malware scanning,
+                                      checksum, duplicate controls
+
+  Integrations                        Authenticated callbacks, replay
+                                      protection, secret management
+
+  Reliability                         Retry policy, idempotency,
+                                      dead-letter handling, backups and
+                                      recovery tests
+  -----------------------------------------------------------------------
+
+### 14.1 Authorisation sequence
+
+Every protected operation must: 1. Authenticate the user. 2. Resolve the
+active workspace. 3. Verify membership. 4. Verify resource-level
+permission. 5. Verify resource ownership by the workspace. 6. Execute
+the operation. 7. Record required audit events.
+
+### 14.2 AI privacy
+
+-   AI must not have unrestricted database credentials.
+-   AI retrieves only necessary data from authorised services.
+-   Permission is enforced on every request.
+-   Revoking permission blocks future access.
+-   External AI processing must follow approved privacy and
+    data-processing arrangements.
+-   Financial data must not be used to train public models contrary to
+    the product privacy commitment.
+
+## 15. Event and integration contracts
+
+Use versioned domain events. Initial event catalogue:
+
+  Event                                 Producer         Consumers
+  ------------------------------------- ---------------- -------------------------
+  `UserRegistered.v1`                   Identity         Workspace, Notification
+  `WorkspaceCreated.v1`                 Workspace        Account, Analytics
+  `AccountCreated.v1`                   Account          Import, Analytics
+  `DocumentUploaded.v1`                 Import           Import workers
+  `ImportCompleted.v1`                  Import           Transaction, Investment
+  `TransactionsNormalised.v1`           Transaction      Analytics, AI
+  `TransactionsClassified.v1`           Transaction      Analytics
+  `ReconciliationCompleted.v1`          Transaction      Analytics
+  `InvestmentTransactionsImported.v1`   Investment       Analytics
+  `MarketDataUpdated.v1`                Market Data      Investment, Analytics
+  `PortfolioValuationUpdated.v1`        Investment       Analytics, AI
+  `AnalyticsSnapshotUpdated.v1`         Analytics        AI, Notification
+  `AConsentGranted.v1`                  AA Integration   Import
+  `AConsentRevoked.v1`                  AA Integration   Import, AI
+
+Every event should include: - `eventId` - `eventType` - `eventVersion` -
+`occurredAt` - `correlationId` - `workspaceId` where applicable -
+`aggregateId` - `payload`
+
+Use an outbox table and idempotent consumers. Do not place sensitive raw
+financial data in broad event payloads; pass secure references where
+appropriate.
+
+## 16. Development milestones and release plan
+
+### Milestone 1 --- SaaS foundation
+
+-   Angular shell.
+-   API Gateway.
+-   Identity and authentication.
+-   Personal workspace.
+-   Workspace membership and isolation.
+-   PostgreSQL infrastructure.
+-   Audit and observability.
+
+Exit: Users can register, log in, create a Personal workspace, and
+access only authorised data.
+
+### Milestone 2 --- Accounts and imports
+
+-   Account management.
+-   Private document storage.
+-   PDF, CSV, Excel import.
+-   Import lifecycle and parsers.
+-   Extraction and provenance.
+
+Exit: User can upload supported statements and inspect extracted
+records.
+
+### Milestone 3 --- Transaction intelligence
+
+-   Normalisation.
+-   Rules and AI classification.
+-   Duplicate detection.
+-   Transfer matching.
+-   Credit card settlement handling.
+-   Review queue and reconciliation.
+
+Exit: Imported records are traceable, classified, and reconciled without
+double-counting.
+
+### Milestone 4 --- Investment foundation
+
+-   Mutual fund and stock imports.
+-   Instrument master.
+-   Investment transactions.
+-   Holdings.
+-   Corporate actions.
+-   NAV and historical market data.
+
+Exit: Holdings and transaction histories reconcile to supported source
+statements.
+
+### Milestone 5 --- Advanced investment analytics
+
+-   XIRR and absolute returns.
+-   Realised/unrealised gains.
+-   Asset allocation.
+-   Dividends.
+-   Fund overlap.
+-   Stock concentration.
+-   Benchmark comparison.
+
+Exit: Calculations pass independently validated test cases, including
+incomplete history and corporate actions.
+
+### Milestone 6 --- Financial intelligence dashboard
+
+-   Income and expense analytics.
+-   Cash flow.
+-   Financial health.
+-   Supported assets/liabilities.
+-   Net worth.
+-   Historical trends.
+
+Exit: Dashboard totals reconcile with verified data and disclose missing
+categories.
+
+### Milestone 7 --- Financial planning
+
+-   Budgets.
+-   Savings goals.
+-   Emergency fund analysis.
+-   Cash-flow forecasts.
+-   Net-worth projections.
+-   Retirement and financial independence estimates.
+-   What-if scenarios.
+
+Exit: Users can create and compare scenarios with visible assumptions
+and reproducible results.
+
+### Milestone 8 --- AI intelligence
+
+-   Permission-aware context.
+-   Conversational assistant.
+-   Evidence-backed responses.
+-   Proactive insights.
+-   Anomaly detection.
+-   Scenario explanations.
+
+Exit: AI respects access permissions and does not invent calculations or
+financial facts.
+
+### Milestone 9 --- Account Aggregator
+
+-   Regulatory eligibility and partner arrangement.
+-   Provider adapter.
+-   Consent lifecycle.
+-   Retrieval sessions.
+-   Secure data ingestion.
+-   Reconciliation with uploads.
+
+Exit: User-authorised data is retrieved through an approved integration
+and reconciled with existing records.
+
+### Milestone 10 --- Production readiness
+
+-   Security assessment.
+-   Performance/load tests.
+-   Backup and disaster recovery.
+-   SaaS billing if approved.
+-   Monitoring and incident response.
+-   Production rollout.
+
+Exit: Production meets agreed security, reliability, operational, and
+performance criteria.
+
+### Release grouping
+
+  -----------------------------------------------------------------------
+  Release                 Milestones              Outcome
+  ----------------------- ----------------------- -----------------------
+  Foundation              1--3                    SaaS with bank and card
+                                                  imports
+
+  Financial intelligence  4--8                    Initial complete
+                                                  product with
+                                                  investments, planning,
+                                                  and AI
+
+  Connected finance       9                       Account Aggregator
+
+  Production expansion    10                      Production-ready
+                                                  platform
+  -----------------------------------------------------------------------
+
+## 17. Definition of done for initial release
+
+  -----------------------------------------------------------------------
+  Test area                           Acceptance requirement
+  ----------------------------------- -----------------------------------
+  SaaS                                Multiple users operate
+                                      independently
+
+  Workspace                           No cross-workspace data access
+
+  Import                              Supported bank, card, MF, stock
+                                      statements import
+
+  Transactions                        Duplicate detection and transfer
+                                      matching work
+
+  Classification                      High-confidence automation and
+                                      uncertain review work
+
+  Reconciliation                      Statement balances reconcile
+
+  Investments                         Holdings and transaction history
+                                      are consistent
+
+  Analytics                           XIRR, gains, allocation, benchmarks
+                                      validated
+
+  Financial position                  Cash flow and net worth use correct
+                                      semantics
+
+  Planning                            Budgets, goals, forecasts use
+                                      explicit assumptions
+
+  AI                                  Answers are permission-aware and
+                                      evidence-backed
+
+  Security                            Access, audit, and document
+                                      protection tested
+
+  Reliability                         Import retries do not duplicate
+                                      records
+  -----------------------------------------------------------------------
+
+## 18. Proposed operational targets
+
+These are proposed service-level objectives, not measured performance
+claims: - Dashboard API p95: under 1 second for normal
+precomputed/cached views. - Standard API p95: under 500 ms, excluding
+external provider calls and heavy calculations. - Imports: asynchronous
+with visible progress and recoverable failure. - Frequently accessed
+dashboard metrics: precomputed snapshots where appropriate. -
+Availability target after stabilisation: 99.9% monthly. - Recovery
+objectives and acceptable data-loss windows: explicitly defined and
+tested before production.
+
+## 19. Architecture decision records required
+
+Before implementation, create and approve: 1. ADR-001: Multi-tenant
+workspace model. 2. ADR-002: Microservice boundaries and ownership. 3.
+ADR-003: PostgreSQL service database ownership. 4. ADR-004: Event-driven
+communication and outbox. 5. ADR-005: Financial transaction and ledger
+semantics. 6. ADR-006: Statement parsing and source provenance. 7.
+ADR-007: Investment calculation methodology. 8. ADR-008: AI permission
+and evidence architecture. 9. ADR-009: Account Aggregator eligibility
+and provider strategy. 10. ADR-010: Security, retention, and deletion
+policy.
+
+## 20. Risks and dependencies
+
+  -----------------------------------------------------------------------
+  Risk                    Impact                  Mitigation
+  ----------------------- ----------------------- -----------------------
+  Microservice complexity Delivery delays and     Standard templates,
+                          failures                staged deployment,
+                                                  observability
+
+  Statement format        Import failures         Versioned parsers,
+  variation                                       validation, review
+
+  Missing investment      Incorrect returns       Completeness indicators
+  history                                         and limitations
+
+  Market data             Incomplete analytics    Approved providers and
+  availability                                    data quality monitoring
+
+  AA eligibility          Delayed integration     Confirm FIU eligibility
+                                                  and partner model early
+
+  AI hallucinations       Misleading insights     Deterministic
+                                                  calculations, evidence,
+                                                  permission checks
+
+  Cross-tenant leakage    Critical privacy breach Automated isolation
+                                                  tests and access
+                                                  controls
+  -----------------------------------------------------------------------
+
+## 21. Reference sources and regulatory gate
+
+Account Aggregator integration must be checked against current Indian
+regulatory directions and provider specifications. Do not assume direct
+FIU eligibility for an ordinary SaaS entity; obtain legal and partner
+confirmation.
+
+Reference starting points: - RBI, NBFC-AA Directions 2025:
+https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12936 -
+Department of Financial Services, Account Aggregator Framework:
+https://financialservices.gov.in/account-aggregator-framework - RBI
+regulatory information: https://www.rbi.org.in/
+
+These references are starting points for compliance review, not a
+substitute for legal advice or partner confirmation.
+
+## 22. Project governance --- mandatory sync rule
+
+This document is the FinSight project baseline. Every future development
+task must follow this workflow:
+
+### Before starting any task
+
+1.  Read this document and the relevant detailed contracts.
+2.  Identify the affected product capability, domain, service, database,
+    API, event, and milestone.
+3.  Check the task against approved scope and product principles.
+4.  Identify dependencies and cross-service impact.
+5.  State any ambiguity, conflict, or missing decision before
+    implementation.
+6.  Do not invent new product requirements or silently expand scope.
+
+### During implementation
+
+1.  Follow the agreed service ownership and API/event contracts.
+2.  Preserve financial semantics and source provenance.
+3.  Enforce workspace isolation and AI permissions.
+4.  Add unit, integration, contract, security, and relevant end-to-end
+    tests.
+5.  Update OpenAPI, event schemas, database documentation, and ADRs when
+    contracts change.
+6.  Keep the implementation aligned with the current milestone.
+
+### Before declaring work complete
+
+1.  Report files and services changed.
+2.  Report migrations and API/event changes.
+3.  Report tests executed and their actual results.
+4.  Report build and deployment status.
+5.  Report known gaps and risks.
+6.  Update this blueprint and related documentation if an approved
+    decision or implementation contract changed.
+7.  Never claim a test, build, deployment, or integration succeeded
+    unless it was actually executed and verified.
+
+### Handling conflicts or proposed changes
+
+-   Stop before implementing a conflicting change.
+-   Explain the existing baseline and proposed deviation.
+-   Explain product, data, security, API, and migration impact.
+-   Ask for an explicit decision when the change affects approved
+    direction.
+-   After approval, update this document and relevant ADR/contracts
+    first.
+-   Keep a decision history with date, decision, rationale, and affected
+    sections.
+
+### Mandatory instruction for future ChatGPT / developer sessions
+
+**Always read and synchronise with
+`FinSight_Product_Architecture_Blueprint.md` before starting FinSight
+work. Treat it as the source of truth. Do not divert product direction,
+scope, architecture, domain boundaries, financial semantics, API
+contracts, or delivery priorities without explicit approval.**
+
+
+## 24. Stage 0 architecture and delivery approvals
+
+**Stage:** Stage 0 review completed; implementation readiness is conditional
+on the validation gates below. This section records approved directions,
+not proof that implementation or compatibility testing has occurred.
+
+### 24.1 Approved work packages
+
+-   WP-05 database architecture: separate service-owned databases and
+    credentials, initially hosted on a shared managed PostgreSQL cluster;
+    no cross-service SQL or foreign keys; UUID identifiers; UTC timestamps;
+    ISO currency codes; NUMERIC/DECIMAL for financial values; versioned,
+    provenance-aware and auditable records; Flyway and expand/contract
+    migration practices proposed.
+-   WP-06 infrastructure: managed Docker deployment without Kubernetes
+    initially; managed PostgreSQL; RabbitMQ 4.x as the initial broker
+    candidate; private S3-compatible object storage; Docker Compose for
+    local infrastructure; OpenTelemetry-based observability; automated
+    CI/CD with staging and production approval gates. Cloud provider,
+    object-storage provider, and RPO/RTO remain open.
+-   WP-07 engineering standards: Java service package boundaries,
+    constructor injection, SOLID principles, Maven parent conventions and
+    independently buildable services; Angular feature-oriented structure,
+    typed APIs and centralised authentication/error handling; versioned
+    REST/OpenAPI and event contracts; automated unit, integration,
+    contract, security and end-to-end testing; Git/PR and documentation
+    standards.
+-   WP-08 delivery plan: ten milestones grouped into Foundation (M1-M3),
+    Financial Intelligence (M4-M8), Connected Finance (M9), and Production
+    Expansion (M10), with design, contract, implementation, integration,
+    and acceptance gates.
+
+### 24.2 Approved identity and workspace provisioning decisions
+
+-   Email verification is mandatory before login.
+-   Registration creates a PENDING_VERIFICATION user. Verification moves
+    the user to PENDING_SETUP and emits `UserEmailVerified.v1` through the
+    Identity outbox.
+-   Workspace consumes the event idempotently, provisions a Personal
+    workspace and OWNER membership, and emits `WorkspaceCreated.v1`.
+-   Identity activates the account only after successful workspace
+    provisioning. Login and token issuance are unavailable before both
+    verification and provisioning complete.
+-   `UserRegistered.v1` retains registration semantics; Workspace
+    provisioning is triggered by `UserEmailVerified.v1`.
+-   Events must not contain passwords, verification tokens, or refresh
+    tokens. Exact event schemas and the provisioning-success contract
+    remain to be finalised.
+-   Approved authentication direction: short-lived JWT access token
+    (10-minute proposal), rotating opaque refresh token (7-day idle and
+    30-day absolute proposals), asymmetric signing with `kid`, hashed
+    server-side refresh tokens, reuse detection, HttpOnly/Secure/SameSite
+    cookies, CSRF protection for cookie-authenticated state changes, and
+    access token held in Angular memory rather than local storage. Exact
+    durations and operational settings remain subject to security review.
+
+### 24.3 Approved investment calculation direction (ADR-007)
+
+-   XIRR is the primary money-weighted return measure; absolute return is
+    complementary.
+-   Contributions, withdrawals, distributions, dividends, reinvestments,
+    switches, fees, taxes, and corporate actions must be treated
+    consistently without double counting.
+-   Realised and unrealised gains remain separate.
+-   Allocation, concentration, fund overlap, dividend and benchmark
+    analytics are required for supported data.
+-   Each calculation retains its method/version, input-data version,
+    valuation date, relevant market-data provenance, currency/conversion
+    information, and data-completeness status.
+-   Detailed formulas, cost-basis conventions, rounding rules, and
+    independent test fixtures are implementation prerequisites.
+
+### 24.4 Approved security and data lifecycle direction (ADR-010)
+
+-   Encrypt data in transit and at rest; protect credentials and signing
+    keys; use private object storage and scoped, short-lived document URLs.
+-   Enforce workspace membership and resource ownership server-side for
+    every protected operation.
+-   Enforce AI permissions for every request and protect evidence
+    references.
+-   Audit security events, permission changes, and financial corrections.
+-   Do not log passwords, tokens, or raw financial statements.
+-   Provide authenticated workspace-scoped export and controlled deletion
+    with propagation to eligible derived analytics and AI evidence.
+-   Use encrypted backups and verify restoration.
+-   Retention periods, deletion grace periods, legal-hold rules, and backup
+    expiry remain open pending legal and operational review.
+
+### 24.5 Technology version candidates (not yet locked)
+
+The following remain proposed candidates and must pass a compatibility
+spike before being locked: Java 25 LTS; Spring Boot 4.2.x; Maven 3.10.2
+with Maven Wrapper; Angular 22; Node 24; TypeScript 6; PostgreSQL 18.x;
+RabbitMQ 4.x; Flyway; JUnit 5; Spring Boot Test; Testcontainers; and
+Playwright. Spring Cloud Gateway and Spring AMQP compatibility must be
+verified against the selected Spring Boot release. Maven as the build
+system and the use of a Wrapper are approved; the exact Maven version is
+provisional.
+
+### 24.6 Mandatory pre-implementation validation gates
+
+1.  Execute a compatibility spike for the complete selected Java,
+    Spring Boot, Maven, Angular, Node, TypeScript, PostgreSQL, RabbitMQ,
+    gateway, migration, and test-tool matrix. Record exact patch versions
+    and reproducible build evidence.
+2.  Finalise the Identity-to-Workspace provisioning-success contract,
+    `UserEmailVerified.v1`, `WorkspaceCreated.v1`, event versioning,
+    outbox/inbox behaviour, retry, idempotency, and failure recovery.
+3.  Finalise service OpenAPI contracts, trusted actor/workspace context,
+    error schemas, idempotency rules, and service-to-service security.
+4.  Finalise service-owned database schemas, types, indexes, constraints,
+    uniqueness, migration ownership, retention, encryption, and justified
+    partitioning before migrations are written.
+5.  Finalise investment formula specifications and independently
+    validated fixtures for XIRR, cost basis, dividends, fees, taxes,
+    switches, corporate actions, incomplete history, and terminal values.
+6.  Finalise privacy, retention, deletion, legal-hold, export, backup,
+    RPO/RTO, cloud-provider, and object-storage decisions before
+    production deployment.
+7.  Validate the Account Aggregator legal eligibility and partner model
+    before any production AA integration.
+
+### 24.7 Repository creation baseline
+
+The approved repository direction is a new monorepo with Angular frontend,
+independently buildable Java/Spring Boot services, shared API/event/schema
+contracts, infrastructure, documentation, and scripts. Maven is the
+backend build system. Each service owns its business logic, database
+credentials, and migrations. The repository must not introduce shared
+business-domain libraries that undermine service ownership.
+
+No repository, Git history, application code, cloud resources, or
+production integration is implied by this blueprint update.
+
+## 23. Decision history
+
+  -----------------------------------------------------------------------
+  Date                                Decision
+  ----------------------------------- -----------------------------------
+  2026-12-04                          Confirmed multi-user SaaS, manual
+                                      upload + Account Aggregator,
+                                      microservices, and advanced
+                                      investment analytics
+
+  2026-12-04                          Reconciled complete financial
+                                      intelligence vision with phased
+                                      financial-category delivery
+
+  2026-12-04                          Established this blueprint as the
+                                      project governance baseline
+
+  2026-12-04                          Approved WP-05 through WP-08
+                                      architecture, engineering, and
+                                      delivery directions
+
+  2026-12-04                          Approved mandatory email verification
+                                      and UserEmailVerified.v1 workspace
+                                      provisioning trigger
+
+  2026-12-04                          Approved ADR-007 investment
+                                      calculation direction and ADR-010
+                                      security/data lifecycle direction
+
+  2026-12-04                          Completed Stage 0 review; recorded
+                                      compatibility and contract gates
+                                      as prerequisites to implementation
+  -----------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+**End of blueprint.**
