@@ -25,10 +25,10 @@ Frontend: Node 24.15.0, Angular 22.2.7 / TypeScript 6.0.3 production build, Play
 ## Reproducibility gates
 
 - Exact direct dependency versions are pinned.
-- The workflow generates the npm lockfile, commits it to the same PR branch, then runs `npm ci` against that committed lockfile. The lockfile must be reviewed as part of this spike.
+- The workflow generates a lockfile and attempts to commit it to the same PR branch before running `npm ci`. The first commit attempt exposed Git safe-directory ownership inside the Playwright job container; this is being corrected. Do not claim the lockfile is committed until it is visible in the branch.
 - Maven Wrapper distribution is pinned and exercised.
 - Prefer immutable container image digests before production.
 
 ## Limitations
 
-The main compatibility slice does not validate authentication, JWT policy, rate limiting, TLS, production topology, resilience, load, or deployment. Separate Testcontainers 2.x and OpenTelemetry OTLP export probes are added as additional CI jobs; their results must be reported independently. A passing run is evidence only for this slice, not production approval.
+The main compatibility slice does not validate authentication, JWT policy, rate limiting, TLS, production topology, resilience, load, or deployment. The first four-job run passed backend, Testcontainers 2.x, and OpenTelemetry probes. Angular dependency install and production build passed, but the lockfile commit step failed and Playwright was skipped. A fresh run is required after fixing the Git safe-directory issue. A passing run is evidence only for this slice, not production approval.
