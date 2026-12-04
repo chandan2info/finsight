@@ -232,3 +232,12 @@ This is a contract/documentation change only. No application code, API implement
 - The OpenAPI 3.1 setup contract passed `openapi-spec-validator` in the observed successful run.
 - PR #3 remains an open draft and has not been merged. No production service code, executable Flyway migrations, broker topology or live provisioning workflow was added.
 - The Library blueprint synchronization issue remains unresolved: GitHub master v1.2 is the working baseline; the Library copy was last verified as v1.1. Do not overwrite it with a partial copy.
+
+
+## PR #3 contract review follow-up — 4 December 2026
+
+- Rechecked GitHub PR mergeability through the REST API. The earlier `mergeable: false` snapshot was transient/stale; the subsequent API response reported `mergeable: true`. Merge-state can show `unstable` while required checks are still running.
+- Latest review corrected literal escaped newline sequences in `WP-04-IMPLEMENTATION-PLAN.md` and fixed duplicated numbering in the lifecycle acceptance criteria.
+- Contract review clarified that the setup-continuation token must remain usable for status polling after provisioning so the client can observe `READY`; revocation follows the still-open TTL/security policy.
+- PR description validation text must reflect that Draft 2020-12 JSON Schema validation with UUID/date-time format assertions and OpenAPI 3.1 validation are now automated in GitHub Actions.
+- PR #3 remains draft and unmerged. Keep it unmerged until the latest head check is green and the user explicitly approves merging.
