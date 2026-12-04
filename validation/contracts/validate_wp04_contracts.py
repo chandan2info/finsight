@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -80,6 +79,11 @@ def main() -> None:
         missing = dict(payload)
         missing.pop(next(iter(payload)))
         assert_invalid(validator, missing, f"{event_type} missing required property")
+        schema = load_json(payload_paths[event_type])
+        for field, definition in schema["properties"].items():
+            if definition.get("format") in ("uuid", "date-time"):
+                bad = {**payload, field: "not-a-valid-" + definition["format"]}
+                assert_invalid(validator, bad, f"{event_type} invalid {field}")
 
     user_validator = payload_validators["UserEmailVerified.v1"]
     user_payload = valid_payloads["UserEmailVerified.v1"]
@@ -107,11 +111,21 @@ def main() -> None:
 
     # JSON Schema cannot express equality between two sibling fields; enforce it
     # as an explicit contract invariant in the producer/consumer test suite.
-    suffix = re.search(r"\.v([1-9][0-9]*)$", envelope["eventType"])
-    assert suffix and int(suffix.group(1)) == envelope["eventVersion"]
+    def assert_version_matches(instance: dict) -> None:
+        match = re.search(r"\.v([1-9][0-9]*)$", instance["eventType"])
+        assert match and int(match.group(1)) == instance["eventVersion"], (
+            "eventType version suffix must equal eventVersion"
+        )
+
+    assert_version_matches(envelope)
     mismatched = {**envelope, "eventVersion": 2}
     assert_valid(envelope_validator, mismatched, "structurally valid envelope before semantic check")
-    assert int(re.search(r"\.v([1-9][0-9]*)$", mismatched["eventType"]).group(1)) != mismatched["eventVersion"]
+    try:
+        assert_version_matches(mismatched)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("eventType/eventVersion mismatch unexpectedly passed")
 
     openapi_path = ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml"
     openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
