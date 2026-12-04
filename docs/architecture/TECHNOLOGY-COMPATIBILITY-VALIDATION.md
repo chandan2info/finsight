@@ -2,7 +2,7 @@
 
 **Date:** 4 December 2026  
 **Scope:** WP-03 — conservative baseline comparison and executable compatibility spike  
-**Status:** Candidate baseline revised; core backend, Testcontainers and OTLP export probes passed; frontend full job pending lockfile commit fix  
+**Status:** Candidate baseline passed all four CI jobs, including committed npm lockfile, Angular build and Playwright; final read-only workflow rerun pending  
 **Decision state:** Proposed baseline only. Do not lock until both CI jobs pass and remaining gates are closed.
 
 ## 1. Executive recommendation
@@ -59,11 +59,11 @@ The first GitHub Actions run identified two issues:
 1. Frontend install failed because `@angular/build@22.3.2` was not published. The spike now pins Angular packages to 22.2.7.
 2. Backend migration test failed because Flyway had not auto-configured/applied the migration. The POM now uses Spring Boot's Flyway starter with the PostgreSQL database module. The revised Boot 4.1.3 stack must prove migration execution.
 
-A four-job CI run confirmed the backend job, Testcontainers 2.0.5 PostgreSQL probe and OpenTelemetry OTLP/HTTP export probe passed. Angular dependency installation and production build also passed. The workflow then failed at the lockfile auto-commit step due Git safe-directory ownership; Playwright was skipped. A correction adds the workspace as a safe directory and must be revalidated.
+CI run 47300369620 passed all four jobs: backend Java/Spring/Gateway/PostgreSQL/RabbitMQ integration; Angular 22.2.7 install/build and Playwright; Testcontainers 2.0.5 PostgreSQL start/query; and OpenTelemetry 1.68.0 OTLP/HTTP protobuf export. The workflow generated and committed `package-lock.json` (commit `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`) and then `npm ci` plus build and Playwright passed. The workflow has now been simplified to read-only permissions and `npm ci` directly from the committed lockfile; the clean final workflow rerun is pending.
 
 ## 5. Reproducibility controls
 
-1. Generate a lockfile in CI and use `npm ci`; commit the reviewed lockfile before baseline lock.
+1. Commit `package-lock.json` and use `npm ci` directly; no CI write permissions or lockfile generation are needed.
 2. Keep Angular framework, CLI, compiler CLI and build package on exactly the same published patch.
 3. Pin Node, Java, Maven Wrapper, Playwright image and service container versions. Prefer immutable image digests for production pipelines.
 4. Use Spring Boot and Spring Cloud BOMs; do not manually override managed Spring dependencies without an ADR.
@@ -79,9 +79,9 @@ A four-job CI run confirmed the backend job, Testcontainers 2.0.5 PostgreSQL pro
 - PostgreSQL 17.12 + Flyway migration.
 - RabbitMQ 4.4 + Spring AMQP 4.1.3 publish/consume.
 - Playwright browser smoke test.
-- Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300015291.
-- OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300015291. Production security/resilience/load tests remain open.
-- Committed npm lockfile (still outstanding); workflow safe-directory correction and full Playwright run pending.
+- Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300369620.
+- OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300369620. Production security/resilience/load tests remain open.
+- Final rerun of the simplified read-only workflow using only the committed lockfile: pending.
 
 A green CI run proves only this compatibility slice, not production readiness.
 
