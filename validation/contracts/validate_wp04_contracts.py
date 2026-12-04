@@ -127,14 +127,19 @@ def main() -> None:
     else:
         raise AssertionError("eventType/eventVersion mismatch unexpectedly passed")
 
-    openapi_path = ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml"
-    openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
-    validate(openapi)
+    openapi_paths = [
+        ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml",
+        ROOT / "contracts" / "openapi" / "identity-v1.yaml",
+        ROOT / "contracts" / "openapi" / "workspace-v1.yaml",
+    ]
+    for openapi_path in openapi_paths:
+        openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
+        validate(openapi)
 
     print("PASS: Draft 2020-12 schema meta-validation (4 schemas)")
     print("PASS: UUID/date-time format assertions and positive/negative payload fixtures")
     print("PASS: envelope structure and eventType/eventVersion semantic invariant")
-    print("PASS: OpenAPI 3.1 contract validation")
+    print(f"PASS: OpenAPI 3.1 validation ({len(openapi_paths)} contracts)")
 
 
 if __name__ == "__main__":
