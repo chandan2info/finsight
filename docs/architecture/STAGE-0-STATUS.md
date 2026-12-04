@@ -1,6 +1,6 @@
 # FinSight Stage 0 Status
 
-Status: Architecture direction approved; implementation contracts and compatibility validation remain open.
+Status: Architecture direction approved; implementation contracts and executable compatibility validation remain open.
 
 ## Approved decisions
 
@@ -8,7 +8,7 @@ Status: Architecture direction approved; implementation contracts and compatibil
 - India-first launch, expandable globally.
 - Microservices with independently owned data stores and no cross-service database access.
 - Angular frontend; Java / Spring Boot backend; Maven build.
-- PostgreSQL; RabbitMQ as initial broker candidate.
+- PostgreSQL; RabbitMQ as initial broker.
 - Managed Docker deployment; Kubernetes not required initially.
 - Docker Compose for local infrastructure.
 - Private S3-compatible object storage.
@@ -23,29 +23,20 @@ Status: Architecture direction approved; implementation contracts and compatibil
 
 Official-source assessment is documented in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and summarised in Blueprint §24.5.1.
 
-- Component-level support is documented for the proposed Java 25 / Spring Boot 4.2 / Maven 3.10.2 and Angular 22 / Node 24.15+ / TypeScript 6.0 combinations.
+- Component-level support is documented for Java 25 / Spring Boot 4.2 / Maven 3.10.2 and Angular 22 / Node 24.15+ / TypeScript 6.0 combinations.
 - PostgreSQL 18 is listed as verified by Flyway; RabbitMQ Java clients list Java 25 support; Spring Boot 4.2 manages Spring AMQP 4.2.0.
-- Spring Boot 4.2 changes RabbitMQ starter names and separates AMQP 0.9.1 and 1.0 options; the protocol/starter must be selected explicitly.
-- **Spring Cloud Gateway remains blocked/provisional:** the official Spring Cloud compatibility table reviewed does not list a GA train for Spring Boot 4.2.
+- Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0. The earlier gateway compatibility blocker is resolved at official-source level.
+- Spring Boot 4.2 changes RabbitMQ starter names and separates AMQP 0.9.1 and 1.0 options; select the protocol/starter deliberately.
 - Testcontainers 2.x API/dependency changes need a proof build.
-- This was an official documentation review only. No application build or integration/E2E test has passed. The full technology matrix remains unlocked.
+- This was an official documentation review only. No application build or integration/E2E test has passed. The complete technology matrix remains provisional pending executable validation.
 - The inspected environment has Java 21.0.12.1, no Maven, Node 22.16.0, npm 10.9.2, no Docker, and Git 2.47.3.
 
 ## Remaining gates before implementation
 
-1. Resolve Spring Cloud Gateway compatibility for Spring Boot 4.2, or obtain explicit approval for an alternative.
-2. Execute a reproducible compatibility spike with JDK 25, Maven Wrapper, Node 24.15+, Docker, PostgreSQL 18, RabbitMQ 4.x, Flyway, Spring AMQP, Angular and Playwright.
-3. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
-4. Finalise OpenAPI request/response/error contracts.
-5. Finalise per-service database schemas and migration ownership.
-6. Agree retention periods, deletion grace, legal holds, backup lifecycle, RPO and RTO before production.
-7. Complete XIRR/cost-basis precision, rounding and test-fixture specifications.
-8. Confirm Account Aggregator eligibility and partner model before direct FIU integration.
-
-
+1. Execute a reproducible compatibility spike with JDK 25, Maven Wrapper, Node 24.15+, Docker, PostgreSQL 18, RabbitMQ 4.x, Flyway, Spring AMQP, Spring Cloud 2026.0.0 / Gateway 5.1.0, Angular and Playwright.
 2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
 3. Finalise OpenAPI request/response/error contracts.
-4. Finalise per-service database schema and migration ownership.
+4. Finalise per-service database schemas and migration ownership.
 5. Agree retention periods, deletion grace, legal holds, backup lifecycle, RPO and RTO before production.
 6. Complete XIRR/cost-basis precision, rounding and test-fixture specifications.
 7. Confirm Account Aggregator eligibility and partner model before direct FIU integration.
