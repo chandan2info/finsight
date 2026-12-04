@@ -220,3 +220,15 @@ This is a contract/documentation change only. No application code, API implement
 - Workspace provisioning, OWNER membership, provisioning row, inbox completion and both outgoing events remain one Workspace DB transaction. Identity activates only after the completion event transaction commits.
 - Migration SQL has deliberately not been authored: actual Identity/Workspace service modules and Flyway/schema baselines must be inspected first. No service code or database has been changed.
 - PR #3 remains draft/open pending schema/OpenAPI executable validation and review. Do not merge without explicit user approval.
+
+
+## WP-04 contract validation update — 4 December 2026
+
+- Added `validation/contracts/validate_wp04_contracts.py` and pinned validator dependencies.
+- Added `.github/workflows/wp04-contract-validation.yml` to run JSON Schema Draft 2020-12 validation with UUID/date-time format assertions and OpenAPI 3.1 validation.
+- The first observed GitHub Actions run (ID `47362434086`) completed successfully: validator installation and the contract-validation step both passed.
+- Validation covers all four JSON Schemas, positive and negative event payload fixtures, required/extra properties, UUID/date-time formats, envelope structure, and the semantic invariant that `eventType`'s version suffix equals `eventVersion`.
+- The validation test was subsequently strengthened to test UUID/date-time formats across every event payload schema and explicitly reject version mismatch. That later test revision has been committed; a fresh CI run for the latest head must be confirmed before treating the strengthened suite as green.
+- The OpenAPI 3.1 setup contract passed `openapi-spec-validator` in the observed successful run.
+- PR #3 remains an open draft and has not been merged. No production service code, executable Flyway migrations, broker topology or live provisioning workflow was added.
+- The Library blueprint synchronization issue remains unresolved: GitHub master v1.2 is the working baseline; the Library copy was last verified as v1.1. Do not overwrite it with a partial copy.
