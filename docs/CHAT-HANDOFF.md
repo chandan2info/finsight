@@ -171,6 +171,7 @@ For every task:
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
 - PR #2 (`docs/wp04-identity-workspace-contract` → `master`) contains the documentation-only WP-04 contract and remains open as a draft pending the user's merge instruction.
 - Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
+- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` with recommended defaults for provisioning persistence, RabbitMQ topology/retries/DLQ, setup-status API, workspace defaults and shared event-envelope validation. All are explicitly approval-required proposals.
 - No production service code, migrations, broker topology or live workflow has been implemented. Next: agree the implementation-level database, broker, retry/DLQ and setup-status decisions, then implement with contract/integration tests.
 
 ## 10. How to continue when a chat reaches its limit
