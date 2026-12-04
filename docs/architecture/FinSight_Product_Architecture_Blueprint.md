@@ -1653,15 +1653,15 @@ verified against the selected Spring Boot release. Maven as the build
 system and the use of a Wrapper are approved; the exact Maven version is
 provisional.
 
-### 24.5.1 WP-03 official compatibility assessment (4 December 2026)
+### 24.5.1 WP-03 official compatibility assessment (4 December 2026; corrected 4 December 2026)
 
 The official-source review is recorded in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
 
-- Java 25, Spring Boot 4.2.0, Maven 3.10.2, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x, and Spring AMQP 4.2 have documented compatibility support at the component level, subject to the executable spike.
+- Java 25, Spring Boot 4.2.0, Maven 3.10.2, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x, and Spring AMQP 4.2 have documented component-level compatibility, subject to the executable spike.
 - Spring Boot 4.2's RabbitMQ starter names/protocol split must be followed; evaluate the AMQP 0.9.1 starter deliberately for the current RabbitMQ event-broker direction.
-- Spring Cloud's published compatibility table does not yet show a GA release-train mapping for Spring Boot 4.2. Spring Cloud Gateway remains provisional and must not be treated as validated.
+- **Spring Cloud Gateway compatibility is resolved at source level:** Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. Use the 2026.0.0 BOM for Spring Cloud components. Gateway runtime/build validation remains pending.
 - Testcontainers 2.x requires review of its changed artifact/package names. Docker was unavailable in the inspected environment.
-- The review is documentation-based only. No complete build, integration, migration, broker, gateway, container, or E2E test has been executed. The proposed version matrix remains unlocked.
+- The review is documentation-based only. No complete build, integration, migration, broker, gateway, container, or E2E test has been executed. The complete version matrix remains provisional pending the executable spike.
 
 ### 24.6 Mandatory pre-implementation validation gates
 
