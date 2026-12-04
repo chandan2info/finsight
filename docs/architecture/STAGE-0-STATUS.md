@@ -1,6 +1,6 @@
 # FinSight Stage 0 Status
 
-Status: WP-03 compatibility slice validated; WP-04 provisioning contract documented and approved; implementation contracts and production implementation remain open.
+Status: WP-03 compatibility slice validated; WP-04 provisioning contract and six implementation decisions approved; detailed OpenAPI/DB contracts and production implementation remain open.
 
 ## Approved decisions
 
@@ -40,12 +40,14 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - Identity activates the user only after the completion event is committed. No login or token issuance while the user is `PENDING_VERIFICATION` or `PENDING_SETUP`.
 - Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`.
 - Payload schemas: `contracts/events/identity-workspace-provisioning/`.
-- Implementation, broker topology, retry/DLQ operational values and optional setup-status API remain pending.
+- Six WP-04 implementation decisions are approved and recorded in `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md`; implementation sequence is in `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`.
+- Approved: dedicated Workspace `personal_workspace_provisioning` table; durable topic exchanges/consumer queues/manual ack/publisher confirms/consumer-specific retry and DLQ; five retry delays (5s, 30s, 2m, 10m, 30m); setup-status endpoint with opaque scoped continuation token and 2s/5s/10s polling capped at 2m; post-verification country/currency selection with editable `IN`/`INR` and `Personal` defaults; shared versioned JSON Schema event envelope and format assertions.
+- Still required before production: exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; detailed OpenAPI and database schemas/migrations; executable schema/contract/integration/security/failure-injection tests.
 
 ## Remaining gates before implementation
 
 1. WP-03 compatibility slice passed in final CI run 47300642537; broader production security, resilience, observability, load and deployment gates remain.
-2. Implement and test the approved WP-04 contract; resolve the listed operational details before production deployment.
+2. Finalise WP-04 OpenAPI and database contracts/migrations, then implement the approved sequence and pass contract, integration, failure-injection and security tests. Set and validate token TTL, retention, alert thresholds and RabbitMQ resource sizing before production.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.
 5. Agree retention periods, deletion grace, legal holds, backup lifecycle, RPO and RTO before production.
