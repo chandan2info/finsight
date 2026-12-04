@@ -1,0 +1,183 @@
+# FinSight Phase 2 — Identity and Workspace Contract Gate Matrix
+
+**Status:** Planning and review preparation only — no Phase 2 production implementation authorised  
+**Date:** 4 December 2026  
+**Applies to:** Phase 2 Identity Service and Workspace Service, including WP-04 provisioning  
+**Governing sources:** Architecture Blueprint v1.2, approved ADRs, WP-04 provisioning contract, six approved WP-04 decisions, WP-04 implementation plan, Phase-wise Development Execution Plan
+
+## 1. Purpose and implementation boundary
+
+This matrix turns the Phase 2 entry requirements into reviewable gates. It is a readiness checklist, not approval to create production services, SQL migrations, broker topology, or frontend journeys.
+
+Phase 2 remains blocked until:
+1. Phase 1 foundation is accepted by the product owner after all applicable acceptance evidence is complete.
+2. Identity and Workspace API, database, security, messaging and operational contracts are reviewed and explicitly approved.
+3. Frontend registration, verification, post-verification setup, setup-pending, login and error-state designs are approved.
+4. Existing service/build baselines and migration ownership are inspected before executable migrations are authored.
+
+The architecture remains domain-oriented microservices. Identity and Workspace own separate databases and business rules. Cross-service communication uses versioned APIs/events; neither service may access the other's database.
+
+## 2. Gate summary
+
+| Gate | Required evidence | Current assessment | Exit condition |
+|---|---|---|---|
+| P2-0 Phase 1 foundation | Phase 1 acceptance checklist, clean-checkout evidence, CI and Compose runtime evidence, docs/security conventions | CI backend, frontend, hygiene and full Compose runtime/restart jobs passed in run 47373997733; product-owner Phase 1 acceptance and remaining checklist evidence still open | Product owner explicitly accepts Phase 1 |
+| P2-1 API contracts | Reviewed Identity and Workspace OpenAPI operations, schemas, errors, auth, idempotency, pagination/versioning where applicable | WP-04 setup API proposal exists; full Identity/Workspace API contract is not final | OpenAPI review approved; CI validates compatibility and negative cases |
+| P2-2 Database contracts | Service-owned schemas, constraints, indexes, retention, migration order and rollback/forward-fix policy | WP-04 logical database proposal exists; it is not executable SQL and must be reconciled with actual service modules/Flyway baselines | Both service owners approve schema and ordered migration plan; migration tests pass |
+| P2-3 Security and privacy | Token lifecycle, cookie/CSRF, password policy, abuse controls, email delivery, audit/privacy and recovery decisions | Several principles approved; material implementation values remain open | Security review signs off all decisions and threat scenarios |
+| P2-4 Event and broker operations | Frozen schemas, routing, queue types, retry/DLQ/redrive, retention, alert thresholds, resource sizing and failure tests | WP-04 event lifecycle/topology/retry schedule approved directionally; operational settings and executable tests remain open | RabbitMQ 4.4 integration/failure-injection acceptance passes |
+| P2-5 Frontend UX | Approved responsive screens and state transitions for registration through activation | Not yet evidenced as approved | Product owner approves end-to-end UX and accessibility/error-state coverage |
+| P2-6 End-to-end readiness | Contract, integration, security, failure-injection and browser E2E test plan | Test scenarios are described across WP-04 docs; executable implementation tests do not yet exist | All critical lifecycle and recovery scenarios pass |
+
+## 3. P2-1 — API contract review
+
+### Existing contract material
+- `contracts/openapi/identity-wp04-setup.yaml` proposes:
+  - `POST /api/v1/auth/verify-email`
+  - `POST /api/v1/auth/setup`
+  - `GET /api/v1/auth/setup-status`
+- It distinguishes successful email verification (`PENDING_SETUP`) from setup submission and workspace provisioning.
+- The continuation credential is scoped to setup only and grants no authenticated workspace or financial access.
+- The API remains a proposal; it is not a complete Identity or Workspace API contract.
+
+### Required review decisions
+- [ ] Registration request/response and duplicate-email privacy behaviour.
+- [ ] Email verification request/response, single-use semantics, expiry, resend and invalidation behaviour.
+- [ ] Post-verification setup submission, identical retry and conflicting retry behaviour.
+- [ ] Setup-status response, polling limits, generic failure responses and no-store behaviour.
+- [ ] Login, logout, refresh, token rotation, session revocation and current-user contracts.
+- [ ] Workspace creation/provisioning status and membership/role read contracts.
+- [ ] Gateway routing, authentication propagation, rate limits and standard error envelope.
+- [ ] Validation rules, field constraints, status codes, error codes and backward-compatibility policy.
+- [ ] Explicit idempotency rules for every retriable write and event-triggering operation.
+- [ ] OpenAPI examples and positive/negative contract tests.
+
+**Required invariant:** verification transitions `PENDING_VERIFICATION` to `PENDING_SETUP`; it does not itself publish `UserEmailVerified.v1`. Identity writes that event only after validated post-verification setup values are persisted atomically.
+
+## 4. P2-2 — Database and migration gate
+
+### Ownership boundaries
+- Identity owns its user, credential, verification, setup-continuation, activation, inbox and outbox records.
+- Workspace owns workspace, membership, personal provisioning, inbox and outbox records.
+- Each service has its own database credentials and Flyway history.
+- Cross-service identifiers are opaque references. No cross-database foreign keys, joins, triggers, shared persistence entities or direct SQL access.
+- A shared PostgreSQL cluster does not imply shared application credentials or shared ownership.
+
+### Required review decisions
+- [ ] Inspect the actual Identity and Workspace service modules and their existing Flyway baselines before writing SQL.
+- [ ] Reconcile the WP-04 logical table proposal with the actual code and baseline; document any approved delta.
+- [ ] Approve column types/nullability/check constraints/unique constraints and indexes.
+- [ ] Approve state transition constraints and all-or-none setup-field persistence.
+- [ ] Approve inbox/outbox event identity, deduplication, dispatch lease and concurrency semantics.
+- [ ] Approve retention and deletion rules for verification tokens, continuation tokens, inbox/outbox records and audit records.
+- [ ] Define migration ordering, clean-install path, upgrade path, rollback versus forward-fix policy and backup/restore test.
+- [ ] Prove service isolation using separate DB users and negative permission tests.
+- [ ] Test migrations against PostgreSQL 17.12 from an empty database and from the supported prior baseline.
+
+**Important:** `docs/architecture/WP-04-DATABASE-CONTRACTS.md` is a logical contract proposal, not executable Flyway SQL or proof that the databases/tables exist.
+
+## 5. P2-3 — Security and privacy gate
+
+The following principles are already part of the approved direction: mandatory email verification; no login or normal token issuance before `ACTIVE`; short-lived JWT access token; rotating opaque refresh token in Secure, HttpOnly cookies; Angular keeps access tokens in memory; setup-continuation tokens are opaque, scoped, hash-only at rest and never grant application access; server-side workspace authorization; no secrets or tokens in logs.
+
+Resolve and approve these remaining items before implementation:
+
+- [ ] Exact setup-continuation token TTL, expiry response, rotation/revocation and secure delivery/storage mechanism.
+- [ ] Email verification token TTL, resend throttling, invalidation and email-delivery failure/recovery policy.
+- [ ] Password hashing algorithm/parameters, password policy, credential reset and account recovery.
+- [ ] Access-token TTL, signing-key management/rotation, issuer/audience/claims and key compromise response.
+- [ ] Refresh-token rotation, reuse detection, family revocation, cookie attributes and logout/session revocation semantics.
+- [ ] CSRF strategy for cookie-authenticated endpoints; CORS and browser-origin policy.
+- [ ] Rate limits and abuse controls for registration, verification, setup, login and status polling.
+- [ ] Email enumeration resistance and consistent error/timing behaviour.
+- [ ] Audit event content, access, retention and redaction rules.
+- [ ] Threat model covering account takeover, token theft/replay, event spoofing, privilege escalation, tenant/workspace IDOR and broker compromise.
+- [ ] Privacy review for IP/device signals, logs, telemetry, support diagnostics and deletion requests.
+
+Do not invent token TTLs, password parameters, retention periods or SLOs in code. Record explicit decisions and security-test evidence first.
+
+## 6. P2-4 — Event-driven provisioning and operations gate
+
+### Approved lifecycle — preserve exactly
+1. Registration creates Identity user in `PENDING_VERIFICATION`.
+2. Successful email verification consumes the challenge and moves the user to `PENDING_SETUP`.
+3. User submits country, preferred base currency and workspace display name in the post-verification setup step. Defaults are editable `IN`, `INR`, and `Personal`.
+4. Identity validates and persists setup values and inserts `UserEmailVerified.v1` in the same local transaction.
+5. Workspace consumes the event idempotently and atomically creates one Personal workspace, one OWNER membership, `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1`.
+6. Identity consumes the completion event idempotently and activates the user only after validating producer, event version, user, workspace type and provisioning correlation.
+7. Normal login/token issuance is allowed only for `ACTIVE`.
+
+### Already approved direction
+- Versioned shared JSON event envelope; schema validation at producer/consumer boundaries.
+- Durable topic exchanges `identity.events` and `workspace.events`.
+- Versioned routing keys and one independent durable queue per consumer.
+- Persistent messages, publisher confirms and manual acknowledgements only after local DB commit.
+- Quorum queues for critical workflow queues subject to resource validation.
+- Consumer-specific retry queues and DLQs; audited redrive preserves original event and correlation IDs.
+- Five delayed transient retries: approximately 5s, 30s, 2m, 10m and 30m; invalid schema, unsupported version, untrusted producer, unknown user or conflicting identity is quarantined immediately.
+
+### Still required
+- [ ] Pin and verify RabbitMQ 4.4 image/version and quorum queue resource sizing.
+- [ ] Set outbox and DLQ retention, alert thresholds and operator ownership.
+- [ ] Define redrive authorization, audit and runbook.
+- [ ] Prove publisher-confirm handling and dispatcher crash windows.
+- [ ] Prove duplicate delivery, consumer crash before/after commit, broker restart and retry routing.
+- [ ] Prove malformed/unsupported/untrusted events are quarantined and cannot activate a user.
+- [ ] Prove no message loss and no duplicate Personal workspace/OWNER membership.
+- [ ] Prove stuck `PENDING_SETUP` detection and safe reconciliation.
+- [ ] Validate event schemas and compatibility rules in CI with format assertions enabled.
+
+## 7. P2-5 — Frontend UX and accessibility gate
+
+Obtain approved responsive designs and state specifications for:
+
+- [ ] Registration form and submission/loading/error states.
+- [ ] Email verification success, invalid, expired and resend states.
+- [ ] Post-verification setup form with editable country/currency defaults and workspace display name.
+- [ ] Provisioning-pending page with 2s → 5s → 10s polling, maximum 2 minutes, timeout and safe retry.
+- [ ] Ready state that transitions the user to normal login; no authenticated application shell before `ACTIVE`.
+- [ ] Login, invalid credentials, locked/disabled user, expired session and logout.
+- [ ] Workspace unavailable, network/backend unavailable and retry states.
+- [ ] Mobile, tablet and desktop layouts; keyboard navigation, focus order, screen-reader labels, contrast and accessible validation.
+- [ ] Content copy that does not reveal whether an email address is registered.
+
+The UX must reflect the backend state machine and must not imply that email verification alone activates the account.
+
+## 8. P2-6 — Test and release acceptance
+
+Minimum lifecycle tests:
+- [ ] Registration creates `PENDING_VERIFICATION` and no provisioning event.
+- [ ] Verification moves to `PENDING_SETUP`; no provisioning event is written.
+- [ ] Valid setup persists selected values and exactly one outbox event atomically.
+- [ ] Repeated identical setup submission is idempotent; conflicting submission is rejected.
+- [ ] Workspace provisions exactly one Personal workspace and OWNER membership under duplicate delivery.
+- [ ] Identity remains `PENDING_SETUP` until valid completion event is committed.
+- [ ] Login and normal token issuance are rejected before `ACTIVE`.
+- [ ] Valid completion activates the user once; wrong producer/version/user/workspace/provisioning correlation cannot activate.
+- [ ] Outbox/inbox crash windows, retries, DLQ and audited redrive pass.
+- [ ] Workspace isolation, role checks and cross-service database denial pass.
+- [ ] Token expiry/replay/revocation, CSRF, rate limits and email enumeration tests pass.
+- [ ] Browser E2E covers registration → verification → setup → pending → ready → login → Personal workspace.
+- [ ] Logs, traces and audit records contain correlation context but no credentials, tokens or sensitive financial data.
+
+Release requires all critical tests green, documented operational runbooks, reviewed migrations, and product-owner approval. CI green alone is not production-readiness approval.
+
+## 9. Execution sequence after gates
+
+1. Close Phase 1 acceptance and obtain explicit product-owner sign-off.
+2. Review and approve complete Identity/Workspace OpenAPI contracts.
+3. Review and approve database contracts and ordered migrations against real service baselines.
+4. Approve security/privacy decisions and threat model.
+5. Freeze event schemas and broker operational configuration.
+6. Approve UX prototypes and state/error specifications.
+7. Implement Identity and Workspace independently, each with its own persistence and tests.
+8. Integrate event-driven provisioning and gateway only after service-local contracts pass.
+9. Run full failure-injection, security and browser E2E acceptance.
+10. Release only after the Phase 2 exit criteria in the approved execution plan are met.
+
+## 10. Current evidence and explicit non-claims
+
+- Phase 1 CI run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
+- This does not mean Phase 1 is accepted: clean-checkout/reproducibility, remaining frontend shell/routing and runtime documentation checks must be evidenced, Library blueprint reconciliation remains open, and the product owner must explicitly accept Phase 1.
+- WP-04 lifecycle and six implementation decisions are approved; detailed API and database proposals remain subject to review as described above.
+- No production Identity/Workspace service implementation, production migration, or live WP-04 workflow is claimed by this matrix.
