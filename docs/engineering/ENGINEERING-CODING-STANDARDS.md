@@ -1,6 +1,6 @@
 # FinSight Engineering Coding Standards
 
-**Status:** Proposed project-wide engineering standard for Phase 2 adoption  
+**Status:** Approved project-wide engineering standard — product owner approval recorded 4 December 2026  
 **Applies to:** Java/Spring Boot backend microservices and Angular frontend  
 **Baseline:** Architecture Blueprint v1.2 and the approved technology compatibility matrix  
 **Last updated:** 4 December 2026
