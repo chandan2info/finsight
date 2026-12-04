@@ -343,3 +343,62 @@ This plan does not:
 - Author production SQL migrations or implement application services.
 
 These decisions remain governed by the blueprint, ADRs and explicit product-owner approval.
+
+
+## 9. Mandatory backend and frontend readiness gates — 4 December 2026
+
+The product owner approved the following governance rule for the MVP rollout. It applies phase by phase; it does not require completing every future phase's contracts or designs before any implementation can begin.
+
+### 9.1 Backend contract gate
+
+Before backend implementation begins for a phase/capability, the applicable backend contracts must be completed, reviewed and approved:
+
+- OpenAPI/API definitions: endpoints, methods, request/response schemas, validation, error model, pagination and idempotency.
+- Database contracts: service-owned tables, columns, types, constraints, indexes, relationships, migration order and rollback/compatibility approach.
+- Domain ownership and service boundaries.
+- Events and inter-service integration contracts, where applicable.
+- Authentication, authorization, workspace isolation and audit requirements.
+- Transaction boundaries, concurrency, retries, failure/reconciliation behaviour and data lifecycle.
+- Acceptance criteria and contract/integration/security test expectations.
+
+No backend implementation may invent or silently assume an unresolved API, schema, event or domain rule.
+
+### 9.2 Frontend design gate
+
+Before frontend implementation begins for a phase/capability, the applicable UI/UX design package must be completed, reviewed and approved:
+
+- Page layouts, navigation and user journeys.
+- Wireframes and high-fidelity screen designs.
+- Component specifications and reusable interaction patterns.
+- Responsive layouts and behaviour for supported viewport sizes.
+- Design tokens, colour palette, typography, spacing, styling and theming.
+- Form validation, loading, empty, error, success, disabled and permission-denied states.
+- Accessibility and interaction behaviour.
+- Screen-level acceptance criteria.
+
+No frontend implementation may invent or silently change an unapproved page flow, visual system or interaction behaviour.
+
+### 9.3 Incremental Agile execution
+
+- Gates apply to the phase/capability entering implementation, not to the entire product roadmap at once.
+- Future-phase API/database contracts and UI/UX designs may be prepared in parallel with current-phase implementation.
+- Once both applicable gates are approved, backend and frontend implementation may proceed incrementally and in parallel against the agreed contracts and designs.
+- Deliver vertical slices; integrate and test continuously; demonstrate the working capability and obtain phase acceptance before progressing.
+- Platform-only foundation work may proceed where its own scope, technology choices, build conventions, infrastructure and acceptance criteria are approved. It must not implement business workflows whose gates remain open.
+
+### 9.4 Change control
+
+Agile iteration is permitted, but approved contracts and designs are controlled baselines. A proposed change must document its rationale and impact on APIs, database/migrations, events, UI/UX, security/privacy, financial semantics, compatibility, tests and downstream phases. Obtain the required product-owner approval, update the source artefacts and tests, then implement. No silent scope or architecture changes.
+
+### 9.5 Phase entry checklist
+
+A phase/capability may enter implementation only when:
+
+- [ ] Backend contracts are approved, or explicitly marked not applicable with rationale.
+- [ ] Database schemas and migration approach are approved, or explicitly marked not applicable with rationale.
+- [ ] Frontend UI/UX designs are approved, or explicitly marked not applicable with rationale.
+- [ ] Design-system/theme requirements and responsive states are approved for frontend scope.
+- [ ] Security, financial semantics, dependencies and acceptance criteria are reviewed.
+- [ ] Required test strategy and phase exit criteria are agreed.
+
+This governance decision does not change FinSight product scope, architecture, service boundaries, technology choices or phase order.
