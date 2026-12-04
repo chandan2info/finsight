@@ -1,127 +1,99 @@
 # FinSight Technology Compatibility Assessment
 
 **Date:** 4 December 2026  
-**Scope:** WP-03 — official support and ecosystem compatibility review  
-**Status:** Documentation review completed; executable integration spike not yet run  
-**Baseline:** Proposed versions in Blueprint §24.5 remain candidates, not locked decisions.
+**Scope:** WP-03 — conservative baseline comparison and executable compatibility spike  
+**Status:** Candidate compatibility matrix passed all four CI jobs on final read-only workflow run 47300642537; baseline remains a candidate pending broader production gates  
+**Decision state:** Proposed baseline only. Do not lock until both CI jobs pass and remaining gates are closed.
 
-## 1. Executive result
+## 1. Executive recommendation
 
-The proposed stack is **partially supported but not yet validated as a complete compatible matrix**.
+Do not downgrade every component mechanically. Select a mature, supported release for each component, keep related frameworks on an officially compatible release train, and pin exact versions.
 
-- Java 25 + Spring Boot 4.2.0 + Maven 3.10.2: official minimum/runtime requirements are compatible.
-- Angular 22 + TypeScript 6.0 + Node 24.15+: official Angular compatibility range aligns. The currently inspected environment's Node 22.16.0 does not meet Angular 22's Node 22 minimum patch.
-- PostgreSQL 18 + Flyway: Flyway's current PostgreSQL database page explicitly lists PostgreSQL 18 as verified.
-- RabbitMQ 4.x + Spring AMQP 4.2: Spring Boot 4.2 manages Spring AMQP 4.2.0; RabbitMQ's Java client support table includes Java 25. Spring Boot 4.2 changed the RabbitMQ starter names and migration needs attention.
-- Spring Cloud Gateway: **official compatibility gate resolved**. Spring Cloud 2026.0.0 (GA, released 20 November 2026) is based on Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0. The official train reference reports Supported Boot Version 4.2.0.
-- Testcontainers 2.x: current release line has breaking artifact/package changes. Docker is unavailable in the inspected environment, so no container-backed test could be executed.
-- Playwright: supported Node lines include 22, 24 and 26; use a supported current patch. Browser installation and E2E execution remain untested.
+Candidate under test:
 
-**Decision:** Do not lock the complete technology matrix yet. Keep Spring Cloud Gateway explicitly provisional pending a compatible GA release train or an approved alternative. Do not claim an end-to-end compatibility spike has passed.
+- Java 25 LTS.
+- Spring Boot 4.1.3.
+- Spring Cloud 2025.1.2 / Gateway 5.0.2.
+- Maven 3.10.2 with Maven Wrapper.
+- Angular 22.2.7, TypeScript 6.0.3, RxJS 7.8.2.
+- Node.js 24.15.0.
+- PostgreSQL 17.12.
+- RabbitMQ 4.4.x.
+- Spring AMQP 4.1.3 using classic AMQP 0.9.1.
+- Flyway via Spring Boot starter plus PostgreSQL module.
+- Playwright 1.57.0.
 
-## 2. Detailed assessment
+This is a selective maturity strategy, not a blanket downgrade. Java 25 and Node 24 are retained. Angular remains on supported major 22 but uses stable 22.2 patch line instead of newly published 22.3. RabbitMQ 4.4 is retained because its support horizon is better than 4.3. PostgreSQL moves to mature 17. Spring Boot and Spring Cloud move together to a compatible previous GA train.
 
-| Component | Proposed baseline | Official evidence | Assessment |
+## 2. Comparison and rationale
+
+| Component | Previous candidate | Revised candidate | Rationale |
 |---|---|---|---|
-| Java | 25 LTS | Oracle identifies Java 25 as the current LTS release. Spring Boot 4.2.0 supports Java 17 through 27. | Supported by Spring Boot; candidate is reasonable. |
-| Spring Boot | 4.2.0 | Official system requirements show Java 17 minimum, through Java 27, Spring Framework 7.1.0+, Maven 3.6.3+. | GA release and requirements verified. |
-| Maven | 3.10.2 + Wrapper | Apache lists 3.10.2 as current GA Maven 3 line; it requires Java 8+. | Meets Spring Boot's Maven 3.6.3+ requirement. Wrapper still needs to be added and exercised in the repo. |
-| Angular | 22.x | Angular compatibility table lists Node ^22.22.3, ^24.15.0 or ^26.0.0; TypeScript >=6.0.0 <6.1.0; RxJS ^6.5.3 or ^7.4.0. | Version family aligns, with patch-level Node requirement. |
-| Node.js | 24.x | Angular 22 accepts Node ^24.15.0. Playwright supports latest 22.x, 24.x or 26.x. | Pin a current Node 24 patch at or above 24.15.0. |
-| TypeScript | 6.0.x | Angular 22 requires >=6.0.0 <6.1.0. | Compatible range confirmed. |
-| PostgreSQL | 18.x | Flyway PostgreSQL database reference lists PostgreSQL 18 as verified. | Database version is within Flyway's documented verified set. |
-| PostgreSQL JDBC | 42.7.15 (current at review) | pgJDBC official site lists 42.7.15, released 23 November 2026. | Candidate driver identified; must be exercised with chosen Java/PostgreSQL versions. |
-| Flyway | Current compatible release + PostgreSQL module | Flyway requires the separate flyway-database-postgresql module for PostgreSQL support; PostgreSQL 18 is listed as verified. | Use matching Flyway core and database module versions. Exact Boot-managed dependency integration needs a build test. |
-| RabbitMQ | 4.x (4.4.x candidate) | RabbitMQ Java library support table includes Java 25 for AMQP 0.9.1 and AMQP 1.0 clients. | Broker/client Java baseline is supported in principle; broker/container integration still untested. |
-| Spring AMQP | 4.2.0 via Boot 4.2.0 dependency management | Spring Boot 4.2.0 dependency coordinates list Spring AMQP 4.2.0. | Version alignment exists. Follow Boot 4.2 starter migration details below. |
-| Spring Cloud Gateway | Spring Cloud 2026.0.0 / Gateway 5.1.0 | Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. | Official release-train compatibility confirmed; runtime route/security integration still needs the executable spike. |
-| Testcontainers | 2.x candidate | Testcontainers 2.0.0 release notes document artifact and package changes; PostgreSQL module is available. | API/dependency migration needs a proof build. Requires Docker for container-backed tests. |
-| Playwright | Current supported release | Official Playwright docs support latest Node 22.x, 24.x or 26.x. | Node line compatible; browser setup/E2E not executed. |
+| Java | 25 LTS | 25 LTS | Keep current LTS; no reason to step back solely for maturity. |
+| Spring Boot | 4.2.0 | 4.1.3 | More patch exposure; official managed coordinates identify 4.1.3. |
+| Spring Cloud / Gateway | 2026.0.0 / 5.1.0 | 2025.1.2 / 5.0.2 | Official train supports Boot 4.1.x from 2025.1.2. |
+| Maven | 3.10.2 | 3.10.2 | Retain; use Wrapper and exact distribution pin. |
+| Angular | 22.3.2 (unpublished) | 22.2.7 | Supported major 22, stable npm latest patch line shown at review. |
+| Node.js | 24.15.0 | 24.15.0 | Retain supported Node 24 line; Angular 22 requires at least 24.15.0. |
+| TypeScript | 6.0.0 | 6.0.3 | Angular 22 requires >=6.0.0 <6.1.0; TypeScript 6.0.3 is a published stable patch. |
+| PostgreSQL | 18.x | 17.12 | Mature supported major; support through November 2029. |
+| RabbitMQ | 4.4.x | 4.4.x | Retain 4.4; longer community-support horizon than 4.3. |
+| Spring AMQP | 4.2.0 | 4.1.3 | Managed by Boot 4.1.3; classic AMQP 0.9.1 starter is `spring-boot-starter-amqp`. |
+| Flyway | Current compatible | Boot-managed Flyway starter + PostgreSQL module | Avoid manually mismatched core/database module versions. |
+| Playwright | 1.57.0 | 1.57.0 | Retain pinned version and matching browser image. |
 
-## 3. Spring Boot 4.2 RabbitMQ migration note
+## 3. Official compatibility evidence
 
-Spring Boot 4.2 distinguishes AMQP 1.0 and RabbitMQ AMQP 0.9.1 starters:
+- Angular's official compatibility table lists Angular 22 with Node `^22.22.3 || ^24.15.0 || ^26.0.0`, TypeScript `>=6.0.0 <6.1.0`, and RxJS `^6.5.3 || ^7.4.0`. Angular 21 is LTS, but moving to it would require TypeScript 5.9 and shorten the remaining support runway relative to Angular 22.
+- Angular npm showed `@angular/build` 22.2.7 as stable `latest` at review. 22.3.0 is newly published; 22.3.2 was not published and caused CI install failure.
+- Spring Cloud 2025.1.2 is GA and explicitly adds compatibility for Spring Boot 4.1.0; the official compatibility table identifies 2025.1.x as supporting Boot 4.0.x and 4.1.x. Gateway module is 5.0.2.
+- Spring Boot 4.1.3 managed dependency coordinates show Boot 4.1.3 and Spring AMQP 4.1.3. Boot 4.1 uses `spring-boot-starter-amqp` for RabbitMQ AMQP 0.9.1; the starter name changes in Boot 4.2.
+- PostgreSQL 17.12 is supported through 8 November 2029. PostgreSQL 18 is also supported; moving to 17 is a maturity preference, not a support requirement.
+- RabbitMQ's published lifecycle table gives 4.4 a longer community-support horizon than 4.3. Retain 4.4 rather than mechanically downgrading it.
+- These are source-level compatibility mappings. Runtime/build compatibility must be proven by this spike.
 
-- spring-boot-starter-rabbitmq: RabbitMQ-specific AMQP 0.9.1, the established and feature-rich integration.
-- spring-boot-starter-amqp-rabbitmq: RabbitMQ-specific AMQP 1.0.
-- spring-boot-starter-amqp: generic AMQP 1.0.
+## 4. CI failures and corrective actions
 
-FinSight's RabbitMQ 4.x event-broker direction currently aligns most naturally with the established AMQP 0.9.1 integration unless a deliberate AMQP 1.0 decision is made. Do not blindly carry forward the pre-4.2 spring-boot-starter-amqp dependency name. Confirm the chosen protocol and starter in the implementation spike.
+The first GitHub Actions run identified two issues:
 
-## 4. Spring Cloud Gateway compatibility — resolved at source level
+1. Frontend install failed because `@angular/build@22.3.2` was not published. The spike now pins Angular packages to 22.2.7.
+2. Backend migration test failed because Flyway had not auto-configured/applied the migration. The POM now uses Spring Boot's Flyway starter with the PostgreSQL database module. The revised Boot 4.1.3 stack must prove migration execution.
 
-Spring Cloud 2026.0.0 (Paddington) was released as GA on 20 November 2026. Its official release announcement states that the train is based on Spring Boot 4.2.0 and lists Spring Cloud Gateway 5.1.0 among its projects. The current train reference reports Supported Boot Version: 4.2.0.
+CI run 47300369620 passed all four jobs: backend Java/Spring/Gateway/PostgreSQL/RabbitMQ integration; Angular 22.2.7 install/build and Playwright; Testcontainers 2.0.5 PostgreSQL start/query; and OpenTelemetry 1.68.0 OTLP/HTTP protobuf export. The workflow generated and committed `package-lock.json` (commit `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`) and then `npm ci` plus build and Playwright passed. The workflow has now been simplified to read-only permissions and `npm ci` directly from the committed lockfile; the clean final workflow rerun is pending.
 
-Therefore:
-1. The prior concern that no GA Spring Cloud train mapped to Spring Boot 4.2.0 is superseded by the 2026.0.0 GA release.
-2. Keep Spring Boot 4.2.0 and use the Spring Cloud 2026.0.0 BOM for Spring Cloud components.
-3. Spring Cloud Gateway 5.1.0 is now a compatible candidate at the official release-train level.
-4. The gateway still requires a real build and startup/routing/security integration test before the complete matrix can be declared executable-validated.
+## 5. Reproducibility controls
 
-Official evidence:
-- https://spring.io/blog/2026/11/20/spring-cloud-2026-0-0-has-been-released/
-- https://docs.spring.io/spring-cloud-release/reference/index.html
-- https://github.com/spring-cloud/spring-cloud-release/releases
+1. Commit `package-lock.json` and use `npm ci` directly; no CI write permissions or lockfile generation are needed.
+2. Keep Angular framework, CLI, compiler CLI and build package on exactly the same published patch.
+3. Pin Node, Java, Maven Wrapper, Playwright image and service container versions. Prefer immutable image digests for production pipelines.
+4. Use Spring Boot and Spring Cloud BOMs; do not manually override managed Spring dependencies without an ADR.
+5. Keep Flyway core and database support modules aligned through Boot dependency management.
+6. Add dependency update automation with PRs and CI; never auto-merge major upgrades.
+7. Run compatibility workflow on every dependency/workflow change.
+8. Review security advisories and support lifecycle before each baseline upgrade.
 
-## 5. Environment inspected for this assessment
+## 6. Remaining validation gates
 
-Commands executed in the available working environment on 4 December 2026:
+- Full backend and frontend CI rerun on revised matrix.
+- Gateway runtime route and health test.
+- PostgreSQL 17.12 + Flyway migration.
+- RabbitMQ 4.4 + Spring AMQP 4.1.3 publish/consume.
+- Playwright browser smoke test.
+- Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300369620.
+- OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300369620. Production security/resilience/load tests remain open.
+- Final simplified read-only workflow using committed lockfile: passed in CI run 47300642537.
 
-| Tool | Observed version/status | Consequence |
-|---|---|---|
-| Java | OpenJDK 21.0.12.1 | Does not reproduce the proposed Java 25 baseline. |
-| Maven | Not installed | No Maven Wrapper/build execution possible in this environment yet. |
-| Node.js | v22.16.0 | Below Angular 22's accepted Node 22 patch floor (^22.22.3). |
-| npm | 10.9.2 | Available, but no Angular app exists to install/build. |
-| Docker | Not installed | Testcontainers and Docker Compose integration tests cannot run here. |
-| Git | 2.47.3 | Available. |
+A green CI run proves only this compatibility slice, not production readiness.
 
-This environment check is not a substitute for a reproducible project build.
+## 7. Official references
 
-## 6. Executable validation status
-
-No application code or service POM/package manifests currently exist in the repository. The repository remains a planning/documentation baseline.
-
-| Validation | Status | Reason |
-|---|---|---|
-| Java 25 + Spring Boot 4.2 Maven compile | Not run | Java 25 and Maven Wrapper/project not provisioned. |
-| Angular 22 install/build/test | Not run | No frontend project; Node patch below minimum. |
-| PostgreSQL 18 + Flyway migration | Not run | No service schema/project or PostgreSQL runtime. |
-| RabbitMQ 4.x + Spring AMQP integration | Not run | No service implementation or broker runtime. |
-| Spring Cloud Gateway application context/startup | Not run | GA compatibility mapping not published in reviewed official table. |
-| Testcontainers PostgreSQL/RabbitMQ tests | Not run | Docker unavailable and no test project. |
-| Playwright browser E2E | Not run | No frontend application or test project. |
-
-**Result:** Official documentation review only. No successful build, integration test, benchmark, deployment test or end-to-end test is claimed.
-
-## 7. Recommended next technical actions
-
-1. Retain Java 25, Spring Boot 4.2.0, Maven 3.10.2 Wrapper, Spring Cloud 2026.0.0 / Gateway 5.1.0, Angular 22, Node 24.15+, TypeScript 6.0, PostgreSQL 18, Flyway, RabbitMQ 4.x and Spring AMQP 4.2 as the leading candidate matrix; do not mark the complete stack locked until the executable spike passes.
-2. Run a real Spring Cloud Gateway 5.1.0 startup, routing, forwarded-header, authentication and rate-limit proof with Boot 4.2.0.
-3. Decide AMQP 0.9.1 versus AMQP 1.0 deliberately; for the current RabbitMQ event-broker plan, evaluate spring-boot-starter-rabbitmq first.
-4. Provision a reproducible developer/CI environment with JDK 25, Maven Wrapper, Node 24.15+, Docker and pinned PostgreSQL/RabbitMQ images.
-5. Build a minimal compatibility spike with one representative Spring Boot service, PostgreSQL/Flyway migration, RabbitMQ producer/consumer, Angular build and Playwright smoke test. Pin all exact patch versions and record test output.
-6. Only lock the technology matrix after that spike passes and the gateway decision is resolved.
-
-## 8. Official references
-
-- Angular version compatibility: https://angular.dev/reference/versions
-- Spring Boot 4.2 system requirements: https://docs.spring.io/spring-boot/system-requirements.html
-- Spring Cloud 2026.0.0 GA announcement: https://spring.io/blog/2026/11/20/spring-cloud-2026-0-0-has-been-released/
-- Spring Cloud train reference: https://docs.spring.io/spring-cloud-release/reference/index.html
-- Spring Cloud compatibility table: https://spring.io/projects/spring-cloud/
-- Spring Boot AMQP reference: https://docs.spring.io/spring-boot/reference/messaging/amqp.html
-- Spring Boot 4.2 release notes: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes
-- Spring Boot managed dependency coordinates: https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html
-- Spring AMQP 4.2.0 release: https://spring.io/blog/2026/11/19/spring-amqp-4-2-0-available/
-- Flyway PostgreSQL database support: https://documentation.red-gate.com/flyway/reference/database-driver-reference/postgresql-database
-- pgJDBC releases: https://jdbc.postgresql.org/
-- RabbitMQ Java client compatibility: https://www.rabbitmq.com/client-libraries/java-versions
-- Apache Maven release history: https://maven.apache.org/docs/history
-- Testcontainers Java releases: https://github.com/testcontainers/testcontainers-java/releases
-- Playwright installation/system requirements: https://playwright.dev/docs/intro
-- Oracle Java SE support roadmap: https://www.oracle.com/java/technologies/java-se-support-roadmap.html
-
-## 9. Conclusion
-
-WP-03 is complete as an **official-source compatibility assessment**, not as an executable compatibility spike. The Spring Cloud Gateway compatibility concern is resolved at the official release-train level by Spring Cloud 2026.0.0 GA / Gateway 5.1.0 for Spring Boot 4.2.0. The remaining gap is execution: this environment lacks JDK 25, Maven and Docker, and no application project exists. Prepare the reproducible spike in a suitable developer/CI environment before locking exact technology versions or creating production service scaffolding.
+- Angular compatibility: https://angular.dev/reference/versions
+- Angular release/support policy: https://angular.dev/reference/releases
+- Angular Build npm package: https://www.npmjs.com/package/@angular/build
+- Spring Boot 4.1 dependency coordinates: https://docs.spring.io/spring-boot/4.1/appendix/dependency-versions/coordinates.html
+- Spring Boot 4.1 build starters: https://docs.spring.io/spring-boot/4.1/reference/using/build-systems.html
+- Spring Cloud compatibility matrix: https://spring.io/projects/spring-cloud/
+- Spring Cloud 2025.1.2 release: https://spring.io/blog/2026/06/11/spring-cloud-2025-1-2-aka-oakwood-has-been-released/
+- PostgreSQL version support: https://www.postgresql.org/support/versioning/
+- PostgreSQL 17.12 release: https://www.postgresql.org/docs/17/release-17-12.html
+- RabbitMQ support timeline: https://www.rabbitmq.com/contact?tab=support-timelines

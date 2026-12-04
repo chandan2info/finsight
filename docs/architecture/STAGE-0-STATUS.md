@@ -21,19 +21,20 @@ Status: Architecture direction approved; implementation contracts and executable
 
 ## WP-03 technology compatibility assessment — 4 December 2026
 
-Official-source assessment is documented in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and summarised in Blueprint §24.5.1.
+The original newest-candidate spike exposed two CI defects: an unpublished Angular package version and a Flyway migration auto-configuration issue. The isolated spike is revised to test Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.3, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2.
 
-- Component-level support is documented for Java 25 / Spring Boot 4.2 / Maven 3.10.2 and Angular 22 / Node 24.15+ / TypeScript 6.0 combinations.
-- PostgreSQL 18 is listed as verified by Flyway; RabbitMQ Java clients list Java 25 support; Spring Boot 4.2 manages Spring AMQP 4.2.0.
-- Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0. The earlier gateway compatibility blocker is resolved at official-source level.
-- Spring Boot 4.2 changes RabbitMQ starter names and separates AMQP 0.9.1 and 1.0 options; select the protocol/starter deliberately.
-- Testcontainers 2.x API/dependency changes need a proof build.
-- This was an official documentation review only. No application build or integration/E2E test has passed. The complete technology matrix remains provisional pending executable validation.
-- The inspected environment has Java 21.0.12.1, no Maven, Node 22.16.0, npm 10.9.2, no Docker, and Git 2.47.3.
+This is a proposed conservative candidate, not a locked baseline. Java 25, Node 24 and RabbitMQ 4.4 are retained rather than blindly downgraded. Official compatibility references and rationale are in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`.
+
+- Angular 22 officially supports Node 24.15 and TypeScript 6.0; selected 22.2.7 avoids the unavailable 22.3.2 package.
+- Spring Cloud 2025.1.2 is compatible with Spring Boot 4.1.x; Gateway is 5.0.2.
+- PostgreSQL 17.12 remains supported through November 2029.
+- RabbitMQ 4.4 is retained because its support horizon is longer than 4.3.
+- CI run 47300369620 passed all four jobs: backend integration, Angular install/build and Playwright, Testcontainers 2.0.5 PostgreSQL, and OpenTelemetry 1.68.0 OTLP export. The generated `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`; `npm ci` and Playwright passed in that run. The final workflow uses the committed lockfile with read-only permissions; all four jobs passed in PR CI run 47300642537.
+- CI pins TypeScript 6.0.3, and `package-lock.json` is committed. The final workflow uses read-only permissions and `npm ci` directly; all four jobs passed in PR CI run 47300642537.
 
 ## Remaining gates before implementation
 
-1. Execute a reproducible compatibility spike with JDK 25, Maven Wrapper, Node 24.15+, Docker, PostgreSQL 18, RabbitMQ 4.x, Flyway, Spring AMQP, Spring Cloud 2026.0.0 / Gateway 5.1.0, Angular and Playwright.
+1. Complete reproducible compatibility validation: all four jobs passed in run 47300369620, including committed-lockfile `npm ci`, Angular build and Playwright. The simplified read-only workflow passed on latest PR head `fa6433a898dd86b523efcdd73deb531e4bda24ef` in run 47300642537.
 2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.

@@ -1,0 +1,34 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: finsight-compatibility-spike
+  flyway:
+    enabled: true
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: compatibility-probe
+              uri: https://example.org
+              predicates:
+                - Path=/gateway-probe/**
+              filters:
+                - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+info:
+  app:
+    name: FinSight compatibility spike
+    purpose: Non-production compatibility validation only

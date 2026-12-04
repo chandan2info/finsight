@@ -1,0 +1,130 @@
+name: WP-03 Compatibility Spike
+
+on:
+  push:
+    branches:
+      - chore/wp03-compatibility-spike
+    paths:
+      - "validation/compatibility-spike/**"
+      - ".github/workflows/compatibility-spike.yml"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "validation/compatibility-spike/**"
+      - ".github/workflows/compatibility-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Java 25 / Spring Boot 4.1 / Gateway / PostgreSQL / RabbitMQ
+    runs-on: ubuntu-latest
+    container:
+      image: maven:3.10.2-eclipse-temurin-25
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_DB: finsight_spike
+          POSTGRES_USER: finsight
+          POSTGRES_PASSWORD: spike-only-password
+        options: >-
+          --health-cmd "pg_isready -U finsight -d finsight_spike"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4.4-management
+        env:
+          RABBITMQ_DEFAULT_USER: finsight
+          RABBITMQ_DEFAULT_PASS: spike-only-password
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/finsight_spike
+      SPRING_DATASOURCE_USERNAME: finsight
+      SPRING_DATASOURCE_PASSWORD: spike-only-password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: finsight
+      SPRING_RABBITMQ_PASSWORD: spike-only-password
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - name: Verify toolchain
+        run: |
+          java -version
+          mvn -version
+          test "$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version =/ {print $3}')" = "25"
+          test "$(mvn -version | awk '/Apache Maven/ {print $3}')" = "3.10.2"
+      - name: Generate and exercise Maven Wrapper
+        working-directory: validation/compatibility-spike/backend
+        run: |
+          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dmaven=3.10.2
+          ./mvnw --batch-mode --no-transfer-progress -version
+          ./mvnw --batch-mode --no-transfer-progress verify
+
+  frontend:
+    name: Angular 22.2.7 / TypeScript 6 / Playwright
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.15.0
+      - name: Verify Node and npm
+        run: |
+          node --version
+          npm --version
+          node -e "const major=Number(process.versions.node.split('.')[0]); if (major !== 24) process.exit(1)"
+      - name: Install and build Angular from committed lockfile
+        working-directory: validation/compatibility-spike/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Run Playwright browser smoke test
+        working-directory: validation/compatibility-spike/frontend
+        run: |
+          npm run e2e
+
+  testcontainers:
+    name: Testcontainers 2.0.5 / PostgreSQL 17
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - name: Run isolated Testcontainers 2.x integration probe
+        env:
+          TESTCONTAINERS_HOST_OVERRIDE: 127.0.0.1
+        run: |
+          docker run --rm --network host \
+            -e TESTCONTAINERS_HOST_OVERRIDE=${TESTCONTAINERS_HOST_OVERRIDE} \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace/validation/compatibility-spike/testcontainers \
+            maven:3.10.2-eclipse-temurin-25 \
+            mvn --batch-mode --no-transfer-progress verify
+
+  observability:
+    name: OpenTelemetry 1.68 / OTLP HTTP export
+    runs-on: ubuntu-latest
+    container:
+      image: maven:3.10.2-eclipse-temurin-25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - name: Verify OTLP exporter compatibility
+        working-directory: validation/compatibility-spike/observability
+        run: |
+          mvn --batch-mode --no-transfer-progress verify

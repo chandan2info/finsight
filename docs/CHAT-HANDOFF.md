@@ -130,11 +130,11 @@ The repository is currently a planning/documentation baseline. No application mi
 
 ## 7. Stage 0 open gates / next work
 
-**Completed on 4 December 2026 — WP-03 official-source compatibility assessment:** See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. The earlier Spring Cloud Gateway concern is resolved at source level: Spring Cloud 2026.0.0 GA is based on Spring Boot 4.2.0 and includes Gateway 5.1.0. This is not an executed compatibility spike. The environment still lacks JDK 25, Maven and Docker, and Node 22.16.0 is below Angular 22's Node 22 patch floor.
+**WP-03 maturity comparison — 4 December 2026:** The original spike identified an unpublished Angular version and a Flyway migration auto-configuration gap. The candidate matrix is revised to Spring Boot 4.1.3 / Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 / TypeScript 6.0.3, PostgreSQL 17.12, RabbitMQ 4.4, Java 25, Node 24.15 and Maven 3.10.2. This is a selective maturity strategy, not a blanket downgrade. See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. CI run 47300369620 passed all four jobs: backend integration; Angular install/build and Playwright; Testcontainers 2.0.5 PostgreSQL; and OpenTelemetry 1.68.0 OTLP export. `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`, and `npm ci` passed. The final workflow uses read-only permissions and `npm ci` from the committed lockfile. All four jobs passed in PR run 47300642537 on head `fa6433a898dd86b523efcdd73deb531e4bda24ef`.
 
 Proceed in this order unless a newer approved decision changes it:
 
-1. **Run the executable compatibility spike:** Reproducibly validate Java/Spring/Maven, Angular/Node/TypeScript, PostgreSQL/Flyway, RabbitMQ/Spring AMQP, Spring Cloud 2026.0.0/Gateway 5.1.0, Testcontainers and Playwright. Pin exact versions and preserve test output.
+1. **Complete WP-03 executable validation:** Re-run revised stack in GitHub Actions; prove migration, gateway, RabbitMQ, Angular build and Playwright. `package-lock.json` is committed and `npm ci`, Angular build and Playwright passed in run 47300369620. The final workflow now uses the committed lockfile with read-only permissions; the simplified workflow passed on latest head in PR run 47300642537. Testcontainers 2.0.5 PostgreSQL 17.12 and OpenTelemetry 1.68.0 OTLP export probes also passed in run 47300369620; preserve their separate jobs.
 2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
@@ -142,7 +142,7 @@ Proceed in this order unless a newer approved decision changes it:
 6. **Security/data lifecycle:** Finalise retention periods, deletion grace period, legal holds, backup expiry, RPO/RTO before production.
 7. **AA integration:** Confirm legal/regulatory eligibility and partner model before any direct FIU production integration.
 
-Do not claim the compatibility spike is fully tested if only official documentation was reviewed. Distinguish source-based compatibility assessment from an executed build/integration test.
+Do not claim the compatibility spike is fully tested until actual GitHub Actions runs pass. Distinguish official-source compatibility evidence from executed build/integration test evidence.
 
 ## 8. Mandatory project governance
 
