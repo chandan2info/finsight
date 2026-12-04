@@ -1775,7 +1775,7 @@ The product owner approved the following refinement to Decision 4 and the WP-04 
 - Successful email verification moves Identity to `PENDING_SETUP` but does not publish `UserEmailVerified.v1`.
 - The user completes a post-verification setup form with editable defaults: country `IN`, preferred base currency `INR`, and workspace display name `Personal`.
 - Identity validates and persists these values and the provisioning workflow, then writes `UserEmailVerified.v1` to its outbox atomically.
-- The `UserEmailVerified.v1` payload contains `countryCode`, `baseCurrency`, and `workspaceDisplayName` alongside the existing user, verification and provisioning identifiers.
+- The `UserEmailVerified.v1` payload contains `countryCode`, `baseCurrency`, and `workspaceDisplayName` alongside the existing user, verification and provisioning identifiers. The OpenAPI 3.1 setup/status proposal is `contracts/openapi/identity-wp04-setup.yaml`; exact continuation-token TTL and delivery mechanism remain open.
 - Workspace uses the event values to create the Personal workspace and OWNER membership. Workspace base currency never overwrites an account's actual currency.
 
 This changes the sequencing of the already-approved post-verification setup step; it does not change service ownership, the provisioning trigger event name, or the completion acknowledgement.
