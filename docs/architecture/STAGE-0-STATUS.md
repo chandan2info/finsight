@@ -114,3 +114,13 @@ The product owner approved proceeding with the minimal non-business route founda
 - Test assertion correction: `73c20a1c08806afe55f50cccfe45314e86705098`.
 
 Phase 1 remains pending manual macOS setup evidence if required by the product owner, and explicit product-owner acceptance. Runtime service observability is deferred until an actual runnable service exists.
+
+
+## Phase 1 product-owner acceptance and Phase 2 engineering standard — 4 December 2026
+
+- Product owner explicitly accepted Phase 1 on 4 December 2026. This closes the explicit product-owner acceptance item; it does not imply that Phase 2 API/database/security/messaging/UX gates are complete.
+- Phase 1 CI run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
+- Manual local setup on the user's macOS machine was not performed in this session and is not claimed.
+- Project-wide Java/Spring Boot and Angular coding conventions are documented in `docs/engineering/ENGINEERING-CODING-STANDARDS.md`. The backend service/package structure remains governed by `docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md`.
+- The standards document is a proposed Phase 2 implementation standard pending owner review. Backend remains a parent-only Maven foundation; no production Identity/Workspace service code is claimed.
+- Phase 2 production coding still requires completion and approval of the Identity/Workspace API, database, security/privacy, messaging/operations, frontend UX and executable test gates in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md`.
