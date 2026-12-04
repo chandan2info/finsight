@@ -65,7 +65,7 @@ All events use the shared envelope:
 | `aggregateId` | UUID | Required; user ID for verification event, workspace ID for workspace events |
 | `payload` | object | Required; event-specific schema |
 
-Schema files under `contracts/events/identity-workspace-provisioning/` are the machine-readable payload contracts. The envelope is described here; broker-specific headers, routing keys, exchange topology, and serialization framing remain infrastructure implementation details and must be pinned in the messaging ADR/configuration before production.
+The shared machine-readable envelope contract is `contracts/events/common/event-envelope.v1.schema.json` (JSON Schema Draft 2020-12). Event-specific payload schemas remain under `contracts/events/identity-workspace-provisioning/`. Producers and consumers must validate both the envelope and the event-specific payload. Validators must enable format assertions for `uuid` and `date-time`; merely recognising the format keyword is insufficient. The schema requires exactly the eight fields above and rejects undeclared envelope properties. The `eventType` version suffix and positive integer `eventVersion` must agree. Broker-specific headers, routing keys, exchange topology, and serialization framing remain separate infrastructure metadata and must be pinned in messaging configuration before production.
 
 ## 5. Idempotency and persistence
 
