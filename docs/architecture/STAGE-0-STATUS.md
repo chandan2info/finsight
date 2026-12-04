@@ -29,12 +29,12 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - Spring Cloud 2025.1.2 is compatible with Spring Boot 4.1.x; Gateway is 5.0.2.
 - PostgreSQL 17.12 remains supported through November 2029.
 - RabbitMQ 4.4 is retained because its support horizon is longer than 4.3.
-- CI must prove the full selected slice; no success is claimed yet.
-- CI now pins TypeScript 6.0.3, generates a temporary lockfile and runs `npm ci`; a committed lockfile remains required for reproducible dependency resolution.
+- The initial four-job CI run passed backend integration, Testcontainers 2.0.5 PostgreSQL and OpenTelemetry 1.68.0 OTLP export. Angular install/build passed; the lockfile commit step failed due Git safe-directory ownership, so Playwright was skipped. Workflow correction is committed and rerun pending.
+- CI pins TypeScript 6.0.3 and runs `npm ci`. Committing the generated lockfile is being automated; the first attempt failed due Git safe-directory ownership. A committed lockfile and successful Playwright rerun remain required.
 
 ## Remaining gates before implementation
 
-1. Execute a reproducible compatibility spike with JDK 25, Maven Wrapper, Node 24.15+, Docker, PostgreSQL 17.12, RabbitMQ 4.4, Flyway, Spring AMQP 4.1.3, Spring Cloud 2025.1.2 / Gateway 5.0.2, Angular 22.2.7 and Playwright.
+1. Complete reproducible compatibility validation: backend, Testcontainers 2.x and OTLP export probes have passed; commit the npm lockfile, pass `npm ci`, Angular build and Playwright on the final branch head.
 2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.
