@@ -2,7 +2,7 @@
 
 **Date:** 4 December 2026  
 **Scope:** WP-03 — conservative baseline comparison and executable compatibility spike  
-**Status:** Candidate baseline revised; CI validation pending  
+**Status:** Candidate baseline revised; core backend, Testcontainers and OTLP export probes passed; frontend full job pending lockfile commit fix  
 **Decision state:** Proposed baseline only. Do not lock until both CI jobs pass and remaining gates are closed.
 
 ## 1. Executive recommendation
@@ -59,7 +59,7 @@ The first GitHub Actions run identified two issues:
 1. Frontend install failed because `@angular/build@22.3.2` was not published. The spike now pins Angular packages to 22.2.7.
 2. Backend migration test failed because Flyway had not auto-configured/applied the migration. The POM now uses Spring Boot's Flyway starter with the PostgreSQL database module. The revised Boot 4.1.3 stack must prove migration execution.
 
-The next CI run must confirm the published TypeScript patch resolves the peer dependency and that the build proceeds.
+A four-job CI run confirmed the backend job, Testcontainers 2.0.5 PostgreSQL probe and OpenTelemetry OTLP/HTTP export probe passed. Angular dependency installation and production build also passed. The workflow then failed at the lockfile auto-commit step due Git safe-directory ownership; Playwright was skipped. A correction adds the workspace as a safe directory and must be revalidated.
 
 ## 5. Reproducibility controls
 
@@ -79,9 +79,9 @@ The next CI run must confirm the published TypeScript patch resolves the peer de
 - PostgreSQL 17.12 + Flyway migration.
 - RabbitMQ 4.4 + Spring AMQP 4.1.3 publish/consume.
 - Playwright browser smoke test.
-- Testcontainers 2.x proof build (not yet included).
-- OpenTelemetry export and production security/resilience/load tests.
-- Committed npm lockfile (still outstanding); the workflow now runs `npm ci` after generating a temporary lockfile.
+- Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300015291.
+- OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300015291. Production security/resilience/load tests remain open.
+- Committed npm lockfile (still outstanding); workflow safe-directory correction and full Playwright run pending.
 
 A green CI run proves only this compatibility slice, not production readiness.
 
