@@ -116,3 +116,36 @@ jobs:
         working-directory: validation/compatibility-spike/frontend
         run: |
           npm run e2e
+
+  testcontainers:
+    name: Testcontainers 2.0.5 / PostgreSQL 17
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - name: Run isolated Testcontainers 2.x integration probe
+        env:
+          TESTCONTAINERS_HOST_OVERRIDE: 127.0.0.1
+        run: |
+          docker run --rm --network host \
+            -e TESTCONTAINERS_HOST_OVERRIDE=${TESTCONTAINERS_HOST_OVERRIDE} \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace/validation/compatibility-spike/testcontainers \
+            maven:3.10.2-eclipse-temurin-25 \
+            mvn --batch-mode --no-transfer-progress verify
+
+  observability:
+    name: OpenTelemetry 1.68 / OTLP HTTP export
+    runs-on: ubuntu-latest
+    container:
+      image: maven:3.10.2-eclipse-temurin-25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+      - name: Verify OTLP exporter compatibility
+        working-directory: validation/compatibility-spike/observability
+        run: |
+          mvn --batch-mode --no-transfer-progress verify
