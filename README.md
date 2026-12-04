@@ -36,3 +36,11 @@ Stop services with `docker compose -f infrastructure/compose.yaml down`. To eras
 
 ### Scope guard
 Identity/Workspace business flows, financial APIs, production schemas, event topology, data ingestion, calculations, AI and cloud deployment remain outside this foundation change. They require their own approved contracts/design gates.
+
+
+## Architecture and engineering references
+
+- [Phase 1 foundation acceptance baseline](docs/architecture/PHASE-1-FOUNDATION-IMPLEMENTATION-BASELINE.md)
+- [Platform observability conventions](docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md)
+- [Backend module and Java naming conventions](docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md)
+- [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
