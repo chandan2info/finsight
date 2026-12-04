@@ -14,7 +14,7 @@ on:
       - ".github/workflows/compatibility-spike.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   backend:
@@ -86,35 +86,11 @@ jobs:
           node --version
           npm --version
           node -e "const major=Number(process.versions.node.split('.')[0]); if (major !== 24) process.exit(1)"
-      - name: Install and build Angular (lockfile enforced)
+      - name: Install and build Angular from committed lockfile
         working-directory: validation/compatibility-spike/frontend
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit generated package lock
-        if: github.event_name == 'push'
-        working-directory: validation/compatibility-spike/frontend
-        env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git -C "$GITHUB_WORKSPACE" add validation/compatibility-spike/frontend/package-lock.json
-          if ! git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
-            git -C "$GITHUB_WORKSPACE" commit -m "chore: commit frontend dependency lockfile"
-            git -C "$GITHUB_WORKSPACE" fetch origin "$BRANCH_NAME"
-            git -C "$GITHUB_WORKSPACE" rebase "origin/$BRANCH_NAME"
-            git -C "$GITHUB_WORKSPACE" push origin "HEAD:${BRANCH_NAME}"
-          fi
           npm ci --no-audit --no-fund
           npm run build
-      - name: Publish generated npm lockfile for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: finsight-compatibility-spike-package-lock
-          path: validation/compatibility-spike/frontend/package-lock.json
-          if-no-files-found: error
-          retention-days: 7
       - name: Run Playwright browser smoke test
         working-directory: validation/compatibility-spike/frontend
         run: |
