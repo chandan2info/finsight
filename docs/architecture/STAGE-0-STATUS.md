@@ -29,12 +29,12 @@ This is a proposed conservative candidate, not a locked baseline. Java 25, Node 
 - Spring Cloud 2025.1.2 is compatible with Spring Boot 4.1.x; Gateway is 5.0.2.
 - PostgreSQL 17.12 remains supported through November 2029.
 - RabbitMQ 4.4 is retained because its support horizon is longer than 4.3.
-- CI run 47300369620 passed all four jobs: backend integration, Angular install/build and Playwright, Testcontainers 2.0.5 PostgreSQL, and OpenTelemetry 1.68.0 OTLP export. The generated `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`; `npm ci` and Playwright passed in that run. The workflow is now simplified to use the committed lockfile with read-only permissions; final rerun pending.
-- CI pins TypeScript 6.0.3, and `package-lock.json` is committed. The final workflow uses read-only permissions and `npm ci` directly; rerun is pending.
+- CI run 47300369620 passed all four jobs: backend integration, Angular install/build and Playwright, Testcontainers 2.0.5 PostgreSQL, and OpenTelemetry 1.68.0 OTLP export. The generated `package-lock.json` was committed as `df9a2ec8cd9bccc782a7c06b7752e2e9b804b3ce`; `npm ci` and Playwright passed in that run. The final workflow uses the committed lockfile with read-only permissions; all four jobs passed in PR CI run 47300642537.
+- CI pins TypeScript 6.0.3, and `package-lock.json` is committed. The final workflow uses read-only permissions and `npm ci` directly; all four jobs passed in PR CI run 47300642537.
 
 ## Remaining gates before implementation
 
-1. Complete reproducible compatibility validation: all four jobs passed in run 47300369620, including committed-lockfile `npm ci`, Angular build and Playwright. Verify the simplified read-only workflow on the latest branch head.
+1. Complete reproducible compatibility validation: all four jobs passed in run 47300369620, including committed-lockfile `npm ci`, Angular build and Playwright. The simplified read-only workflow passed on latest PR head `fa6433a898dd86b523efcdd73deb531e4bda24ef` in run 47300642537.
 2. Finalise Identity-to-Workspace provisioning-completion contract and event schemas.
 3. Finalise OpenAPI request/response/error contracts.
 4. Finalise per-service database schemas and migration ownership.
