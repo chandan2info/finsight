@@ -376,3 +376,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - PR run `47381703840` passed frontend, hygiene and infrastructure. Its first backend attempt hit a Maven Wrapper checksum validation failure; retrying only that failed job succeeded. No backend source/configuration change was made.
 - Updated the Phase 1 acceptance baseline and Stage 0 status to mark the minimal routing gate verified. Product journeys remain separately gated.
 - Current branch must be rechecked after this documentation update and its CI run. Do not mark Phase 1 accepted or merge PR #7 without explicit product-owner approval.
+
+
+## 12. Phase 1 acceptance and engineering standards — 4 December 2026
+
+- The product owner explicitly accepted Phase 1 in the conversation on 4 December 2026. Record this as product-owner acceptance; do not imply that Phase 2 contracts, local macOS setup or production readiness have thereby been approved.
+- Phase 1 CI evidence remains: run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, persistent volumes and restart recovery. Manual setup on the user's macOS host was not performed in this session.
+- The active branch remains `feature/phase-1-platform-foundation`; the foundation PR #7 remains open and draft, not merged. Do not merge or mark ready without explicit approval.
+- Added `docs/engineering/ENGINEERING-CODING-STANDARDS.md` to define project-wide Java/Spring Boot and Angular coding, package, dependency, documentation, testing and review conventions. The existing `docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md` remains authoritative for backend module/package naming and hexagonal layering.
+- The coding standard is a proposed Phase 2 implementation standard for owner review. It explicitly distinguishes target structure from current implementation: backend remains parent-only; frontend remains a minimal Angular shell with strict TypeScript enabled.
+- Root README links the new standard. Phase 2 production implementation remains gated by the Identity/Workspace API, database, security, messaging/operations and UX contracts plus executable test plans. Phase 1 acceptance does not waive those gates.
+- Next work: review and approve the engineering standard, then close Phase 2 gates in order. Do not create placeholder services or executable migrations to make the repository appear more complete.
