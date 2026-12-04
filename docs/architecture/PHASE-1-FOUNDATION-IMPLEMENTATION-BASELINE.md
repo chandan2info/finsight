@@ -121,3 +121,41 @@ Out of scope: production registration/login, Workspace provisioning, financial C
 - [x] Approve this Phase 1 repository/build/CI/foundation baseline (4 December 2026).
 - [x] Approve the Phase 1 acceptance checklist and entry/exit evidence (4 December 2026).
 - [x] Lock the technology compatibility matrix (product-owner approval 4 December 2026).
+
+
+## 10. Verified acceptance evidence update — 4 December 2026
+
+Latest branch validation was executed by GitHub Actions from a clean checkout at commit `7d15dc38afe0584c9f8e201049156d5a10aa3ccf`:
+
+- Run `47374796357` (push) and run `47374808623` (pull request) both completed successfully.
+- Backend job passed using the committed Maven Wrapper and parent build.
+- Frontend job passed `npm ci`, Angular production build and the foundation shell test.
+- Hygiene job passed the configured diff whitespace and committed-local-`.env` checks.
+- Infrastructure job passed Compose config validation, PostgreSQL/RabbitMQ startup and readiness, named-volume verification, restart/health recovery and teardown.
+- These checks provide clean-runner reproducibility evidence for the commands exercised by CI. A separate manual developer-machine setup on macOS has not been observed in this session.
+
+### Acceptance status after CI
+
+| Acceptance item | Status | Evidence / limitation |
+|---|---|---|
+| Maven Wrapper and parent build | Verified in CI | Backend job success |
+| Frontend clean install/build/test | Verified in CI | `npm ci`, `ng build`, `node --test` success |
+| Compose configuration and runtime readiness | Verified in CI | PostgreSQL and RabbitMQ ready |
+| Named volumes and restart recovery | Verified in CI | Infrastructure job success |
+| Clean checkout execution | Verified for CI commands | GitHub Actions checkout and all jobs passed |
+| Neutral Angular foundation shell | Verified | Shell test passes; no business journeys |
+| Angular route foundation | Open | Current app has one neutral root shell and does not yet use Angular Router; defer adding navigation until the approved foundation UX/shell requirement is agreed |
+| Local developer setup documentation | Partially verified | README and infrastructure commands exist; macOS developer-run not observed here |
+| Health/logging/correlation conventions | Documented | See `PLATFORM-OBSERVABILITY-CONVENTIONS.md` |
+| Runtime health/logging/correlation wiring | Deferred | No runnable business service exists in the parent-only backend |
+| OpenTelemetry compatibility | Verified in isolated spike | OTLP/HTTP protobuf export test passed in run `47300369620`; not production instrumentation |
+| Production observability deployment | Open / out of scope | Collector, sampling, retention, alerting and access controls require deployment decisions |
+| WP-04 contract validation | Previously verified | Run `47362643036` passed OpenAPI and JSON Schema validation; no WP-04 contract changes in this acceptance update |
+| Library blueprint reconciliation | Open | Library v1.1 versus GitHub v1.2 remains unresolved |
+| Product-owner Phase 1 acceptance | Pending | Requires owner review of this evidence and remaining open items |
+
+The frontend routing item is intentionally not marked complete. Do not silently add an unapproved route structure or product pages just to satisfy a checklist. Resolve whether a minimal non-business route shell is required as part of Phase 1 acceptance; if approved, add Angular Router and tests in a separate scoped change.
+
+The observability convention document specifies future service expectations without pretending that runtime instrumentation exists. Do not add a generic executable platform runtime or placeholder microservices to satisfy runtime checks.
+
+**Phase 1 is not yet declared accepted.** The product owner must review the remaining open items and explicitly accept the foundation before Phase 2 business implementation.
