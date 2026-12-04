@@ -2,13 +2,17 @@
   "name": "finsight-web",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "build": "ng build", "test": "node --test" },
+  "scripts": {
+    "build": "ng build",
+    "test": "node --test"
+  },
   "dependencies": {
     "@angular/common": "22.2.7",
     "@angular/compiler": "22.2.7",
     "@angular/core": "22.2.7",
     "@angular/platform-browser": "22.2.7",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "@angular/router": "22.2.7"
   },
   "devDependencies": {
     "@angular/build": "22.2.7",

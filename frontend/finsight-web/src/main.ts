@@ -1,5 +1,16 @@
-import { bootstrapApplication } from '@angular/platform-browser';
 import { Component } from '@angular/core';
-@Component({selector:'finsight-root',standalone:true,template:`<main class="shell"><p class="eyebrow">FINANCIAL INTELLIGENCE PLATFORM</p><h1>FinSight</h1><p class="intro">Your complete financial picture, thoughtfully connected.</p><p class="status">Platform foundation is running.</p></main>`,styles:[`:host{display:block;min-height:100vh}.shell{max-width:880px;margin:0 auto;padding:12vh 2rem}.eyebrow{color:#397d78;font-size:.75rem;letter-spacing:.16em;font-weight:700}h1{margin:1rem 0;color:#123d3b;font-size:clamp(3rem,8vw,5.5rem)}.intro{color:#425b59;font-size:1.25rem}.status{margin-top:3rem;padding:1rem 1.25rem;border-left:3px solid #397d78;background:#eff7f5}`]})
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideRouter, RouterOutlet } from '@angular/router';
+import { APP_ROUTES } from './app.routes';
+
+@Component({
+  selector: 'finsight-root',
+  standalone: true,
+  imports: [RouterOutlet],
+  template: '<router-outlet />'
+})
 class AppComponent {}
-bootstrapApplication(AppComponent).catch(error=>console.error(error));
+
+bootstrapApplication(AppComponent, {
+  providers: [provideRouter(APP_ROUTES)]
+}).catch(error => console.error(error));
