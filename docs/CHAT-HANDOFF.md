@@ -327,3 +327,15 @@ The backend parent is intentionally parent-only. Independent service-module test
 ### Next task
 
 Complete the remaining Phase 1 acceptance evidence and reconcile the canonical ChatGPT Library blueprint with GitHub blueprint v1.2. Then obtain explicit Phase 1 acceptance. Only after that, continue Phase 2 contract finalisation and its UI/UX gate; do not start Identity/Workspace production code until both are approved.
+
+
+## 18. Phase 1 infrastructure CI and Phase 2 gate matrix — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md` as a planning/review checklist for the next phase. It does not authorize production implementation.
+- Latest Phase 1 foundation CI run `47373997733` passed all four jobs: backend, frontend, hygiene and infrastructure.
+- The infrastructure job actually started PostgreSQL and RabbitMQ, verified service readiness, verified named persistent volumes, exercised restart/health recovery, and tore down the stack successfully.
+- Latest CI run: https://github.com/chandan2info/finsight/actions/runs/47373997733
+- This closes the previously unverified Compose runtime gate in CI. It does not by itself complete or accept Phase 1. Remaining evidence includes clean-checkout reproducibility/documented setup, applicable Angular shell/routing acceptance, runtime health/logging/correlation/OpenTelemetry documentation and validation, contract workflow confirmation, Library blueprint reconciliation, and explicit product-owner Phase 1 acceptance.
+- The Phase 2 gate matrix records the API, DB/migration, security/privacy, event/broker operations, frontend UX and E2E acceptance requirements. WP-04's approved lifecycle and six decisions remain unchanged.
+- Do not create production Identity/Workspace code, SQL migrations, live broker topology or frontend business journeys until Phase 1 is accepted and all applicable Phase 2 contract and UX gates are approved.
+- PR #7 remains open and draft; do not merge or mark ready without explicit approval.
