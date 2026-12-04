@@ -1,0 +1,172 @@
+# FinSight — Chat Handoff and Continuity Guide
+
+**Purpose:** Preserve project continuity when a ChatGPT conversation becomes long, reaches its context limit, or work is continued in a new chat.
+
+## 1. Start here in every new chat
+
+Before doing FinSight work:
+
+1. Open the GitHub repository: https://github.com/chandan2info/finsight
+2. Read `docs/architecture/FinSight_Product_Architecture_Blueprint.md` in full.
+3. Read this file: `docs/CHAT-HANDOFF.md`.
+4. Read `docs/architecture/STAGE-0-STATUS.md`.
+5. Inspect the latest commits, branch, working tree (if local tools are available), and any open pull requests/issues.
+6. Check whether the user has provided newer decisions or work notes in the current conversation.
+7. Summarise the current state and proposed next task before making changes.
+
+The **complete architecture blueprint in this repository** is the project source of truth mirrored from the approved Library master. If the Library master is newer, reconcile it first and update the repository mirror. Do not assume a summary or old chat transcript supersedes the blueprint.
+
+## 2. Copy-and-paste prompt for a new chat
+
+Use this prompt when continuing FinSight in a new ChatGPT conversation:
+
+> Continue my FinSight project from the existing GitHub repository:
+> https://github.com/chandan2info/finsight
+>
+> First read these files completely:
+> - `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
+> - `docs/CHAT-HANDOFF.md`
+> - `docs/architecture/STAGE-0-STATUS.md`
+>
+> Treat the architecture blueprint as the mandatory source of truth. Inspect the latest GitHub state and recent commits before proposing or changing anything. Also check the current ChatGPT Library master blueprint if accessible and reconcile any version difference.
+>
+> Do not guess what was completed in the previous chat. Verify files, commits, tests, and actual implementation state. Continue from the documented next steps. Do not change scope, service boundaries, financial semantics, APIs, events, database ownership, or technology decisions without explaining the impact and obtaining my approval. Update the handoff document and relevant project documentation whenever a material decision or implementation milestone changes.
+>
+> Start by reporting: current branch and latest commit, verified implementation status, open decisions, test/build status, and the single best next task. Do not start coding until the relevant blueprint and contracts have been reviewed.
+
+## 3. Project identity and direction
+
+- Project name: **FinSight** (working/project name; public brand not final).
+- Product: Complete Financial Intelligence Platform, not merely an expense or portfolio tracker.
+- Market: India first, expandable globally.
+- Initial users: salaried professionals and active investors.
+- Product model: multi-user SaaS with workspace isolation.
+- Personal workspace first; Family and Business workspaces are future expansions.
+- Initial financial categories: bank accounts, credit cards, mutual funds, stocks and ETFs.
+- Advanced investment analytics, financial planning and AI are part of the intended initial complete product for supported categories; do not defer them merely because other asset categories are phased.
+
+## 4. Approved architecture and engineering direction
+
+- Frontend: Angular.
+- Backend: Java / Spring Boot microservices.
+- Build: Maven (approved build system).
+- Database: PostgreSQL, with service-owned databases and credentials.
+- Messaging: RabbitMQ 4.x as the initial broker candidate.
+- API contracts: OpenAPI 3.
+- Deployment: managed Docker; Kubernetes is not required initially.
+- Local infrastructure: Docker Compose.
+- Object storage: private S3-compatible storage abstraction.
+- Observability: OpenTelemetry-based.
+- Repository: monorepo, independently buildable and deployable services.
+- No direct cross-service database access.
+- Versioned events, outbox/inbox, idempotent consumers, retries and dead-letter handling.
+- Financial calculations must be deterministic, reproducible, versioned and evidence-backed.
+- Use BigDecimal/decimal arithmetic for monetary values; never binary floating point for money.
+
+Technology patch versions and full ecosystem compatibility are still subject to the validation spike. Do not state that proposed versions have passed an integration test unless a real test has been run and its result verified.
+
+## 5. Important approved domain and security decisions
+
+### Financial semantics
+
+- Bank debit to broker is a transfer/funding event, not a stock purchase.
+- Credit-card purchase is an expense; card bill payment is settlement, not a second expense.
+- Investment contributions are investments, not household consumption.
+- Unrealised gains are not cash income.
+- Dividends are income; reinvested dividends must not be double-counted.
+- Refunds and reversals should link to original transactions.
+- Preserve source/import provenance for every financial record.
+- Reconciliation: closing balance = opening balance + credits − debits.
+- Net worth = assets − liabilities.
+- XIRR uses dated investor cash flows, with validated numerical solving and explicit missing-history disclosure.
+- Track calculation version, input-data version, valuation date and data completeness.
+
+### Identity and workspace provisioning
+
+- Email verification is mandatory before login.
+- Registration creates a `PENDING_VERIFICATION` user.
+- Successful email verification changes the user to `PENDING_SETUP` and publishes `UserEmailVerified.v1`.
+- Workspace Service provisions a Personal workspace and OWNER membership.
+- User becomes `ACTIVE` only after successful workspace provisioning.
+- No access or refresh token before email verification and successful provisioning.
+- Verification tokens are secure, single-use, expiring, stored as hashes; proposed expiry is 24 hours.
+- Generic registration/resend responses should avoid email enumeration.
+- The exact Workspace-to-Identity provisioning-completion contract remains to be finalised.
+
+### Authentication
+
+- Short-lived JWT access tokens; proposed lifetime 10 minutes.
+- Rotating opaque refresh tokens in Secure, HttpOnly cookies.
+- Proposed refresh lifetime: 7 days idle, 30 days absolute.
+- Asymmetric signing with key ID and key rotation.
+- Refresh token hashes stored server-side; token-family reuse detection.
+- SameSite=Lax, Secure, HttpOnly; narrow cookie path and CSRF validation for cookie-authenticated state-changing operations.
+- Access token held in Angular memory only, not localStorage.
+- Refresh reuse revokes the affected session family.
+- Logout revokes refresh session; already issued JWT expires naturally, with revocation checks for sensitive operations.
+
+### Workspace isolation
+
+- Workspace owns financial accounts and data, not an individual login.
+- Every protected operation validates user identity, workspace membership, permission and resource ownership.
+- A client-supplied workspace ID is context, never proof of authorisation.
+- No cross-service SQL or database joins.
+
+## 6. Current verified repository state
+
+Repository: https://github.com/chandan2info/finsight
+
+- Default branch observed: `master`.
+- Repository was initially empty.
+- Initial documentation commits were published through the connected GitHub integration.
+- Full approved blueprint v1.1 was subsequently published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md`.
+- Latest verified commit at the time this handoff file was created: `05d716a56fd8a2ec2d424fca8999b29867c87923` (full blueprint v1.1).
+- A separate Stage 0 status file exists at `docs/architecture/STAGE-0-STATUS.md`.
+- This handoff guide is being added as `docs/CHAT-HANDOFF.md`.
+
+**Important:** Re-check the repository's latest commit before relying on the SHA above. Subsequent documentation commits will change it.
+
+The repository is currently a planning/documentation baseline. No application microservices, frontend implementation, production database, cloud infrastructure or financial data integrations should be assumed to exist.
+
+## 7. Stage 0 open gates / next work
+
+Proceed in this order unless a newer approved decision changes it:
+
+1. **Technology compatibility validation:** Verify official support and, when a runnable project exists, execute compatibility/build tests for Java, Spring Boot, Maven, Angular, Node, TypeScript, PostgreSQL, Flyway, RabbitMQ, Spring AMQP, Spring Cloud Gateway, Testcontainers and Playwright.
+2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
+3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
+4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
+5. **Investment methodology:** Detail XIRR solver, cash-flow construction, cost basis, fee/tax treatment, rounding and independent test fixtures.
+6. **Security/data lifecycle:** Finalise retention periods, deletion grace period, legal holds, backup expiry, RPO/RTO before production.
+7. **AA integration:** Confirm legal/regulatory eligibility and partner model before any direct FIU production integration.
+
+Do not claim the compatibility spike is fully tested if only official documentation was reviewed. Distinguish source-based compatibility assessment from an executed build/integration test.
+
+## 8. Mandatory project governance
+
+For every task:
+
+1. Read the relevant blueprint sections and contracts first.
+2. Identify impacted capability, domain, service, database, API, event and milestone.
+3. Check for conflicts and dependencies.
+4. Stop and explain ambiguity or conflict before implementation.
+5. Do not silently expand scope or alter architecture.
+6. Preserve financial semantics, provenance, workspace isolation and AI permissions.
+7. Add appropriate unit, integration, contract, security, tenant-isolation and E2E tests.
+8. Update OpenAPI, event schemas, DB docs and ADRs when contracts change.
+9. Update the blueprint and decision history after approved decisions.
+10. Report exact files/services changed, commits, migrations, APIs/events, tests actually run, results and known gaps.
+11. Never claim success without verification.
+12. Keep this handoff file current after material work.
+
+## 9. How to continue when a chat reaches its limit
+
+- Do not rely on the previous chat being available.
+- Start a new chat and paste the prompt from Section 2.
+- Provide the GitHub repository URL if it is not already in the new chat.
+- Ask the assistant to read the three project documents and inspect current GitHub state.
+- Continue from the latest verified commit and open gates.
+- If work was in progress but not committed, explicitly tell the new chat what was uncommitted and provide the relevant files or patch. Never assume uncommitted work exists in GitHub.
+- Before ending a long session, update this document with: completed work, exact commit SHA, tests/results, decisions approved, unresolved questions, and next task.
+
+**Continuity rule:** GitHub documentation and the canonical blueprint carry project decisions across chats. The previous conversation is context, not the source of truth.
