@@ -339,3 +339,17 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - The Phase 2 gate matrix records the API, DB/migration, security/privacy, event/broker operations, frontend UX and E2E acceptance requirements. WP-04's approved lifecycle and six decisions remain unchanged.
 - Do not create production Identity/Workspace code, SQL migrations, live broker topology or frontend business journeys until Phase 1 is accepted and all applicable Phase 2 contract and UX gates are approved.
 - PR #7 remains open and draft; do not merge or mark ready without explicit approval.
+
+
+## 19. Phase 1 acceptance evidence review — 4 December 2026
+
+- Re-inspected the actual Angular app, package manifest/lockfile, backend parent POM, README, Compose file and foundation workflow.
+- CI run `47374796357` (push) and PR run `47374808623` both passed on head `7d15dc38afe0584c9f8e201049156d5a10aa3ccf`: backend Maven Wrapper verification, frontend `npm ci`/build/test, hygiene and full PostgreSQL/RabbitMQ Compose startup/readiness/volume/restart/teardown checks.
+- Added `docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md` to define future service health/readiness, structured logging, W3C trace context, application correlation and OpenTelemetry conventions. It explicitly distinguishes documented conventions and isolated OTLP compatibility evidence from production runtime instrumentation.
+- Updated README with architecture/engineering reference links.
+- Updated the Phase 1 baseline with evidence and remaining gaps.
+- Important gap: current Angular app is a neutral single-root shell; it has no Angular Router dependency or route foundation. No product journey was added. This remains an explicit Phase 1 acceptance decision; do not add routes or business pages without an approved scope/design.
+- Runtime health/logging/tracing is deferred until an approved runnable service exists; do not add a generic runtime or placeholder microservices.
+- Manual setup on the user's macOS host has not been observed in this session. CI clean-checkout evidence is available but does not replace that local smoke check if required by the owner.
+- Library blueprint reconciliation remains open (Library v1.1 versus GitHub v1.2).
+- Phase 1 is not accepted yet. Product owner review and explicit acceptance remain required before Phase 2 production implementation.
