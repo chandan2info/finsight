@@ -1,6 +1,6 @@
 # FinSight Phase 1 — Repository, Build, CI and Foundation Acceptance Baseline
 
-**Status:** Proposed for product-owner review  
+**Status:** Approved for Phase 1 implementation (4 December 2026)  
 **Date:** 4 December 2026  
 **Applies to:** Phase 1 — Repository and Platform Foundation  
 **Governing sources:** Architecture Blueprint v1.2, approved ADRs, approved event contracts, Phase-wise Development Execution Plan, and the locked technology matrix.
@@ -116,6 +116,6 @@ Out of scope: production registration/login, Workspace provisioning, financial C
 ## 9. Phase 0 remaining closure items
 
 - [ ] Reconcile ChatGPT Library blueprint with GitHub `master` v1.2 and verify content/version.
-- [ ] Approve this Phase 1 repository/build/CI/foundation baseline.
-- [ ] Approve the Phase 1 acceptance checklist and entry/exit evidence.
+- [x] Approve this Phase 1 repository/build/CI/foundation baseline (4 December 2026).
+- [x] Approve the Phase 1 acceptance checklist and entry/exit evidence (4 December 2026).
 - [x] Lock the technology compatibility matrix (product-owner approval 4 December 2026).
