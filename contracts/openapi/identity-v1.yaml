@@ -242,7 +242,6 @@ paths:
                   type: string
                   writeOnly: true
                   minLength: 15
-                  maxLength: 1024
                   description: Password-only authentication policy; accepts spaces and Unicode, with no composition rules.
       responses:
         '200':
@@ -449,8 +448,7 @@ components:
           type: string
           writeOnly: true
           minLength: 15
-          maxLength: 1024
-          description: Minimum 15 characters for password-only authentication; accept spaces and Unicode, block common/expected/compromised passwords, do not impose character-class composition rules, and never silently truncate. Support at least 128 characters.
+          description: Minimum 15 characters for password-only authentication; accept spaces and Unicode, block common/expected/compromised passwords, do not impose character-class composition rules, and never silently truncate. Accept at least 128 characters; publish a bounded implementation maximum and reject inputs above it.
     GenericAccepted:
       type: object
       additionalProperties: false
