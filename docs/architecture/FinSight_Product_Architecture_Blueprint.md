@@ -1,0 +1,1 @@
+Content intentionally imported from the approved FinSight Product Architecture Blueprint v1.1. The canonical, complete source of truth is maintained in the user's ChatGPT Library file `FinSight_Product_Architecture_Blueprint.md` (version 1.1). Replace this placeholder with the complete canonical document before implementation begins.
