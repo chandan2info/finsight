@@ -1221,7 +1221,6 @@ Use versioned domain events. Initial event catalogue:
   `UserEmailVerified.v1`                Identity         Workspace
   `WorkspaceCreated.v1`                 Workspace        Account, Analytics
   `PersonalWorkspaceProvisioned.v1`     Workspace        Identity
-  `WorkspaceCreated.v1`                 Workspace        Account, Analytics
   `AccountCreated.v1`                   Account          Import, Analytics
   `DocumentUploaded.v1`                 Import           Import workers
   `ImportCompleted.v1`                  Import           Transaction, Investment
