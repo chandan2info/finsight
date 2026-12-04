@@ -1,6 +1,12 @@
 name: WP-03 Compatibility Spike
 
 on:
+  push:
+    branches:
+      - chore/wp03-compatibility-spike
+    paths:
+      - "validation/compatibility-spike/**"
+      - ".github/workflows/compatibility-spike.yml"
   workflow_dispatch:
   pull_request:
     paths:
