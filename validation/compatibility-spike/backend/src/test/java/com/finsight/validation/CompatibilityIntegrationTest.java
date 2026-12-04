@@ -53,14 +53,14 @@ class CompatibilityIntegrationTest {
         Integer rows = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM compatibility_probe WHERE probe_name = ?",
                 Integer.class,
-                "spring-boot-4.2-postgresql-18-flyway");
+                "spring-boot-4.1.3-postgresql-17.12-flyway");
         assertThat(rows).isEqualTo(1);
     }
 
     @Test
     void rabbitMqCanPublishAndConsume() {
         String queue = "finsight.compatibility.probe";
-        String payload = "spring-boot-4.2-rabbitmq-4";
+        String payload = "spring-boot-4.1.3-rabbitmq-4.4";
         rabbitTemplate.convertAndSend(queue, payload);
         Object received = rabbitTemplate.receiveAndConvert(queue, 5_000);
         assertThat(received).isEqualTo(payload);
