@@ -120,18 +120,68 @@ components:
           type: string
           description: Role assigned to the authenticated caller; initial owner is OWNER.
     WorkspaceDetails:
-      allOf:
-        - $ref: '#/components/schemas/WorkspaceSummary'
-        - type: object
-          additionalProperties: false
-          required: [status, createdAt]
-          properties:
-            status:
-              type: string
-              enum: [ACTIVE, SUSPENDED, ARCHIVED]
-            createdAt:
-              type: string
-              format: date-time
+      type: object
+      additionalProperties: false
+      required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole, status, createdAt]
+      properties:
+        workspaceId: { type: string, format: uuid }
+        displayName: { type: string }
+        workspaceType:
+          type: string
+          enum: [PERSONAL, FAMILY, BUSINESS]
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+  responses:
+    Unauthenticated:
+      description: Access token missing, invalid or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    WorkspaceNotFound:
+      description: Workspace does not exist or is not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+  responses:
+    Unauthenticated:
+      description: Access token missing, invalid or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    WorkspaceNotFound:
+      description: Workspace does not exist or is not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+        membershipRole:
+          type: string
+          description: Role assigned to the authenticated caller.
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED, ARCHIVED]
+        createdAt:
+          type: string
+          format: date-time
     ApiError:
       type: object
       additionalProperties: false
