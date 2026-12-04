@@ -191,3 +191,12 @@ Release requires all critical tests green, documented operational runbooks, revi
 - The cookie proposal recommends `__Host-finsight_refresh` with Path=/ and no Domain. It is a recommendation only and is not yet reflected in OpenAPI.
 - **No security decision is approved by this document.** SEC-01–SEC-16 require explicit product-owner/security approval. The API contracts remain proposals and production implementation remains blocked.
 - Latest verified head at time of this entry: `96615406eb7dd348e63a645f545466af064d2f15` (security decision pack commit). The immediately preceding Platform Foundation CI run `47386654085` completed with backend, frontend, hygiene and infrastructure all successful on the prior head `7d31485198a25d0db4d19944a4c226a1c39fd7c4`; new commit CI must be checked separately.
+
+
+## 11. Product-owner API decision approval — 5 December 2026
+
+- API-01 through API-13 were explicitly approved by the product owner on 5 December 2026. The earlier pending-approval status in this matrix is superseded.
+- Identity and Workspace OpenAPI contracts are being aligned to the approved baseline: canonical email identity; minimal /auth/me; Personal/OWNER-only workspace responses; cursor pagination; RFC 9457 Problem Details; registration/setup idempotency; generic repeated-registration behavior; bounded refresh retry recovery; Gateway plus service-side JWT validation; /api/v1 compatibility policy.
+- Exact refresh lost-response grace duration and persistence mechanics remain open for implementation threat review and failure tests. Numeric rate limits, actual deployment Origin/CORS allowlist, issuer/audience values, signing-key custody/rotation runbooks, audit retention and independent security review remain open.
+- Latest contract validation on prior head 1d609511611d388dad140d80f3b203b9752e466f failed because Workspace OpenAPI referenced components/responses/InvalidRequest while defining it under components/schemas. Platform Foundation CI passed on that prior head, but contract validation did not.
+- API approval does not authorize production implementation. Next gate: service-owner review and freeze of the corrected OpenAPI contracts, then logical database/data ownership and migration contracts, messaging operational decisions, and approved frontend UX/state designs. Production services remain blocked until all applicable gates pass.
