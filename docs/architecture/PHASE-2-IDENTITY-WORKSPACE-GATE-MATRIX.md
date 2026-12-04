@@ -22,7 +22,7 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 | Gate | Required evidence | Current assessment | Exit condition |
 |---|---|---|---|
 | P2-0 Phase 1 foundation | Phase 1 acceptance checklist, clean-checkout evidence, CI and Compose runtime evidence, docs/security conventions | **Accepted by product owner on 4 December 2026.** CI backend, frontend, hygiene and full Compose runtime/restart jobs passed in run 47373997733. Manual setup on the user's macOS host has not been performed and is not represented as verified. | **Complete — explicit product-owner acceptance recorded.** |
-| P2-1 API contracts | Reviewed Identity and Workspace OpenAPI operations, schemas, errors, auth, idempotency, pagination/versioning where applicable | WP-04 setup API proposal exists; full Identity/Workspace API contract is not final | OpenAPI review approved; CI validates compatibility and negative cases |
+| P2-1 API contracts | Reviewed Identity and Workspace OpenAPI operations, schemas, errors, auth, idempotency, pagination/versioning where applicable | Draft Identity and Workspace OpenAPI 3.1 proposals added at `contracts/openapi/identity-v1.yaml` and `contracts/openapi/workspace-v1.yaml`; validator updated to parse all three OpenAPI files. Product/security/service-owner decisions remain open. | Product owner and security approve request/response semantics, error contract, auth/session policy, workspace authorization and unresolved decisions; CI validates all contracts and negative cases. |
 | P2-2 Database contracts | Service-owned schemas, constraints, indexes, retention, migration order and rollback/forward-fix policy | WP-04 logical database proposal exists; it is not executable SQL and must be reconciled with actual service modules/Flyway baselines | Both service owners approve schema and ordered migration plan; migration tests pass |
 | P2-3 Security and privacy | Token lifecycle, cookie/CSRF, password policy, abuse controls, email delivery, audit/privacy and recovery decisions | Several principles approved; material implementation values remain open | Security review signs off all decisions and threat scenarios |
 | P2-4 Event and broker operations | Frozen schemas, routing, queue types, retry/DLQ/redrive, retention, alert thresholds, resource sizing and failure tests | WP-04 event lifecycle/topology/retry schedule approved directionally; operational settings and executable tests remain open | RabbitMQ 4.4 integration/failure-injection acceptance passes |
@@ -31,26 +31,27 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 
 ## 3. P2-1 — API contract review
 
-### Existing contract material
-- `contracts/openapi/identity-wp04-setup.yaml` proposes:
-  - `POST /api/v1/auth/verify-email`
-  - `POST /api/v1/auth/setup`
-  - `GET /api/v1/auth/setup-status`
-- It distinguishes successful email verification (`PENDING_SETUP`) from setup submission and workspace provisioning.
-- The continuation credential is scoped to setup only and grants no authenticated workspace or financial access.
-- The API remains a proposal; it is not a complete Identity or Workspace API contract.
+### Draft contract material
+- `contracts/openapi/identity-v1.yaml` proposes registration, resend verification, email verification, post-verification setup/status, login, refresh, logout and current Identity profile.
+- `contracts/openapi/workspace-v1.yaml` proposes authenticated workspace list and detail reads with caller membership context.
+- `contracts/openapi/identity-wp04-setup.yaml` remains the original WP-04 setup-only proposal pending a compatibility/deprecation decision.
+- `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md` records ownership, operation inventory, invariants and all unresolved product/security/API decisions.
+- The validator in `validation/contracts/validate_wp04_contracts.py` now validates all three OpenAPI documents. This checks document structure only; it does not prove endpoint behavior or security.
+- All new API files are proposals only. No endpoint is implemented or deployed.
 
 ### Required review decisions
-- [ ] Registration request/response and duplicate-email privacy behaviour.
-- [ ] Email verification request/response, single-use semantics, expiry, resend and invalidation behaviour.
-- [ ] Post-verification setup submission, identical retry and conflicting retry behaviour.
-- [ ] Setup-status response, polling limits, generic failure responses and no-store behaviour.
-- [ ] Login, logout, refresh, token rotation, session revocation and current-user contracts.
-- [ ] Workspace creation/provisioning status and membership/role read contracts.
-- [ ] Gateway routing, authentication propagation, rate limits and standard error envelope.
-- [ ] Validation rules, field constraints, status codes, error codes and backward-compatibility policy.
-- [ ] Explicit idempotency rules for every retriable write and event-triggering operation.
-- [ ] OpenAPI examples and positive/negative contract tests.
+- [ ] Confirm registration fields and canonical email normalization/uniqueness behavior.
+- [ ] Approve generic duplicate-registration, resend and email-enumeration behavior.
+- [ ] Finalize verification and setup-continuation token expiry, resend and invalidation rules.
+- [ ] Finalize password policy, hashing, login and account recovery behavior.
+- [ ] Finalize access/refresh token claims, TTLs, signing-key lifecycle, rotation and reuse detection.
+- [ ] Finalize cookie attributes, CSRF, CORS and Gateway-to-service identity propagation.
+- [ ] Approve error envelope, status codes, stable error codes and idempotency requirements.
+- [ ] Confirm Identity profile response fields.
+- [ ] Confirm Workspace summary/detail fields, role/permission representation, not-found policy and pagination.
+- [ ] Confirm which workspace membership/invitation/role mutation APIs are in or out of this first slice.
+- [ ] Decide the lifecycle of the original setup-only OpenAPI file after the complete Identity contract is approved.
+- [ ] Add request/response fixtures, positive/negative contract tests and compatibility checks.
 
 **Required invariant:** verification transitions `PENDING_VERIFICATION` to `PENDING_SETUP`; it does not itself publish `UserEmailVerified.v1`. Identity writes that event only after validated post-verification setup values are persisted atomically.
 
