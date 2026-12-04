@@ -50,6 +50,10 @@ Identity/Workspace business flows, financial APIs, production schemas, event top
 - [Project-wide backend and frontend coding standards](docs/engineering/ENGINEERING-CODING-STANDARDS.md)
 - [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
 
+### Backend developer guide
+
+See [backend README](backend/README.md) for the current Maven foundation state, target microservice layout and service documentation requirements.
+
 ### Frontend foundation
 
 The Angular foundation includes a minimal router with a neutral home route and a not-found fallback. Product journeys and authentication/workspace flows remain gated by their approved contracts and UX designs. See [frontend README](frontend/finsight-web/README.md).
