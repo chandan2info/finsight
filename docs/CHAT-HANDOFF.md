@@ -124,7 +124,7 @@ Repository: https://github.com/chandan2info/finsight
 - Default branch observed: `master`.
 - Repository was initially empty.
 - Initial documentation commits were published through the connected GitHub integration.
-- Full approved blueprint v1.1 was subsequently published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md`.
+- Full approved blueprint v1.2 is published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md` on `master` (merged 4 December 2026). The ChatGPT Library copy was last verified as v1.1 and remains unsynchronised; treat merged GitHub `master` as the current working baseline until the exact Library copy is reconciled.
 - Latest verified commit at the time this handoff file was created: `05d716a56fd8a2ec2d424fca8999b29867c87923` (full blueprint v1.1); subsequent WP-03 documentation commits are newer. Always inspect the live branch head.
 - A separate Stage 0 status file exists at `docs/architecture/STAGE-0-STATUS.md`.
 - This handoff guide is being added as `docs/CHAT-HANDOFF.md`.
@@ -171,10 +171,10 @@ For every task:
 - User approved Option A: event-driven `PersonalWorkspaceProvisioned.v1` completion.
 - Contract documentation and three versioned event payload schemas were added on branch `docs/wp04-identity-workspace-contract`.
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
-- PR #2 (`docs/wp04-identity-workspace-contract` → `master`) contains the documentation-only WP-04 contract and remains open as a draft pending the user's merge instruction.
+- PR #2 (`docs/wp04-identity-workspace-contract` → `master`) was marked ready and squash-merged on 4 December 2026. Merge commit: `9aa078ffcfdbbf2826e4ba66994d54433cdb052b`.
 - Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
 - Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. Remaining task: freeze detailed event envelope, OpenAPI and DB contracts before service implementation.
-- No production service code, migrations, broker topology or live workflow has been implemented. Next: finalise the shared event envelope, Identity/Workspace OpenAPI contracts and per-service DB schema/migration specifications, then implement in the approved sequence with contract/integration/security tests.
+- No production service code, migrations, broker topology or live workflow has been implemented. The shared envelope schema is now drafted on `docs/wp04-shared-event-envelope` at `contracts/events/common/event-envelope.v1.schema.json`; the WP-04 contract and implementation plan reference it. PR review and executable Draft 2020-12 validation with UUID/date-time format assertions are still pending. Next: validate the schema and complete OpenAPI/DB contracts. The Library blueprint remains stale (v1.1 versus GitHub v1.2); do not overwrite it with a partial copy.
 
 ## 10. How to continue when a chat reaches its limit
 
