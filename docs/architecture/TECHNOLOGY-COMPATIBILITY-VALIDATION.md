@@ -2,7 +2,7 @@
 
 **Date:** 4 December 2026  
 **Scope:** WP-03 — conservative baseline comparison and executable compatibility spike  
-**Status:** Candidate baseline passed all four CI jobs, including committed npm lockfile, Angular build and Playwright; final read-only workflow rerun pending  
+**Status:** Candidate compatibility matrix passed all four CI jobs on final read-only workflow run 47300642537; baseline remains a candidate pending broader production gates  
 **Decision state:** Proposed baseline only. Do not lock until both CI jobs pass and remaining gates are closed.
 
 ## 1. Executive recommendation
@@ -81,7 +81,7 @@ CI run 47300369620 passed all four jobs: backend Java/Spring/Gateway/PostgreSQL/
 - Playwright browser smoke test.
 - Testcontainers 2.0.5 PostgreSQL 17.12 start/query probe: passed in CI run 47300369620.
 - OpenTelemetry 1.68.0 OTLP/HTTP protobuf export to a local receiver: passed in CI run 47300369620. Production security/resilience/load tests remain open.
-- Final rerun of the simplified read-only workflow using only the committed lockfile: pending.
+- Final simplified read-only workflow using committed lockfile: passed in CI run 47300642537.
 
 A green CI run proves only this compatibility slice, not production readiness.
 
