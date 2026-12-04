@@ -409,3 +409,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Push CI: [run 47386310321](https://github.com/chandan2info/finsight/actions/runs/47386310321) — passed.
 - All three runs correspond to head `51a5d82b95ef26cdfc9ab13d645fb6a84f5e7ce2`.
 - These results validate documents and foundation checks only. They do not approve the proposed APIs, execute business endpoints or certify production security.
+
+
+## 22. Phase 2 security decision recommendations — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` as a proposed decision pack, not an approval record.
+- Covers password policy/hash, email verification and setup continuation, access JWT, asymmetric signing/key rotation, refresh rotation/reuse, cookie/CSRF, rate limiting/enumeration, MFA scope, TLS/CORS/Gateway trust, audit/privacy and threat-test scenarios.
+- Recommendations are based on current NIST SP 800-63B-4 and OWASP guidance. All SEC-01–SEC-16 decisions remain open pending explicit product-owner/security review.
+- Proposed lifetimes: verification 24h, setup continuation 24h, access token 10m, refresh idle 7d / absolute 30d. Proposed password-only minimum is 15 characters; Argon2id is recommended with OWASP's minimum parameters as a floor, subject to load benchmarking.
+- Recommended refresh cookie is `__Host-finsight_refresh` (Secure, HttpOnly, SameSite=Lax, Path=/, no Domain) with a server-bound synchronizer CSRF token and exact Origin validation. This differs from the earlier narrow-path cookie candidate and must not be copied into the OpenAPI contract until approved.
+- No production security behavior or API implementation was added. API contract and UX/database/security gates remain open.
