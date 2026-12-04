@@ -169,7 +169,9 @@ For every task:
 - User approved Option A: event-driven `PersonalWorkspaceProvisioned.v1` completion.
 - Contract documentation and three versioned event payload schemas were added on branch `docs/wp04-identity-workspace-contract`.
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
-- No production service code, migrations, broker topology or live workflow has been implemented. Next: validate docs/schema consistency, open a PR, then implement only after contract review.
+- PR #2 (`docs/wp04-identity-workspace-contract` → `master`) contains the documentation-only WP-04 contract and remains open as a draft pending the user's merge instruction.
+- Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
+- No production service code, migrations, broker topology or live workflow has been implemented. Next: agree the implementation-level database, broker, retry/DLQ and setup-status decisions, then implement with contract/integration tests.
 
 ## 10. How to continue when a chat reaches its limit
 
