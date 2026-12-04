@@ -63,7 +63,7 @@ Use this prompt when continuing FinSight in a new ChatGPT conversation:
 - Financial calculations must be deterministic, reproducible, versioned and evidence-backed.
 - Use BigDecimal/decimal arithmetic for monetary values; never binary floating point for money.
 
-Technology patch versions and full ecosystem compatibility are still subject to the validation spike. Do not state that proposed versions have passed an integration test unless a real test has been run and its result verified.
+WP-03's isolated compatibility slice has passed its recorded CI checks; production security, resilience, load, observability and deployment validation remain open. Do not overstate the spike as production certification.
 
 ## 5. Important approved domain and security decisions
 
@@ -91,7 +91,10 @@ Technology patch versions and full ecosystem compatibility are still subject to 
 - No access or refresh token before email verification and successful provisioning.
 - Verification tokens are secure, single-use, expiring, stored as hashes; proposed expiry is 24 hours.
 - Generic registration/resend responses should avoid email enumeration.
-- The exact Workspace-to-Identity provisioning-completion contract remains to be finalised.
+- Approved WP-04 completion contract: Workspace publishes `PersonalWorkspaceProvisioned.v1` through its transactional outbox; Identity consumes it through its inbox and activates only after the completion event is committed.
+- `UserRegistered.v1` is not the provisioning trigger; `UserEmailVerified.v1` is.
+- Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`; payload schemas: `contracts/events/identity-workspace-provisioning/`.
+- Broker topology, retry/DLQ operational values, setup-status API and workspace defaults remain open.
 
 ### Authentication
 
@@ -135,7 +138,7 @@ The repository is currently a planning/documentation baseline. No application mi
 Proceed in this order unless a newer approved decision changes it:
 
 1. **Complete WP-03 executable validation:** Re-run revised stack in GitHub Actions; prove migration, gateway, RabbitMQ, Angular build and Playwright. `package-lock.json` is committed and `npm ci`, Angular build and Playwright passed in run 47300369620. The final workflow now uses the committed lockfile with read-only permissions; the simplified workflow passed on latest head in PR run 47300642537. Testcontainers 2.0.5 PostgreSQL 17.12 and OpenTelemetry 1.68.0 OTLP export probes also passed in run 47300369620; preserve their separate jobs.
-2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
+2. **WP-04 implementation:** Implement and test the approved event-driven Identity–Workspace contract. Resolve broker topology, retry/DLQ operational values, setup-status API and workspace defaults before production.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
 5. **Investment methodology:** Detail XIRR solver, cash-flow construction, cost basis, fee/tax treatment, rounding and independent test fixtures.
@@ -161,7 +164,14 @@ For every task:
 11. Never claim success without verification.
 12. Keep this handoff file current after material work.
 
-## 9. How to continue when a chat reaches its limit
+## 9. Latest WP-04 documentation update
+
+- User approved Option A: event-driven `PersonalWorkspaceProvisioned.v1` completion.
+- Contract documentation and three versioned event payload schemas were added on branch `docs/wp04-identity-workspace-contract`.
+- The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
+- No production service code, migrations, broker topology or live workflow has been implemented. Next: validate docs/schema consistency, open a PR, then implement only after contract review.
+
+## 10. How to continue when a chat reaches its limit
 
 - Do not rely on the previous chat being available.
 - Start a new chat and paste the prompt from Section 2.
