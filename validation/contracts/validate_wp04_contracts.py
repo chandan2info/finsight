@@ -135,6 +135,48 @@ def main() -> None:
     for openapi_path in openapi_paths:
         openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
         validate(openapi)
+        assert isinstance(openapi.get("paths"), dict) and openapi["paths"], (
+            f"{openapi_path.name}: OpenAPI paths must be a non-empty mapping"
+        )
+        schemas = openapi.get("components", {}).get("schemas", {})
+        assert isinstance(schemas, dict) and schemas, (
+            f"{openapi_path.name}: components.schemas must be a non-empty mapping"
+        )
+        assert all(isinstance(schema, dict) for schema in schemas.values()), (
+            f"{openapi_path.name}: every component schema must be an object"
+        )
+        if openapi_path.name == "workspace-v1.yaml":
+            required_schemas = {"WorkspaceListResponse", "WorkspaceSummary", "WorkspaceDetails", "ApiError"}
+            assert required_schemas.issubset(schemas), (
+                "workspace-v1.yaml: missing required component schemas "
+                + ", ".join(sorted(required_schemas - set(schemas)))
+            )
+            detail = schemas["WorkspaceDetails"]
+            required_detail_fields = {
+                "workspaceId", "displayName", "workspaceType", "baseCurrency",
+                "countryCode", "membershipRole", "status", "createdAt"
+            }
+            assert required_detail_fields.issubset(set(detail.get("required", []))), (
+                "workspace-v1.yaml: WorkspaceDetails required fields are incomplete"
+            )
+            detail_properties = detail.get("properties", {})
+            assert detail_properties.get("baseCurrency", {}).get("pattern") == "^[A-Z]{3}$", (
+                "workspace-v1.yaml: WorkspaceDetails.baseCurrency must use ISO 4217 code pattern"
+            )
+            assert detail_properties.get("countryCode", {}).get("pattern") == "^[A-Z]{2}$", (
+                "workspace-v1.yaml: WorkspaceDetails.countryCode must use ISO 3166-1 alpha-2 pattern"
+            )
+            assert detail_properties.get("workspaceType", {}).get("const") == "PERSONAL", (
+                "workspace-v1.yaml: first-slice WorkspaceDetails.workspaceType must be PERSONAL"
+            )
+            assert "/workspaces" in openapi["paths"] and "get" in openapi["paths"]["/workspaces"], (
+                "workspace-v1.yaml: list workspaces operation is required"
+            )
+            list_response = openapi["paths"]["/workspaces"]["get"]["responses"]["200"]
+            list_ref = list_response["content"]["application/json"]["schema"].get("$ref")
+            assert list_ref == "#/components/schemas/WorkspaceListResponse", (
+                "workspace-v1.yaml: list endpoint must reference WorkspaceListResponse"
+            )
 
     print("PASS: Draft 2020-12 schema meta-validation (4 schemas)")
     print("PASS: UUID/date-time format assertions and positive/negative payload fixtures")
