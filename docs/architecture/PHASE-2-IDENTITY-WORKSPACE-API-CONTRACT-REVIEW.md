@@ -88,7 +88,7 @@ Workspace IDs supplied by a client are selectors, never proof of access. Inacces
 
 ### 5.2 Security and privacy — product-owner security baseline approved
 
-The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` on 4 December 2026. The OpenAPI contract is being aligned to that baseline. The following implementation/operational details remain to be finalized and tested; they are not reasons to silently alter the approved policy:
+The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` on 4 December 2026. The Identity OpenAPI proposal has been aligned to the approved baseline; remaining work is implementation, operational configuration and test evidence. The following implementation/operational details remain to be finalized and tested; they are not reasons to silently alter the approved policy:
 
 - [ ] Implement and benchmark the approved password policy and Argon2id parameters; confirm the concrete upper input bound (must support at least 128 characters) and Unicode normalization behavior.
 - [ ] Implement the approved 24-hour, single-use, 256-bit-entropy email verification token; set operational resend thresholds and delivery failure/recovery runbooks.
@@ -99,7 +99,7 @@ The product owner explicitly approved SEC-01–SEC-16 in `docs/architecture/PHAS
 - [ ] Implement session-bound synchronizer CSRF token, `X-CSRF-Token` on refresh/logout, same-origin bootstrap and exact Origin allowlist; finalize actual allowed origins.
 - [ ] Configure and load-test layered Gateway/Identity rate limits and progressive delays; numeric thresholds remain an operational decision.
 - [ ] Verify the approved generic registration/resend/login responses and timing behavior with automated tests.
-- [ ] CORS/browser-origin policy and Gateway-to-service identity propagation.
+- [ ] Finalize exact CORS/browser-origin allowlist and Gateway-to-service identity propagation.
 - [ ] Implement approved minimal security audit fields and secret redaction; finalize retention/deletion periods, IP/device signal retention and alert thresholds.
 
 ### 5.3 API behavior and compatibility
