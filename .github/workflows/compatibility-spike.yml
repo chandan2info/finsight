@@ -18,13 +18,13 @@ permissions:
 
 jobs:
   backend:
-    name: Java 25 / Spring Boot 4.2 / Gateway / PostgreSQL / RabbitMQ
+    name: Java 25 / Spring Boot 4.1 / Gateway / PostgreSQL / RabbitMQ
     runs-on: ubuntu-latest
     container:
       image: maven:3.10.2-eclipse-temurin-25
     services:
       postgres:
-        image: postgres:18
+        image: postgres:17.12
         env:
           POSTGRES_DB: finsight_spike
           POSTGRES_USER: finsight
@@ -68,7 +68,7 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress verify
 
   frontend:
-    name: Angular 22 / TypeScript 6 / Playwright
+    name: Angular 22.2.7 / TypeScript 6 / Playwright
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.57.0-noble
