@@ -7,3 +7,10 @@ npm ci
 npm run build
 npm test
 ```
+
+
+## Engineering conventions
+
+Follow the project-wide [Engineering Coding Standards](../../docs/engineering/ENGINEERING-CODING-STANDARDS.md) for feature-based structure, standalone components, smart/presentational component boundaries, typed data access, Signals/RxJS, strict TypeScript, accessibility and frontend testing.
+
+The current app is intentionally only a foundation shell/router. The feature structure in the standards is a target for approved feature implementation; do not create empty feature folders or mock business journeys.
