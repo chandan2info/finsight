@@ -85,7 +85,7 @@ WP-03's isolated compatibility slice has passed its recorded CI checks; producti
 
 - Email verification is mandatory before login.
 - Registration creates a `PENDING_VERIFICATION` user.
-- Successful email verification changes the user to `PENDING_SETUP` and publishes `UserEmailVerified.v1`.
+- Successful email verification changes the user to `PENDING_SETUP`; the user then submits country, preferred base currency and workspace display name in a post-verification setup step. Identity publishes `UserEmailVerified.v1` only after setup details are validated and persisted.
 - Workspace Service provisions a Personal workspace and OWNER membership.
 - User becomes `ACTIVE` only after successful workspace provisioning.
 - No access or refresh token before email verification and successful provisioning.
@@ -95,7 +95,7 @@ WP-03's isolated compatibility slice has passed its recorded CI checks; producti
 - `UserRegistered.v1` is not the provisioning trigger; `UserEmailVerified.v1` is.
 - Contract: `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`; payload schemas: `contracts/events/identity-workspace-provisioning/`.
 - All six WP-04 implementation decisions were explicitly approved on 4 December 2026. See `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`.
-- Approved: dedicated Workspace `personal_workspace_provisioning` record; RabbitMQ durable topic exchanges, per-consumer queues, publisher confirms/manual ack, consumer-specific retry/DLQ; retries at ~5s, 30s, 2m, 10m, 30m then DLQ; setup-status endpoint with hashed opaque continuation token and 2s/5s/10s polling capped at 2m; post-verification setup collects country/currency with editable `IN`/`INR` defaults and `Personal` workspace name; shared versioned event envelope JSON Schema with producer/consumer validation and UUID/date-time format assertions.
+- Approved: dedicated Workspace `personal_workspace_provisioning` record; RabbitMQ durable topic exchanges, per-consumer queues, publisher confirms/manual ack, consumer-specific retry/DLQ; retries at ~5s, 30s, 2m, 10m, 30m then DLQ; setup-status endpoint with hashed opaque continuation token and 2s/5s/10s polling capped at 2m; post-verification setup collects country/currency with editable `IN`/`INR` defaults and `Personal` workspace name; the `UserEmailVerified.v1` payload carries `countryCode`, `baseCurrency` and `workspaceDisplayName`; shared versioned event envelope JSON Schema with producer/consumer validation and UUID/date-time format assertions.
 - Still open as implementation configuration/contracts: exact continuation-token TTL, DLQ/outbox retention, alert thresholds, RabbitMQ quorum queue resource sizing, detailed OpenAPI/DB schemas and migrations, and executable contract/integration/security tests.
 
 ### Authentication
@@ -124,7 +124,7 @@ Repository: https://github.com/chandan2info/finsight
 - Default branch observed: `master`.
 - Repository was initially empty.
 - Initial documentation commits were published through the connected GitHub integration.
-- Full approved blueprint v1.1 was subsequently published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md`.
+- Full approved blueprint v1.2 is published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md` on `master` (merged 4 December 2026). The ChatGPT Library copy was last verified as v1.1 and remains unsynchronised; treat merged GitHub `master` as the current working baseline until the exact Library copy is reconciled.
 - Latest verified commit at the time this handoff file was created: `05d716a56fd8a2ec2d424fca8999b29867c87923` (full blueprint v1.1); subsequent WP-03 documentation commits are newer. Always inspect the live branch head.
 - A separate Stage 0 status file exists at `docs/architecture/STAGE-0-STATUS.md`.
 - This handoff guide is being added as `docs/CHAT-HANDOFF.md`.
@@ -171,10 +171,10 @@ For every task:
 - User approved Option A: event-driven `PersonalWorkspaceProvisioned.v1` completion.
 - Contract documentation and three versioned event payload schemas were added on branch `docs/wp04-identity-workspace-contract`.
 - The blueprint was updated to v1.2; Stage 0 status and this handoff now reflect WP-04 documentation approval.
-- PR #2 (`docs/wp04-identity-workspace-contract` → `master`) contains the documentation-only WP-04 contract and remains open as a draft pending the user's merge instruction.
+- PR #2 (`docs/wp04-identity-workspace-contract` → `master`) was marked ready and squash-merged on 4 December 2026. Merge commit: `9aa078ffcfdbbf2826e4ba66994d54433cdb052b`.
 - Review confirmed the three payload schemas and lifecycle are aligned with the contract. A duplicate `WorkspaceCreated.v1` row in the blueprint event catalogue was removed in a follow-up commit.
-- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. Remaining task: freeze detailed event envelope, OpenAPI and DB contracts before service implementation.
-- No production service code, migrations, broker topology or live workflow has been implemented. Next: finalise the shared event envelope, Identity/Workspace OpenAPI contracts and per-service DB schema/migration specifications, then implement in the approved sequence with contract/integration/security tests.
+- Added `docs/architecture/WP-04-IMPLEMENTATION-DECISIONS.md` and `docs/architecture/WP-04-IMPLEMENTATION-PLAN.md`. Product owner explicitly approved all six recommendations on 4 December 2026. The blueprint and Stage 0 status now record those decisions. PR #3 now includes the shared event envelope. The provisioning event is emitted after post-verification setup submission, not immediately on verification; its payload carries country, base currency and workspace display name. Remaining task: finalise detailed OpenAPI and DB contracts before service implementation.
+- No production service code, migrations, broker topology or live workflow has been implemented. The shared envelope schema is now drafted on `docs/wp04-shared-event-envelope` at `contracts/events/common/event-envelope.v1.schema.json`; the WP-04 contract and implementation plan reference it. PR review and executable Draft 2020-12 validation with UUID/date-time format assertions are still pending. Next: validate the schema and complete OpenAPI/DB contracts. The Library blueprint remains stale (v1.1 versus GitHub v1.2); do not overwrite it with a partial copy.
 
 ## 10. How to continue when a chat reaches its limit
 
@@ -187,3 +187,57 @@ For every task:
 - Before ending a long session, update this document with: completed work, exact commit SHA, tests/results, decisions approved, unresolved questions, and next task.
 
 **Continuity rule:** GitHub documentation and the canonical blueprint carry project decisions across chats. The previous conversation is context, not the source of truth.
+
+
+## 11. Post-verification setup sequencing clarification — 4 December 2026
+
+The product owner approved the clarified sequence:
+- Email verification moves Identity user to `PENDING_SETUP` but does not trigger Workspace provisioning.
+- The user submits the post-verification setup form with editable country `IN`, base currency `INR`, and workspace display name `Personal` defaults.
+- Identity validates and persists those values and the provisioning workflow, then writes `UserEmailVerified.v1` to its outbox in the same local transaction.
+- The event payload includes `countryCode`, `baseCurrency`, and `workspaceDisplayName` in addition to the existing identifiers and verification timestamp.
+- Workspace provisions using those explicit values. Workspace base currency never overwrites the currency of an individual financial account.
+
+This is a contract/documentation change only. No application code, API implementation, database migration, or live provisioning flow is claimed.
+
+
+## 12. WP-04 post-verification setup contract update — 4 December 2026
+
+- Product owner approved the clarified sequence: email verification moves the user to `PENDING_SETUP`; it does not emit the Workspace provisioning event.
+- A post-verification setup submission collects country, preferred base currency and workspace display name (editable defaults `IN`, `INR`, `Personal`).
+- Identity persists those values and writes `UserEmailVerified.v1` to its outbox atomically. Its payload now requires `countryCode`, `baseCurrency` and `workspaceDisplayName`.
+- Workspace provisions using the supplied values. Workspace base currency must never overwrite an individual account's actual currency.
+- Added OpenAPI 3.1 proposal: `contracts/openapi/identity-wp04-setup.yaml`, defining `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/setup` and `GET /api/v1/auth/setup-status`. The verification response proposes returning the opaque continuation token; subsequent calls use `X-Setup-Continuation`. Token TTL and delivery security remain open review items.
+- PR #3 remains draft and open; do not merge without explicit product-owner approval. Branch: `docs/wp04-shared-event-envelope`. Latest documentation commits include the event sequencing, payload schema, API proposal, implementation plan, blueprint and handoff updates. Verify live PR head before relying on any commit SHA.
+- Documentation/API proposal only. No service code, migrations, broker topology, or live flow has been implemented. Executable OpenAPI and JSON Schema contract tests remain a gate.
+
+
+## 13. WP-04 Identity/Workspace database contract update — 4 December 2026
+
+- Added `docs/architecture/WP-04-DATABASE-CONTRACTS.md` on PR #3 branch. It defines column-level logical schemas for Identity users, verification tokens, setup-continuation tokens, inbox/outbox, Workspace workspaces, memberships and the approved dedicated `personal_workspace_provisioning` table.
+- Includes database constraints, indexes, transaction matrix, ordered Identity/Workspace Flyway migration specifications, migration test matrix and explicit unresolved configuration decisions.
+- Email verification and post-verification setup are separate Identity transactions. Verification changes state to `PENDING_SETUP` and creates the continuation proof; setup submission persists country/currency/display name and atomically writes `UserEmailVerified.v1`.
+- Workspace provisioning, OWNER membership, provisioning row, inbox completion and both outgoing events remain one Workspace DB transaction. Identity activates only after the completion event transaction commits.
+- Migration SQL has deliberately not been authored: actual Identity/Workspace service modules and Flyway/schema baselines must be inspected first. No service code or database has been changed.
+- PR #3 remains draft/open pending schema/OpenAPI executable validation and review. Do not merge without explicit user approval.
+
+
+## WP-04 contract validation update — 4 December 2026
+
+- Added `validation/contracts/validate_wp04_contracts.py` and pinned validator dependencies.
+- Added `.github/workflows/wp04-contract-validation.yml` to run JSON Schema Draft 2020-12 validation with UUID/date-time format assertions and OpenAPI 3.1 validation.
+- The first observed GitHub Actions run (ID `47362434086`) completed successfully: validator installation and the contract-validation step both passed.
+- Validation covers all four JSON Schemas, positive and negative event payload fixtures, required/extra properties, UUID/date-time formats, envelope structure, and the semantic invariant that `eventType`'s version suffix equals `eventVersion`.
+- The validation test was subsequently strengthened to test UUID/date-time formats across every event payload schema and explicitly reject version mismatch. The latest-head GitHub Actions run (ID `47362643036`, head `b3eb3be52a816e7669876fb2454edde18ed3b9d4`) completed successfully.
+- The OpenAPI 3.1 setup contract passed `openapi-spec-validator` in the observed successful run.
+- PR #3 remains an open draft and has not been merged. No production service code, executable Flyway migrations, broker topology or live provisioning workflow was added.
+- The Library blueprint synchronization issue remains unresolved: GitHub master v1.2 is the working baseline; the Library copy was last verified as v1.1. Do not overwrite it with a partial copy.
+
+
+## PR #3 contract review follow-up — 4 December 2026
+
+- Rechecked GitHub PR mergeability through the REST API. The earlier `mergeable: false` snapshot was transient/stale; the subsequent API response reported `mergeable: true`. Merge-state can show `unstable` while required checks are still running.
+- Latest review corrected literal escaped newline sequences in `WP-04-IMPLEMENTATION-PLAN.md` and fixed duplicated numbering in the lifecycle acceptance criteria.
+- Contract review clarified that the setup-continuation token must remain usable for status polling after provisioning so the client can observe `READY`; revocation follows the still-open TTL/security policy.
+- PR description validation text must reflect that Draft 2020-12 JSON Schema validation with UUID/date-time format assertions and OpenAPI 3.1 validation are now automated in GitHub Actions.
+- PR #3 remains draft and unmerged. Keep it unmerged until the latest head check is green and the user explicitly approves merging.

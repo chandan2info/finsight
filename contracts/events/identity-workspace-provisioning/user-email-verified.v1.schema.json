@@ -4,11 +4,35 @@
   "title": "UserEmailVerified.v1 payload",
   "type": "object",
   "additionalProperties": false,
-  "required": ["userId", "verificationId", "verifiedAt", "provisioningId"],
+  "required": [
+    "userId",
+    "verificationId",
+    "verifiedAt",
+    "provisioningId",
+    "countryCode",
+    "baseCurrency",
+    "workspaceDisplayName"
+  ],
   "properties": {
     "userId": { "type": "string", "format": "uuid" },
     "verificationId": { "type": "string", "format": "uuid" },
     "verifiedAt": { "type": "string", "format": "date-time" },
-    "provisioningId": { "type": "string", "format": "uuid" }
+    "provisioningId": { "type": "string", "format": "uuid" },
+    "countryCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country code selected during post-verification setup."
+    },
+    "baseCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "Supported ISO 4217 currency code selected during post-verification setup."
+    },
+    "workspaceDisplayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "User-selected Personal workspace display name; defaults to Personal."
+    }
   }
 }

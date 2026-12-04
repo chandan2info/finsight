@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://finsight.dev/contracts/events/common/event-envelope.v1.schema.json",
+  "title": "FinSight Domain Event Envelope v1",
+  "description": "Shared transport-independent envelope for versioned FinSight domain events. Event-specific payload validation is performed using the payload schema identified by eventType and eventVersion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "correlationId",
+    "aggregateId",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Globally unique immutable identity of this event instance."
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*\\.v[1-9][0-9]*$",
+      "description": "Immutable versioned event name, for example UserEmailVerified.v1."
+    },
+    "eventVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Positive schema version; must agree with the version suffix in eventType."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp with an explicit UTC offset; producers should emit UTC."
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Authenticated service identifier, not a user-supplied value."
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Stable workflow correlation identifier shared across related events."
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier of the aggregate whose state transition produced this event."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Event-specific data validated separately against its versioned payload schema."
+    }
+  }
+}

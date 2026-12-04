@@ -1594,11 +1594,14 @@ not proof that implementation or compatibility testing has occurred.
 
 -   Email verification is mandatory before login.
 -   Registration creates a PENDING_VERIFICATION user. Verification moves
-    the user to PENDING_SETUP and emits `UserEmailVerified.v1` through the
-    Identity outbox.
+    the user to PENDING_SETUP but does not emit the Workspace provisioning
+    event. After post-verification setup submission, Identity persists the
+    selected country, preferred base currency and workspace display name and
+    emits `UserEmailVerified.v1` through its outbox atomically.
 -   Workspace consumes `UserEmailVerified.v1` idempotently, provisions a Personal
-    workspace and OWNER membership in one local transaction, and writes
-    `WorkspaceCreated.v1` plus `PersonalWorkspaceProvisioned.v1` to its outbox.
+    workspace and OWNER membership using the event's submitted setup values in
+    one local transaction, and writes `WorkspaceCreated.v1` plus
+    `PersonalWorkspaceProvisioned.v1` to its outbox.
 -   `PersonalWorkspaceProvisioned.v1` is the authoritative completion acknowledgement
     consumed by Identity. Identity activates the user only after committing
     that acknowledgement; login and token issuance remain unavailable before
@@ -1610,11 +1613,12 @@ not proof that implementation or compatibility testing has occurred.
     redrive. No cross-service database access or foreign keys are permitted.
 -   Event payloads must not contain passwords, verification tokens, JWTs,
     refresh tokens, email addresses, or financial data.
--   WP-04 event payload schemas and lifecycle contract are documented in
-    `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md` and
-    `contracts/events/identity-workspace-provisioning/`. Broker topology,
-    retry limits, DLQ retention, setup-status API, and defaults for workspace
-    naming/currency/country remain open implementation decisions.
+-   WP-04 event payload schemas, lifecycle and detailed database contracts are documented in
+    `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`,
+    `docs/architecture/WP-04-DATABASE-CONTRACTS.md`, and
+    `contracts/events/identity-workspace-provisioning/`. Broker topology and retry limits are approved. Exact continuation-token TTL,
+    DLQ/outbox retention, alert thresholds, supported country/currency sets,
+    and operational resource sizing remain open implementation configuration.
 -   Approved authentication direction: short-lived JWT access token
     (10-minute proposal), rotating opaque refresh token (7-day idle and
     30-day absolute proposals), asymmetric signing with `kid`, hashed
@@ -1760,10 +1764,27 @@ The product owner explicitly approved all six recommendations in `docs/architect
 3. **Retries and quarantine:** five delayed retries at approximately 5 seconds, 30 seconds, 2 minutes, 10 minutes and 30 minutes, then DLQ, for transient infrastructure failures only. Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately. DLQ/outbox retention and alert thresholds remain explicit deployment configuration and production acceptance items.
 4. **Setup status:** expose `GET /api/v1/auth/setup-status`, protected by a high-entropy short-lived opaque continuation token issued after successful verification; store only its hash and bind it to the user/provisioning workflow. It is not an access/refresh token and grants no workspace/financial access. Never look up by email. Return only `PENDING_SETUP` or `READY` with conservative retry guidance; generic invalid/expired response, rate limiting, no-store and no secret logging. Poll at 2s, then 5s, then 10s; stop after 2 minutes. Exact token TTL is set in the detailed security/API contract and tested before implementation.
 5. **Workspace defaults:** collect country and preferred base currency in post-verification setup before provisioning. Visible editable defaults: country `IN`, base currency `INR`; workspace display name `Personal`, editable later. Validate country/currency ISO codes. Persist on Workspace; never overwrite actual account currency from workspace base currency. Never infer from IP.
-6. **Event contract validation:** define a versioned shared JSON Schema envelope with `eventId`, `eventType`, `eventVersion`, `occurredAt`, `producer`, `correlationId`, `aggregateId`, and `payload`. Keep event payload schemas separate. Validate envelope and payload at producer and consumer boundaries; enable UUID and RFC 3339 date-time format assertions. Additive compatible payload changes remain within a version; breaking changes require a new event version. Broker headers/routing metadata stay outside domain payload.
+6. **Event contract validation:** define a versioned shared JSON Schema envelope at `contracts/events/common/event-envelope.v1.schema.json` with `eventId`, `eventType`, `eventVersion`, `occurredAt`, `producer`, `correlationId`, `aggregateId`, and `payload`. Keep event payload schemas separate under `contracts/events/identity-workspace-provisioning/`. Validate both envelope and payload at producer/consumer boundaries with UUID and date-time format assertions enabled. Validate envelope and payload at producer and consumer boundaries; enable UUID and RFC 3339 date-time format assertions. Additive compatible payload changes remain within a version; breaking changes require a new event version. Broker headers/routing metadata stay outside domain payload.
 
 **Approved implementation sequence:** freeze envelope and compatibility rules; finalise Identity/Workspace OpenAPI contracts; finalise service-owned logical schemas and Flyway migrations; implement service-local inbox/outbox and dispatchers; implement Identity verification producer and Workspace provisioning consumer; implement Workspace completion producer and Identity activation consumer; add RabbitMQ topology/retries/DLQ/redrive/metrics; execute contract, integration, failure-injection, security and end-to-end tests.
 
 **Not waived by this approval:** detailed OpenAPI and SQL migration review; exact continuation-token TTL; DLQ/outbox retention and alert thresholds; RabbitMQ quorum queue resource validation; Draft 2020-12 schema validator and format-assertion tests; operational, security and production-readiness acceptance. No production implementation is claimed by this documentation approval.
 
 **End of blueprint.**
+
+### 24.2.1 Post-verification setup sequencing clarification (4 December 2026)
+
+The product owner approved the following refinement to Decision 4 and the WP-04 lifecycle:
+
+- Successful email verification moves Identity to `PENDING_SETUP` but does not publish `UserEmailVerified.v1`.
+- The user completes a post-verification setup form with editable defaults: country `IN`, preferred base currency `INR`, and workspace display name `Personal`.
+- Identity validates and persists these values and the provisioning workflow, then writes `UserEmailVerified.v1` to its outbox atomically.
+- The `UserEmailVerified.v1` payload contains `countryCode`, `baseCurrency`, and `workspaceDisplayName` alongside the existing user, verification and provisioning identifiers. The OpenAPI 3.1 setup/status proposal is `contracts/openapi/identity-wp04-setup.yaml`; exact continuation-token TTL and delivery mechanism remain open.
+- Workspace uses the event values to create the Personal workspace and OWNER membership. Workspace base currency never overwrites an account's actual currency.
+
+This changes the sequencing of the already-approved post-verification setup step; it does not change service ownership, the provisioning trigger event name, or the completion acknowledgement.
+
+
+### 24.2.2 WP-04 database contracts (4 December 2026)
+
+Detailed Identity and Workspace logical database contracts, uniqueness constraints, local foreign keys, indexes, transaction boundaries and migration specifications are documented in `docs/architecture/WP-04-DATABASE-CONTRACTS.md`. This is a design contract only. Executable Flyway migrations must wait until actual service modules and current schema baselines are inspected; no database implementation is implied.

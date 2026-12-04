@@ -4,7 +4,7 @@
 **Parent contract:** `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
 **Scope:** First-time Personal workspace provisioning after mandatory email verification
 
-This document translates the approved event lifecycle and six approved implementation decisions into the implementation plan. Logical schemas and API details still require detailed contract review and tests before production deployment.
+This document translates the approved event lifecycle and six approved implementation decisions into the implementation plan. Detailed Identity/Workspace database contracts and ordered migration specifications are in `docs/architecture/WP-04-DATABASE-CONTRACTS.md`; they are proposals pending inspection of actual service modules and Flyway baselines.
 
 ## 1. Service responsibilities and transaction boundaries
 
@@ -20,10 +20,16 @@ Transaction A — successful email verification:
 2. Validate challenge hash, expiry, unused status and user binding.
 3. Mark the challenge consumed.
 4. Transition `PENDING_VERIFICATION` → `PENDING_SETUP`.
-5. Insert one `UserEmailVerified.v1` outbox record with a stable `provisioningId`.
-6. Commit before returning the verification-started response.
+5. Commit before returning the verification-success/setup-required response. Do not create a provisioning outbox event in this transaction.
 
-Transaction B — provisioning acknowledgement:
+Transaction B — post-verification setup submission and provisioning request:
+1. Require the verified user to be in `PENDING_SETUP` and validate the setup-continuation workflow.
+2. Validate country and currency against supported ISO code sets and validate the workspace display name.
+3. Create or reuse the stable `provisioningId`; reject conflicting repeated submissions.
+4. Persist the selected country, preferred base currency and workspace display name and insert one `UserEmailVerified.v1` outbox record in the same Identity DB transaction.
+5. Commit before returning the setup-submitted/provisioning-pending response.
+
+Transaction C — provisioning acknowledgement:
 1. Insert/claim the event in the Identity inbox using `eventId` as the deduplication key.
 2. Validate event type/version, trusted producer, `provisioningId`, user ID and `PERSONAL` workspace type.
 3. Require the user to be `PENDING_SETUP`, or already `ACTIVE` with the same provisioning/workspace identity.
@@ -54,14 +60,17 @@ A redelivery must resolve to the same workspace and membership and must not crea
 
 ## 2. Persistence proposal
 
+The post-verification setup/status API proposal is versioned at `contracts/openapi/identity-wp04-setup.yaml`. It defines `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/setup`, and `GET /api/v1/auth/setup-status`; verification returns a proposed opaque continuation token, while its exact TTL and delivery security remain open for review. Polling is 2s, then 5s, then 10s, stopping after 2 minutes.
+
 The following are logical table contracts, not final SQL migrations. Use UUID primary keys, UTC timestamps, explicit status columns, optimistic versioning where mutable aggregates require it, and service-local foreign keys only.
 
 ### Identity database
 
 | Table | Proposed purpose and important fields |
 |---|---|
-| `users` | Existing identity aggregate; add/confirm `status`, `email_verified_at`, `workspace_provisioning_status`, `provisioning_id`, `workspace_id`, `owner_membership_id`, `version`. Workspace IDs are external references, not FKs. |
-| `email_verification_tokens` | `id`, `user_id` FK, `token_hash` unique, `expires_at`, `consumed_at`, `created_at`. Never persist raw tokens. |
+| `users` | Existing identity aggregate; add/confirm `status`, `email_verified_at`, `workspace_provisioning_status`, `provisioning_id`, `workspace_id`, `owner_membership_id`, `setup_country_code`, `setup_base_currency`, `setup_workspace_display_name`, `version`. Workspace IDs are external references, not FKs. |
+| `email_verification_tokens` | `id`, `user_id` FK, unique `token_hash`, `expires_at`, `consumed_at`, `created_at`. Never persist raw tokens. |
+| `setup_continuation_tokens` | `id`, `user_id` FK, `provisioning_id`, unique `token_hash`, `expires_at`, `revoked_at`, `last_used_at`, `created_at`; hash only, bound to user/workflow. |
 | `outbox_events` | `event_id` unique, `aggregate_type`, `aggregate_id`, `event_type`, `event_version`, `correlation_id`, `payload`, `occurred_at`, `created_at`, `published_at`, `publish_attempts`, `last_error`. |
 | `inbox_events` | `event_id` unique, `event_type`, `producer`, `correlation_id`, `received_at`, `processed_at`, `status`, `failure_code`. Persist only the minimum payload needed for audit/replay policy. |
 | `login_audit` | Existing security audit responsibility; record activation and rejected login outcomes without secrets. |
@@ -72,7 +81,7 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 |---|---|
 | `workspaces` | `id`, `name`, `workspace_type`, `base_currency`, `country_code`, `status`, `created_at`, `version`. |
 | `workspace_memberships` | `id`, `workspace_id` FK, external `user_id`, `role`, `status`, `created_at`; unique `(workspace_id, user_id)`. |
-| `personal_workspace_provisioning` | `id`, external `user_id` unique, `provisioning_id` unique, `workspace_id` unique, `owner_membership_id`, `status`, `created_at`, `completed_at`. This makes the one-Personal-workspace-per-Identity-user invariant explicit. |
+| `personal_workspace_provisioning` | `id`, external `identity_user_id` unique, `provisioning_id` unique, local `workspace_id` and `owner_membership_id` unique/FK, `status`, `created_at`, `completed_at`, `version`. |
 | `outbox_events` | Same logical event-delivery fields as Identity, owned and migrated by Workspace. |
 | `inbox_events` | Same logical deduplication/processing fields as Identity, owned and migrated by Workspace. |
 
@@ -85,6 +94,8 @@ The following are logical table contracts, not final SQL migrations. Use UUID pr
 - No cross-database foreign keys or SQL access.
 
 **Approved:** create a dedicated `personal_workspace_provisioning` table in Workspace DB. Enforce unique external `identity_user_id`, `provisioning_id`, and `workspace_id`; Workspace-owned IDs may have local foreign keys only. Provisioning, workspace, OWNER membership, inbox completion and both outbox events commit in one Workspace DB transaction.
+
+For complete columns, check constraints, partial/unique indexes, outbox dispatch leases, inbox status semantics and migration order, use the dedicated database contract. Do not create SQL migrations until the actual service modules and Flyway baselines have been inspected.
 
 ## 3. RabbitMQ topology proposal
 
@@ -150,14 +161,14 @@ The event payloads intentionally do not contain email address or financial data.
 ### Schema and contract tests
 - Parse all three JSON Schema documents using a Draft 2020-12 validator.
 - Enable format assertions for UUID and date-time in the validator configuration.
-- Positive fixtures for each event payload.
-- Negative fixtures: missing required field, extra field, invalid UUID, invalid timestamp, wrong workspace type.
-- Validate the shared envelope separately once its schema is approved.
+- Positive fixtures for each event payload, including `UserEmailVerified.v1` with valid ISO country/currency codes and workspace display name.
+- Negative fixtures: missing required field, extra field, invalid UUID, invalid timestamp, wrong workspace type, malformed country/currency codes, blank or oversized workspace display name.
+- Validate `contracts/events/common/event-envelope.v1.schema.json` using a Draft 2020-12 validator with UUID and date-time format assertions enabled; validate each event payload against its corresponding versioned payload schema.
 - Verify producer/consumer event name, version, payload and routing-key compatibility.
 
 ### Identity tests
 - Registration creates `PENDING_VERIFICATION` and no workspace event.
-- Valid verification atomically consumes token, changes state and writes exactly one outbox event.
+- Valid verification consumes the token and changes state to `PENDING_SETUP`; it does not write a provisioning event. Setup submission persists the selected setup values and writes exactly one outbox event atomically.
 - Invalid/expired/reused token does not start provisioning.
 - Outbox dispatcher retries and safely republishes after crash windows.
 - Identity remains `PENDING_SETUP` until completion inbox transaction commits.
@@ -166,14 +177,14 @@ The event payloads intentionally do not contain email address or financial data.
 - Login/refresh/token issuance denied until `ACTIVE`.
 
 ### Workspace tests
-- Valid verification event creates one Personal workspace and OWNER membership.
+- Valid `UserEmailVerified.v1` event, including country, preferred base currency and workspace display name, creates one Personal workspace and OWNER membership with those selected values.
 - Duplicate event ID and duplicate provisioning ID do not create duplicates.
 - Different event IDs for the same user/provisioning workflow still resolve to the same workspace and membership.
 - Workspace and both outgoing outbox events are atomic under forced failures.
 - Account/Analytics event delivery failure does not block Identity completion delivery.
 
 ### Cross-service integration tests
-- End-to-end registration → verification → workspace creation → completion acknowledgement → activation.
+- End-to-end registration → email verification → post-verification setup submission → provisioning event → workspace creation → completion acknowledgement → activation.
 - Broker redelivery at each boundary.
 - Consumer crash before commit and after commit/before ack.
 - Outbox publish/mark-published crash window.

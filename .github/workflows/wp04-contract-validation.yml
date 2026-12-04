@@ -1,0 +1,37 @@
+name: WP-04 Contract Validation
+
+on:
+  pull_request:
+    paths:
+      - "contracts/events/**"
+      - "contracts/openapi/**"
+      - "validation/contracts/**"
+      - ".github/workflows/wp04-contract-validation.yml"
+  push:
+    branches:
+      - master
+      - docs/wp04-shared-event-envelope
+    paths:
+      - "contracts/events/**"
+      - "contracts/openapi/**"
+      - "validation/contracts/**"
+      - ".github/workflows/wp04-contract-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-wp04-contracts:
+    name: JSON Schema Draft 2020-12 + OpenAPI 3.1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned contract validators
+        run: python -m pip install --disable-pip-version-check -r validation/contracts/requirements.txt
+      - name: Validate WP-04 schemas and OpenAPI
+        run: python validation/contracts/validate_wp04_contracts.py
