@@ -6,10 +6,11 @@ info:
     Phase 2 contract proposal for Identity-owned registration, email verification,
     post-verification setup, authentication and session lifecycle.
 
-    This is a proposed API contract. Product-owner approval of security decisions
-    SEC-01–SEC-16 is recorded; remaining API/product/service-owner decisions and
-    implementation acceptance tests must be completed before production use.
-x-contract-status: proposed-for-product-and-service-owner-review
+    This contract reflects product-owner approval of API-01–API-13 and SEC-01–SEC-16
+    on 5 December 2026. Identity/Workspace service-owner review, remaining
+    implementation decisions, executable acceptance tests and independent
+    security assurance remain required before production use.
+x-contract-status: product-owner-approved-pending-service-owner-review
 servers:
   - url: /api/v1
 tags:
@@ -27,11 +28,18 @@ paths:
       description: |
         Creates an Identity user in PENDING_VERIFICATION and initiates email
         verification delivery. It must not create a Workspace or publish the
-        workspace-provisioning trigger. The response is generic and must not
-        disclose whether the email address already exists. Exact duplicate
-        registration and resend behavior remains subject to security review.
+        workspace-provisioning trigger. Registration accepts email and password
+        only. Canonicalize email by trimming surrounding whitespace, applying
+        Unicode NFC, converting the domain with IDNA and lowercasing the full
+        address for account identity/uniqueness. Preserve submitted/display form
+        separately; do not apply provider-specific dot/plus rules. Existing
+        pending accounts are not duplicated and do not trigger another email;
+        the caller uses resend-verification. Active/ineligible accounts do not
+        change state or send mail. All cases return the same generic 202 response
+        and timing is made as uniform as practical.
       parameters:
         - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -59,9 +67,10 @@ paths:
       summary: Request another email verification message
       description: |
         Uses a generic response for known, unknown, already verified and
-        ineligible email addresses to resist account enumeration. Resend
-        throttling, token invalidation and delivery-failure policy require
-        security approval.
+        ineligible email addresses to resist account enumeration. A valid resend
+        for a PENDING_VERIFICATION account invalidates the prior token and sends
+        one replacement subject to configured throttling. No state change or
+        email is made for ACTIVE or otherwise ineligible accounts.
       parameters:
         - $ref: '#/components/parameters/NoStore'
       requestBody:
@@ -76,6 +85,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  description: Canonicalized using trim, Unicode NFC, IDNA domain conversion and lowercase full-address account identity; no provider-specific dot/plus rewriting.
       responses:
         '202':
           description: Request accepted with non-enumerating response.
@@ -132,8 +142,8 @@ paths:
         '401':
           description: Verification token is invalid, expired or already consumed.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
         '429':
           $ref: '#/components/responses/RateLimited'
   /auth/setup:
@@ -144,14 +154,17 @@ paths:
       description: |
         Requires the opaque setup-continuation token issued after email
         verification. The token is not an application access or refresh token
-        and grants no workspace or financial-resource access. Identity
-        validates and persists the selected setup values and UserEmailVerified.v1
-        outbox record atomically. Identical retries are idempotent; conflicting
-        retries for the same provisioning workflow are rejected.
+        and grants no workspace or financial-resource access. Identity validates and persists the selected setup values and UserEmailVerified.v1
+        outbox record atomically. Idempotency-Key is mandatory. The service stores
+        the request fingerprint and outcome for 24 hours: same key and same
+        request replays the original outcome; same key with a different request
+        returns 409. Identical business-level retries remain idempotent; conflicting
+        setup submissions for the same provisioning workflow are rejected.
       security:
         - setupContinuation: []
       parameters:
         - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -181,8 +194,8 @@ paths:
         '409':
           description: Conflicting setup submission for an existing provisioning workflow.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
         '429':
           $ref: '#/components/responses/RateLimited'
   /auth/setup-status:
@@ -261,8 +274,8 @@ paths:
         '401':
           description: Credentials invalid or account not eligible for login.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
         '429':
           $ref: '#/components/responses/RateLimited'
   /auth/refresh:
@@ -277,13 +290,17 @@ paths:
         stores only a cryptographic hash. Confirmed reuse revokes its token family.
         Cookie is __Host-finsight_refresh (Secure, HttpOnly, SameSite=Lax, Path=/,
         no Domain). CSRF requires a session-bound synchronizer token and exact
-        Origin validation. Concurrent-refresh recovery remains an operational
-        implementation detail requiring failure tests.
+        Origin validation. Concurrent refresh uses atomic compare-and-rotate. X-Refresh-Request-Nonce
+        identifies a client retry: the same token family and same nonce within a
+        narrowly bounded grace period recover the already-created replacement;
+        a different reuse attempt revokes the family. Exact grace duration and
+        persistence mechanics remain implementation threat-review/test decisions.
       security:
         - refreshCookie: []
       parameters:
         - $ref: '#/components/parameters/NoStore'
         - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/RefreshRequestNonce'
       responses:
         '200':
           description: Refresh accepted; refresh cookie rotated.
@@ -300,13 +317,13 @@ paths:
         '401':
           description: Refresh credential invalid, expired, revoked or reused.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
         '403':
           description: CSRF validation failed.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
         '429':
           $ref: '#/components/responses/RateLimited'
   /auth/logout:
@@ -337,8 +354,8 @@ paths:
         '403':
           description: CSRF validation failed.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
   /auth/csrf:
     get:
       tags: [Session]
@@ -371,8 +388,8 @@ paths:
         '401':
           description: Refresh session missing, invalid or expired.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
   /auth/me:
     get:
       tags: [Session]
@@ -399,8 +416,8 @@ paths:
         '401':
           description: Access token missing, invalid or expired.
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
 components:
   securitySchemes:
     accessToken:
@@ -429,6 +446,18 @@ components:
       required: false
       schema: { type: string, const: no-store }
       description: "Client request hint; server responses must set Cache-Control: no-store."
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+      description: Client-generated high-entropy key. Identity stores request fingerprint and outcome for 24 hours; identical retries replay, conflicting payloads return 409.
+    RefreshRequestNonce:
+      name: X-Refresh-Request-Nonce
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+      description: Stable client-generated nonce reused only for retrying the same refresh after a potentially lost response; never reuse for a distinct refresh intent.
     CsrfToken:
       name: X-CSRF-Token
       in: header
@@ -444,6 +473,7 @@ components:
         email:
           type: string
           format: email
+          description: Canonical account identity uses trimmed Unicode NFC, IDNA-normalized domain and lowercase full address; submitted/display form is retained separately; no provider-specific dot/plus rewriting.
         password:
           type: string
           writeOnly: true
@@ -530,13 +560,20 @@ components:
         email: { type: string, format: email }
         status: { type: string, const: ACTIVE }
         emailVerifiedAt: { type: string, format: date-time }
-    ApiError:
+    ProblemDetails:
       type: object
       additionalProperties: false
-      required: [code, message]
+      description: RFC 9457 Problem Details with stable FinSight extensions.
+      additionalProperties: true
+      required: [type, title, status, code, traceId]
       properties:
-        code: { type: string }
-        message: { type: string }
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string, description: Stable machine-readable FinSight error code. }
+        traceId: { type: string, description: Correlation identifier for support and observability. }
         fieldErrors:
           type: array
           items:
@@ -550,18 +587,33 @@ components:
     InvalidRequest:
       description: Request validation failed.
       content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
     InvalidContinuation:
       description: Continuation token invalid or expired; response is generic.
       content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Forbidden:
+      description: Authenticated request is not permitted or CSRF validation failed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Conflict:
+      description: Idempotency key reused with a different request or conflicting workflow state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    UnprocessableEntity:
+      description: Syntactically valid request contains semantically invalid field values.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
     RateLimited:
       description: Rate limit exceeded.
       headers:
         Retry-After:
           schema: { type: integer }
       content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
