@@ -7,7 +7,7 @@ info:
     workspace and membership information. Initial Personal workspace creation
     is event-driven through the approved Identity/Workspace provisioning
     workflow; clients must not create the initial Personal workspace directly.
-x-contract-status: proposed-for-product-and-security-review
+x-contract-status: proposed-for-product-and-service-owner-review
 servers:
   - url: /api/v1
 tags:
@@ -19,16 +19,20 @@ paths:
       operationId: listMyWorkspaces
       summary: List workspaces accessible to the authenticated user
       description: |
-        Returns only workspaces for which the authenticated user has an active
-        membership. Workspace Service derives the user identity from trusted
-        gateway-authenticated context/access-token claims and verifies membership
-        server-side. A client-supplied workspace ID is never proof of access.
-        Pagination strategy is intentionally left open pending expected
-        membership cardinality and product UX review.
+        Returns workspaces for which the authenticated user has an active
+        membership. Workspace Service validates the RS256 access token and
+        authorizes membership on every request. The API Gateway also validates
+        the token; downstream services must not trust arbitrary client-supplied
+        identity headers. Only workspace metadata is returned; financial
+        resources have their own authorization checks.
+        Cursor pagination is proposed to keep the response bounded and support
+        future multi-workspace membership without changing the response shape.
       security:
         - accessToken: []
       parameters:
         - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageCursor'
       responses:
         '200':
           description: Workspaces accessible to the current user.
@@ -38,14 +42,9 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/WorkspaceSummary'
+                $ref: '#/components/schemas/WorkspaceListResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /workspaces/{workspaceId}:
@@ -54,11 +53,13 @@ paths:
       operationId: getMyWorkspace
       summary: Read a workspace the user belongs to
       description: |
-        Requires an active membership. The service must authorize the
-        authenticated user against the requested workspace on every request.
-        Return a generic not-found response for inaccessible workspace IDs
-        unless the security review explicitly approves a different disclosure
-        policy. No cross-service database lookup is permitted.
+        Requires an active membership. Workspace Service validates the
+        authenticated caller and authorizes membership against the requested
+        workspace on every request. Unknown and inaccessible workspace IDs
+        return the same 404 response. A suspended or archived workspace may
+        return its minimal metadata/status to an active member, but grants no
+        access to financial resources. No cross-service database lookup is
+        permitted.
       security:
         - accessToken: []
       parameters:
@@ -84,6 +85,12 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: |
+        RS256 JWT with 10-minute expiry. Gateway and Workspace Service validate
+        signature, issuer, audience, exp and nbf against trusted signing keys.
+        Concrete issuer/audience values and key-distribution configuration are
+        deployment settings; user identity is never accepted from arbitrary
+        forwarded headers.
   parameters:
     WorkspaceId:
       name: workspaceId
@@ -98,18 +105,54 @@ components:
       required: false
       schema: { type: string, const: no-store }
       description: "Client request hint; server responses must set Cache-Control: no-store."
+    PageSize:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of workspaces returned in one page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    PageCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor returned by the preceding page; do not construct or interpret it.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
   schemas:
+    WorkspaceListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/WorkspaceSummary'
+        nextCursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Opaque cursor for the next page; omitted when there is no next page.
     WorkspaceSummary:
       type: object
       additionalProperties: false
       required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole]
       properties:
         workspaceId: { type: string, format: uuid }
-        displayName: { type: string }
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
         workspaceType:
           type: string
           const: PERSONAL
-          description: The initial Identity/Workspace slice provisions Personal workspaces only. Family and Business workspaces require separately approved product capability.
         baseCurrency:
           type: string
           pattern: '^[A-Z]{3}$'
@@ -118,64 +161,29 @@ components:
           pattern: '^[A-Z]{2}$'
         membershipRole:
           type: string
-          description: Role assigned to the authenticated caller; initial owner is OWNER.
+          const: OWNER
     WorkspaceDetails:
       type: object
       additionalProperties: false
       required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole, status, createdAt]
       properties:
         workspaceId: { type: string, format: uuid }
-        displayName: { type: string }
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
         workspaceType:
           type: string
-          enum: [PERSONAL, FAMILY, BUSINESS]
+          const: PERSONAL
         baseCurrency:
           type: string
-          pattern: '^[A-Z]{3}
-    ApiError:
-      type: object
-      additionalProperties: false
-      required: [code, message]
-      properties:
-        code: { type: string }
-        message: { type: string }
-  responses:
-    Unauthenticated:
-      description: Access token missing, invalid or expired.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
-    WorkspaceNotFound:
-      description: Workspace does not exist or is not visible to the caller.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
-
+          pattern: '^[A-Z]{3}$'
         countryCode:
           type: string
-          pattern: '^[A-Z]{2}
-    ApiError:
-      type: object
-      additionalProperties: false
-      required: [code, message]
-      properties:
-        code: { type: string }
-        message: { type: string }
-  responses:
-    Unauthenticated:
-      description: Access token missing, invalid or expired.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
-    WorkspaceNotFound:
-      description: Workspace does not exist or is not visible to the caller.
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ApiError' }
-
+          pattern: '^[A-Z]{2}$'
         membershipRole:
           type: string
-          description: Role assigned to the authenticated caller.
+          const: OWNER
         status:
           type: string
           enum: [ACTIVE, SUSPENDED, ARCHIVED]
@@ -189,6 +197,11 @@ components:
       properties:
         code: { type: string }
         message: { type: string }
+    InvalidRequest:
+      description: Request query or path validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
   responses:
     Unauthenticated:
       description: Access token missing, invalid or expired.
