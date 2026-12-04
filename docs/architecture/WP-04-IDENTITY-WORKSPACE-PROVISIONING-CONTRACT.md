@@ -145,7 +145,7 @@ Only Identity may transition the user to `ACTIVE`. Workspace never writes Identi
 - Shared event-envelope JSON Schema and schema registry/compatibility policy.
 - Exact continuation-token TTL in the setup-status API security contract.
 - Final supported country/currency code sets and workspace display-name character policy.
-- Whether the setup continuation token is delivered through the verification response body or a secure link/session handoff; the API proposal assumes the `X-Setup-Continuation` header.
+- Whether the proposed verification response-body delivery of the continuation token is acceptable after security review; the setup and status operations use the `X-Setup-Continuation` header.
 - Operational reconciliation permissions, audit detail, and support tooling.
 
 These are not silently defaulted by this contract. Resolve them in the relevant messaging, API, and product decisions before production implementation.
