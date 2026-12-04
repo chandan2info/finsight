@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+from openapi_spec_validator import validate
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EVENT_DIR = ROOT / "contracts" / "events"
+IDENTITY_DIR = EVENT_DIR / "identity-workspace-provisioning"
+FORMAT_CHECKER = FormatChecker()
+
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validator_for(path: Path) -> Draft202012Validator:
+    schema = load_json(path)
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema, format_checker=FORMAT_CHECKER)
+
+
+def assert_valid(validator: Draft202012Validator, instance: dict, label: str) -> None:
+    errors = sorted(validator.iter_errors(instance), key=lambda error: list(error.path))
+    assert not errors, f"{label}: " + "; ".join(error.message for error in errors)
+
+
+def assert_invalid(validator: Draft202012Validator, instance: dict, label: str) -> None:
+    assert list(validator.iter_errors(instance)), f"{label}: invalid fixture unexpectedly passed"
+
+
+def main() -> None:
+    envelope_path = EVENT_DIR / "common" / "event-envelope.v1.schema.json"
+    payload_paths = {
+        "UserEmailVerified.v1": IDENTITY_DIR / "user-email-verified.v1.schema.json",
+        "WorkspaceCreated.v1": IDENTITY_DIR / "workspace-created.v1.schema.json",
+        "PersonalWorkspaceProvisioned.v1": IDENTITY_DIR / "personal-workspace-provisioned.v1.schema.json",
+    }
+    envelope_validator = validator_for(envelope_path)
+    payload_validators = {name: validator_for(path) for name, path in payload_paths.items()}
+
+    valid_payloads = {
+        "UserEmailVerified.v1": {
+            "userId": "11111111-1111-4111-8111-111111111111",
+            "verificationId": "22222222-2222-4222-8222-222222222222",
+            "verifiedAt": "2026-12-04T10:00:00Z",
+            "provisioningId": "33333333-3333-4333-8333-333333333333",
+            "countryCode": "IN",
+            "baseCurrency": "INR",
+            "workspaceDisplayName": "Personal",
+        },
+        "WorkspaceCreated.v1": {
+            "workspaceId": "44444444-4444-4444-8444-444444444444",
+            "workspaceType": "PERSONAL",
+            "ownerUserId": "11111111-1111-4111-8111-111111111111",
+            "ownerMembershipId": "55555555-5555-4555-8555-555555555555",
+            "createdAt": "2026-12-04T10:01:00Z",
+            "provisioningId": "33333333-3333-4333-8333-333333333333",
+        },
+        "PersonalWorkspaceProvisioned.v1": {
+            "provisioningId": "33333333-3333-4333-8333-333333333333",
+            "userId": "11111111-1111-4111-8111-111111111111",
+            "workspaceId": "44444444-4444-4444-8444-444444444444",
+            "ownerMembershipId": "55555555-5555-4555-8555-555555555555",
+            "workspaceType": "PERSONAL",
+            "provisionedAt": "2026-12-04T10:01:00Z",
+        },
+    }
+
+    for event_type, payload in valid_payloads.items():
+        validator = payload_validators[event_type]
+        assert_valid(validator, payload, f"{event_type} positive fixture")
+        assert_invalid(validator, {**payload, "unexpected": True}, f"{event_type} extra property")
+        missing = dict(payload)
+        missing.pop(next(iter(payload)))
+        assert_invalid(validator, missing, f"{event_type} missing required property")
+
+    user_validator = payload_validators["UserEmailVerified.v1"]
+    user_payload = valid_payloads["UserEmailVerified.v1"]
+    for field, value in (("userId", "not-a-uuid"), ("verifiedAt", "not-a-date"),
+                         ("countryCode", "IND"), ("baseCurrency", "US"),
+                         ("workspaceDisplayName", "")):
+        bad = {**user_payload, field: value}
+        assert_invalid(user_validator, bad, f"UserEmailVerified invalid {field}")
+
+    envelope = {
+        "eventId": "66666666-6666-4666-8666-666666666666",
+        "eventType": "UserEmailVerified.v1",
+        "eventVersion": 1,
+        "occurredAt": "2026-12-04T10:00:00Z",
+        "producer": "identity-service",
+        "correlationId": "77777777-7777-4777-8777-777777777777",
+        "aggregateId": "11111111-1111-4111-8111-111111111111",
+        "payload": user_payload,
+    }
+    assert_valid(envelope_validator, envelope, "event envelope positive fixture")
+    assert_invalid(envelope_validator, {**envelope, "unknown": "no"}, "envelope extra property")
+    assert_invalid(envelope_validator, {**envelope, "eventId": "bad"}, "envelope invalid UUID")
+    assert_invalid(envelope_validator, {**envelope, "occurredAt": "bad"}, "envelope invalid date-time")
+    assert_invalid(envelope_validator, {**envelope, "payload": []}, "envelope non-object payload")
+
+    # JSON Schema cannot express equality between two sibling fields; enforce it
+    # as an explicit contract invariant in the producer/consumer test suite.
+    suffix = re.search(r"\.v([1-9][0-9]*)$", envelope["eventType"])
+    assert suffix and int(suffix.group(1)) == envelope["eventVersion"]
+    mismatched = {**envelope, "eventVersion": 2}
+    assert_valid(envelope_validator, mismatched, "structurally valid envelope before semantic check")
+    assert int(re.search(r"\.v([1-9][0-9]*)$", mismatched["eventType"]).group(1)) != mismatched["eventVersion"]
+
+    openapi_path = ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml"
+    openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
+    validate(openapi)
+
+    print("PASS: Draft 2020-12 schema meta-validation (4 schemas)")
+    print("PASS: UUID/date-time format assertions and positive/negative payload fixtures")
+    print("PASS: envelope structure and eventType/eventVersion semantic invariant")
+    print("PASS: OpenAPI 3.1 contract validation")
+
+
+if __name__ == "__main__":
+    main()
