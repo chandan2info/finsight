@@ -97,8 +97,20 @@ Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
 - Runs `47374796357` (push) and `47374808623` (PR) passed all four jobs on the previously inspected head: backend, frontend, hygiene and infrastructure, including Compose runtime readiness, named volumes and restart recovery.
 - Added `docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md` and linked it from the repository README. It defines future service health/readiness, structured logs, W3C trace context, correlation IDs and OpenTelemetry expectations; it does not claim runtime instrumentation exists.
 - The isolated OpenTelemetry OTLP export compatibility probe passed previously in run `47300369620`.
-- Current Angular application remains a neutral single-root shell with no Angular Router package/routes. This is an explicit open Phase 1 acceptance item; no business journeys or speculative routes were added.
+- Added a minimal Angular Router foundation: neutral home route, wildcard not-found route and return-home link. CI run `47381691075` passed the frontend `npm ci`, production build and route/shell tests. No business journeys or speculative product pages were added.
 - Runtime health/logging/tracing implementation remains deferred until an approved runnable service exists. No generic platform runtime or placeholder services should be introduced.
 - CI demonstrates reproducible clean-runner commands; manual setup on the user's macOS host has not been performed in this session.
 - Phase 1 acceptance baseline now records each verified item and open gap. Library blueprint reconciliation (Library v1.1 vs GitHub v1.2) and product-owner acceptance remain open.
 - Phase 1 must not be marked accepted and Phase 2 production implementation must not begin until the product owner resolves the remaining acceptance items and explicitly accepts the foundation.
+
+
+## Angular routing foundation resolved — 4 December 2026
+
+The product owner approved proceeding with the minimal non-business route foundation. It is implemented on `feature/phase-1-platform-foundation` and verified by CI. The route layer is deliberately limited to the neutral home page and not-found fallback. Product screens remain gated by their own contracts and UX approval.
+
+- Push run `47381691075`: all four jobs passed.
+- PR run `47381703840`: all four jobs passed after a retry of a transient backend Maven Wrapper checksum failure; the retry succeeded without source changes.
+- Route implementation commit: `4568b8a08ec61a5b98cbbed3d4dea7833f0b16a5`.
+- Test assertion correction: `73c20a1c08806afe55f50cccfe45314e86705098`.
+
+Phase 1 remains pending manual macOS setup evidence if required by the product owner, and explicit product-owner acceptance. Runtime service observability is deferred until an actual runnable service exists.
