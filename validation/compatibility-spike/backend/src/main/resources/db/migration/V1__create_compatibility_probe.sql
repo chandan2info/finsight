@@ -5,5 +5,5 @@ CREATE TABLE compatibility_probe (
 );
 
 INSERT INTO compatibility_probe (probe_name)
-VALUES ('spring-boot-4.2-postgresql-18-flyway')
+VALUES ('spring-boot-4.1.3-postgresql-17.12-flyway')
 ON CONFLICT (probe_name) DO NOTHING;
