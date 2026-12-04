@@ -14,7 +14,7 @@ FinSight is a complete financial intelligence platform. This repository is the a
 ./backend/mvnw -B -ntp -f backend/pom.xml verify
 ```
 
-The initial `platform-runtime` module is infrastructure-only. It provides the application runtime baseline and does not implement product or financial workflows.
+The backend Maven project is currently a parent-only build: it centralizes the approved Java, Spring Boot, Spring Cloud and Maven plugin versions. No generic runtime application or placeholder business services are included. Independently deployable Spring Boot microservices will be added under `backend/services/` when their approved contracts and implementation scope enter development. Reusable technical modules belong under `backend/libraries/` and must not contain business ownership.
 
 ### Frontend
 ```sh
