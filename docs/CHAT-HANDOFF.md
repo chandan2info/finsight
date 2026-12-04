@@ -456,3 +456,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Exact refresh retry grace duration/storage mechanics remain open for threat review and failure tests. Operational rate thresholds, actual CORS/Origin allowlist, issuer/audience, signing-key custody/rotation, audit retention and independent security review remain open.
 - Latest contract validation on previous head 1d609511611d388dad140d80f3b203b9752e466f failed: Workspace OpenAPI referenced components/responses/InvalidRequest, but InvalidRequest was mistakenly defined under components/schemas. Platform Foundation CI passed on that head. Moved the response component into the correct OpenAPI section, adopted RFC 9457 schemas, and added recursive local $ref validation. Contract validation is green on the updated head.
 - Next: validate corrected OpenAPI files and CI; obtain Identity/Workspace service-owner review; then finalize logical database/data ownership and migration contracts, broker operational settings, frontend UX/state designs and executable lifecycle/failure/security tests. No production services or migrations yet.
+
+
+## 26. Approved API contracts and CI verified — 5 December 2026
+
+- Final approved Identity/Workspace API contracts, API decision register, Phase 2 gate matrix and this handoff are committed on head 4c88af44bd884be4c99f1648ce2c841c89c60e03.
+- Contract validation run 47442372991 passed on that exact head. The validator now traverses every local JSON Pointer reference and asserts approved API contract invariants. The previously broken Workspace InvalidRequest response reference is corrected.
+- Platform Foundation CI run 47442372960 passed all four jobs on the same head: backend, frontend, hygiene and infrastructure. The first backend attempt failed only on the transient Maven Wrapper SHA-256 check; retrying that failed job passed. No wrapper configuration or source change was needed.
+- PR #7 remains open and draft, not merged. The PR body records API-01–API-13 approval and the CI evidence.
+- Next gated work: Identity/Workspace service-owner review, logical database/data ownership contracts and migration ordering, broker operational decisions, frontend UX/state designs, then executable lifecycle/failure/security acceptance. No production implementation is authorized until all applicable gates are approved.
