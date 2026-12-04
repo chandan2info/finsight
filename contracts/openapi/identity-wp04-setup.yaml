@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: FinSight Identity — WP-04 post-verification setup API
+  version: 1.0.0
+  description: |
+    Contract proposal for the post-verification setup and provisioning-status
+    handoff. This API does not issue an authenticated application session.
+servers:
+  - url: /api/v1
+paths:
+  /auth/setup:
+    post:
+      operationId: submitPostVerificationSetup
+      summary: Submit Personal workspace setup details
+      description: |
+        Requires the opaque setup-continuation token issued after successful
+        email verification. The token is not an access or refresh token and
+        grants no access to workspace or financial resources. Identity
+        validates the submitted ISO country/currency codes and persists the
+        setup values and UserEmailVerified.v1 outbox record atomically.
+        Repeated identical submissions are idempotent; conflicting submissions
+        for an existing provisioningId are rejected.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceSetupRequest'
+            examples:
+              indiaDefaults:
+                value:
+                  countryCode: IN
+                  baseCurrency: INR
+                  workspaceDisplayName: Personal
+      responses:
+        '202':
+          description: Setup accepted; asynchronous provisioning is pending.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '409':
+          description: Conflicting setup submission for an existing provisioning workflow.
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/setup-status:
+    get:
+      operationId: getPostVerificationSetupStatus
+      summary: Read provisioning status
+      description: |
+        Returns only PENDING_SETUP or READY. It does not return user profile,
+        workspace details, financial data, or authentication tokens. The
+        setup-continuation token is opaque, short-lived, scoped to the user and
+        provisioning workflow, and stored only as a hash. Exact token TTL is
+        intentionally unresolved and must be set in the security contract
+        before implementation.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Current provisioning status.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+components:
+  securitySchemes:
+    setupContinuation:
+      type: apiKey
+      in: header
+      name: X-Setup-Continuation
+      description: |
+        High-entropy opaque continuation secret. Never log or persist in
+        plaintext. It is not a bearer access token and is valid only for the
+        setup workflow.
+  parameters:
+    NoStore:
+      name: Cache-Control
+      in: header
+      required: false
+      schema:
+        type: string
+        const: no-store
+      description: Clients should request no-store; server responses must set it.
+  schemas:
+    WorkspaceSetupRequest:
+      type: object
+      additionalProperties: false
+      required: [countryCode, baseCurrency, workspaceDisplayName]
+      properties:
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Supported ISO 3166-1 alpha-2 code; editable default IN.
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Supported ISO 4217 code; editable default INR.
+        workspaceDisplayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Defaults to Personal; editable by the user.
+    SetupAccepted:
+      type: object
+      additionalProperties: false
+      required: [status, retryAfterSeconds]
+      properties:
+        status:
+          type: string
+          const: PENDING_SETUP
+        retryAfterSeconds:
+          type: integer
+          minimum: 2
+          maximum: 10
+    SetupStatus:
+      type: object
+      additionalProperties: false
+      required: [status, retryAfterSeconds]
+      properties:
+        status:
+          type: string
+          enum: [PENDING_SETUP, READY]
+        retryAfterSeconds:
+          type: integer
+          minimum: 2
+          maximum: 10
+          description: Omit when status is READY.
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+  responses:
+    InvalidRequest:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InvalidContinuation:
+      description: Continuation token is invalid or expired; response is generic.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
