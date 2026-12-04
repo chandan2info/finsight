@@ -395,8 +395,17 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Added proposed OpenAPI 3.1 Identity contract: `contracts/openapi/identity-v1.yaml`. It covers registration, resend verification, email verification, post-verification setup/status, login, refresh, logout and current Identity profile.
 - Added proposed OpenAPI 3.1 Workspace contract: `contracts/openapi/workspace-v1.yaml`. It covers authenticated workspace list/detail reads and caller membership context. Initial Personal workspace creation remains event-driven, not a client create endpoint.
 - Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md` with service ownership, endpoint inventory, approved lifecycle invariants and unresolved product/security/API decisions.
-- Updated `validation/contracts/validate_wp04_contracts.py` to validate the original WP-04 setup proposal and both new OpenAPI documents. CI validation is pending for the current head at the time of this note; do not claim it passed until observed.
+- Updated `validation/contracts/validate_wp04_contracts.py` to validate the original WP-04 setup proposal and both new OpenAPI documents. Contract validation run `47386315857` passed on head `51a5d82b95ef26cdfc9ab13d645fb6a84f5e7ce2`. The full Platform Foundation CI PR run `47386315902` also passed all four jobs on the same head.
 - Updated `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md` to reflect draft API contract artifacts and the remaining approval decisions.
 - No production service code, database migrations, gateway routes or live endpoints have been implemented.
 - Explicitly unresolved: registration/profile fields and email normalization; password policy/hash; verification and setup token TTLs; access/refresh token TTL/claims/key lifecycle; refresh cookie attributes and CSRF; rate limits/abuse controls; error format and idempotency; Workspace permission response, pagination and membership mutation scope; Gateway identity propagation; retention/privacy/audit policy.
 - Next: validate OpenAPI CI, review the draft contract decisions with the product owner/security, then finalize logical DB contracts and approved UX designs. Do not create production service modules until all applicable gates are approved.
+
+
+### Verified CI result for Phase 2 API proposals
+
+- Contract validation: [run 47386315857](https://github.com/chandan2info/finsight/actions/runs/47386315857) — passed; validates the four Draft 2020-12 event schemas/fixtures and all three OpenAPI 3.1 files.
+- Platform foundation PR CI: [run 47386315902](https://github.com/chandan2info/finsight/actions/runs/47386315902) — all four jobs passed: backend, frontend, hygiene and Compose infrastructure.
+- Push CI: [run 47386310321](https://github.com/chandan2info/finsight/actions/runs/47386310321) — passed.
+- All three runs correspond to head `51a5d82b95ef26cdfc9ab13d645fb6a84f5e7ce2`.
+- These results validate documents and foundation checks only. They do not approve the proposed APIs, execute business endpoints or certify production security.
