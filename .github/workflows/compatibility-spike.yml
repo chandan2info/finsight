@@ -53,7 +53,7 @@ jobs:
       SPRING_RABBITMQ_USERNAME: finsight
       SPRING_RABBITMQ_PASSWORD: spike-only-password
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Verify toolchain
         run: |
           java -version
@@ -73,8 +73,8 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.57.0-noble
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24.15.0
       - name: Verify Node and npm
@@ -82,10 +82,11 @@ jobs:
           node --version
           npm --version
           node -e "const major=Number(process.versions.node.split('.')[0]); if (major !== 24) process.exit(1)"
-      - name: Install and build Angular
+      - name: Install and build Angular (lockfile enforced)
         working-directory: validation/compatibility-spike/frontend
         run: |
-          npm install --no-audit --no-fund
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
       - name: Run Playwright browser smoke test
         working-directory: validation/compatibility-spike/frontend
