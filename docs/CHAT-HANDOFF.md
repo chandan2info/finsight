@@ -120,7 +120,7 @@ Repository: https://github.com/chandan2info/finsight
 - Repository was initially empty.
 - Initial documentation commits were published through the connected GitHub integration.
 - Full approved blueprint v1.1 was subsequently published to `docs/architecture/FinSight_Product_Architecture_Blueprint.md`.
-- Latest verified commit at the time this handoff file was created: `05d716a56fd8a2ec2d424fca8999b29867c87923` (full blueprint v1.1).
+- Latest verified commit at the time this handoff file was created: `05d716a56fd8a2ec2d424fca8999b29867c87923` (full blueprint v1.1); subsequent WP-03 documentation commits are newer. Always inspect the live branch head.
 - A separate Stage 0 status file exists at `docs/architecture/STAGE-0-STATUS.md`.
 - This handoff guide is being added as `docs/CHAT-HANDOFF.md`.
 
@@ -130,9 +130,11 @@ The repository is currently a planning/documentation baseline. No application mi
 
 ## 7. Stage 0 open gates / next work
 
+**Completed on 4 December 2026 — WP-03 official-source compatibility assessment:** See `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md` and Blueprint §24.5.1. This is not an executed compatibility spike. The key unresolved issue is that the official Spring Cloud table reviewed does not list a GA compatibility train for Spring Boot 4.2; keep Spring Cloud Gateway provisional. The environment also lacked JDK 25, Maven and Docker, and its Node 22.16.0 was below Angular 22's Node 22 patch floor.
+
 Proceed in this order unless a newer approved decision changes it:
 
-1. **Technology compatibility validation:** Verify official support and, when a runnable project exists, execute compatibility/build tests for Java, Spring Boot, Maven, Angular, Node, TypeScript, PostgreSQL, Flyway, RabbitMQ, Spring AMQP, Spring Cloud Gateway, Testcontainers and Playwright.
+1. **Close the gateway compatibility gate and run the executable compatibility spike:** Resolve Spring Cloud Gateway for Boot 4.2 or seek explicit approval for an alternative. Then run reproducible Java/Spring/Maven, Angular/Node/TypeScript, PostgreSQL/Flyway, RabbitMQ/Spring AMQP, Testcontainers and Playwright checks.
 2. **Identity–Workspace contract:** Finalise provisioning completion callback/API, event schema, retries, idempotency, state transitions and failure recovery.
 3. **API contracts:** Complete request/response/error schemas and OpenAPI for Identity and Workspace first.
 4. **Database contracts:** Finalise per-service schema, indexes, constraints, migrations and migration tests.
