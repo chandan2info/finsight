@@ -1648,10 +1648,12 @@ The following remain proposed candidates and must pass a compatibility
 spike before being locked: Java 25 LTS; Spring Boot 4.2.x; Maven 3.10.2
 with Maven Wrapper; Angular 22; Node 24; TypeScript 6; PostgreSQL 18.x;
 RabbitMQ 4.x; Flyway; JUnit 5; Spring Boot Test; Testcontainers; and
-Playwright. Spring Cloud Gateway and Spring AMQP compatibility must be
-verified against the selected Spring Boot release. Maven as the build
-system and the use of a Wrapper are approved; the exact Maven version is
-provisional.
+Playwright. Spring Cloud 2026.0.0 GA is the documented release train
+for Spring Boot 4.2.0 and includes Spring Cloud Gateway 5.1.0; Spring AMQP
+4.2.0 is managed by Spring Boot 4.2.0. These source-level compatibility
+mappings do not replace the required executable build and integration
+spike. Maven as the build system and the use of a Wrapper are approved;
+the exact Maven version is provisional.
 
 ### 24.5.1 WP-03 official compatibility assessment (4 December 2026; corrected 4 December 2026)
 
