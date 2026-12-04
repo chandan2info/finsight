@@ -44,3 +44,8 @@ Identity/Workspace business flows, financial APIs, production schemas, event top
 - [Platform observability conventions](docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md)
 - [Backend module and Java naming conventions](docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md)
 - [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
+
+
+### Frontend foundation
+
+The Angular foundation includes a minimal router with a neutral home route and a not-found fallback. Product journeys and authentication/workspace flows remain gated by their approved contracts and UX designs. See [frontend README](frontend/finsight-web/README.md).
