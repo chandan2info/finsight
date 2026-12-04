@@ -144,7 +144,7 @@ Latest branch validation was executed by GitHub Actions from a clean checkout at
 | Named volumes and restart recovery | Verified in CI | Infrastructure job success |
 | Clean checkout execution | Verified for CI commands | GitHub Actions checkout and all jobs passed |
 | Neutral Angular foundation shell | Verified | Shell test passes; no business journeys |
-| Angular route foundation | Open | Current app has one neutral root shell and does not yet use Angular Router; defer adding navigation until the approved foundation UX/shell requirement is agreed |
+| Angular route foundation | Verified in CI | Minimal Angular Router with neutral home route and wildcard not-found route; tests cover router bootstrap and route definitions; no product journeys added |
 | Local developer setup documentation | Partially verified | README and infrastructure commands exist; macOS developer-run not observed here |
 | Health/logging/correlation conventions | Documented | See `PLATFORM-OBSERVABILITY-CONVENTIONS.md` |
 | Runtime health/logging/correlation wiring | Deferred | No runnable business service exists in the parent-only backend |
@@ -154,8 +154,19 @@ Latest branch validation was executed by GitHub Actions from a clean checkout at
 | Library blueprint reconciliation | Open | Library v1.1 versus GitHub v1.2 remains unresolved |
 | Product-owner Phase 1 acceptance | Pending | Requires owner review of this evidence and remaining open items |
 
-The frontend routing item is intentionally not marked complete. Do not silently add an unapproved route structure or product pages just to satisfy a checklist. Resolve whether a minimal non-business route shell is required as part of Phase 1 acceptance; if approved, add Angular Router and tests in a separate scoped change.
+The minimal non-business route foundation is now implemented and verified. It contains only a neutral home route and wildcard not-found route. Authentication, workspace provisioning, financial feature pages and product navigation remain separately gated by approved contracts and UX designs.
 
 The observability convention document specifies future service expectations without pretending that runtime instrumentation exists. Do not add a generic executable platform runtime or placeholder microservices to satisfy runtime checks.
 
 **Phase 1 is not yet declared accepted.** The product owner must review the remaining open items and explicitly accept the foundation before Phase 2 business implementation.
+
+
+### 11. Minimal Angular route foundation — verified 4 December 2026
+
+- Added the approved Angular Router dependency at the locked Angular version 22.2.7.
+- Root application now hosts a `RouterOutlet`; the route table maps the empty path to the neutral platform landing shell and all unknown paths to a not-found page.
+- Not-found page includes a router link back to the platform home.
+- Node tests cover router bootstrap, both route entries and the absence of authentication/workspace/product journeys in this foundation slice.
+- CI run `47381691075` passed all four push jobs on commit `73c20a1c08806afe55f50cccfe45314e86705098`, including `npm ci`, Angular production build and both frontend tests.
+- PR run `47381703840` passed all four jobs after retrying a transient Maven Wrapper checksum failure in its backend job. The retry passed without a backend source change. Review the final job status before relying on this as PR evidence.
+- This completes the routing foundation requirement only; it does not constitute product journey or frontend UX acceptance.
