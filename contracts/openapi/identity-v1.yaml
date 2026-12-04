@@ -6,9 +6,10 @@ info:
     Phase 2 contract proposal for Identity-owned registration, email verification,
     post-verification setup, authentication and session lifecycle.
 
-    This is a review proposal, not an implementation contract. Security values
-    explicitly marked unresolved must be approved before implementation.
-x-contract-status: proposed-for-product-and-security-review
+    This is a proposed API contract. Product-owner approval of security decisions
+    SEC-01–SEC-16 is recorded; remaining API/product/service-owner decisions and
+    implementation acceptance tests must be completed before production use.
+x-contract-status: proposed-for-product-and-service-owner-review
 servers:
   - url: /api/v1
 tags:
@@ -98,8 +99,9 @@ paths:
         Consumes a valid, unexpired, single-use email verification token and
         transitions PENDING_VERIFICATION to PENDING_SETUP. This operation
         does not publish UserEmailVerified.v1 and does not provision a
-        workspace. It returns a scoped setup-continuation token. Token TTL
-        and secure delivery details require security-contract approval.
+        workspace. It returns a distinct opaque setup-continuation credential
+        with a 24-hour expiry. The credential is scoped to setup and status only,
+        stored hashed at rest, and never grants application access.
       parameters:
         - $ref: '#/components/parameters/NoStore'
       requestBody:
@@ -114,6 +116,7 @@ paths:
                 verificationToken:
                   type: string
                   writeOnly: true
+                  description: Opaque one-time verification token with 24-hour expiry; at least 256 bits of entropy; stored hashed at rest.
       responses:
         '200':
           description: Email verified; post-verification setup is required.
@@ -191,7 +194,8 @@ paths:
         Returns only PENDING_SETUP or READY. It reveals no profile, workspace
         identifiers, event details or financial data. The scoped continuation
         token remains usable for polling after provisioning so READY can be
-        observed. Exact TTL and expiry behavior remain unresolved.
+        observed. It expires 24 hours after issuance. Expiry returns the generic
+        invalid-continuation response; a recovery journey requires separate approval.
       security:
         - setupContinuation: []
       parameters:
@@ -219,8 +223,9 @@ paths:
         Valid credentials for an ACTIVE user establish a session. PENDING_VERIFICATION
         and PENDING_SETUP users must not receive access or refresh tokens.
         Invalid credentials and ineligible account states must not reveal
-        sensitive account-state details. Access-token claims, lifetime and
-        signing-key policy require security approval.
+        sensitive account-state details. Only ACTIVE accounts receive tokens.
+        Access JWT lifetime is 10 minutes, signed with RS256, audience-restricted,
+        minimally claimed and validated for issuer, audience, signature and time claims.
       parameters:
         - $ref: '#/components/parameters/NoStore'
       requestBody:
@@ -233,13 +238,18 @@ paths:
               required: [email, password]
               properties:
                 email: { type: string, format: email }
-                password: { type: string, writeOnly: true }
+                password:
+                  type: string
+                  writeOnly: true
+                  minLength: 15
+                  maxLength: 1024
+                  description: Password-only authentication policy; accepts spaces and Unicode, with no composition rules.
       responses:
         '200':
           description: Authenticated; refresh credential is delivered using the approved cookie policy.
           headers:
             Set-Cookie:
-              description: Secure HttpOnly refresh cookie; exact attributes and path require security approval.
+              description: Set __Host-finsight_refresh; Secure; HttpOnly; SameSite=Lax; Path=/; omit Domain.
               schema: { type: string }
             Cache-Control:
               schema: { type: string, const: no-store }
@@ -263,9 +273,13 @@ paths:
       summary: Rotate the refresh credential and issue a new access token
       description: |
         Uses the Secure HttpOnly refresh cookie and applies refresh-token
-        rotation and reuse detection. Exact cookie name/path, CSRF mechanism,
-        idle/absolute lifetime, concurrent refresh semantics and family
-        revocation response require security-contract approval.
+        rotation and reuse detection. The opaque refresh credential has a 7-day
+        idle and 30-day absolute lifetime, rotates on every successful use, and
+        stores only a cryptographic hash. Confirmed reuse revokes its token family.
+        Cookie is __Host-finsight_refresh (Secure, HttpOnly, SameSite=Lax, Path=/,
+        no Domain). CSRF requires a session-bound synchronizer token and exact
+        Origin validation. Concurrent-refresh recovery remains an operational
+        implementation detail requiring failure tests.
       security:
         - refreshCookie: []
       parameters:
@@ -303,9 +317,10 @@ paths:
       summary: Revoke the current refresh session
       description: |
         Revokes the current refresh-token family/session and clears the refresh
-        cookie. The already-issued access token expires according to its
-        approved lifetime; sensitive-operation revocation checks are governed
-        by the security contract. CSRF requirements must be approved.
+        cookie. The already-issued access token expires within 10 minutes.
+        The refresh cookie is expired using matching __Host- cookie attributes.
+        This cookie-authenticated mutation requires the session-bound CSRF token
+        and exact Origin validation.
       security:
         - refreshCookie: []
       parameters:
@@ -322,6 +337,40 @@ paths:
               schema: { type: string, const: no-store }
         '403':
           description: CSRF validation failed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /auth/csrf:
+    get:
+      tags: [Session]
+      operationId: getCsrfToken
+      summary: Obtain a CSRF token for the current refresh session
+      description: |
+        Requires the refresh cookie and an allowed same-origin request. Returns
+        a session-bound synchronizer token for Angular to hold in memory and
+        send as X-CSRF-Token on refresh/logout. The response is non-cacheable.
+        Origin validation is enforced server-side. This bootstrap read does not
+        mutate session state and does not require an existing CSRF token.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: CSRF token for the current refresh session.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [csrfToken]
+                properties:
+                  csrfToken: { type: string, minLength: 32 }
+        '401':
+          description: Refresh session missing, invalid or expired.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
@@ -359,20 +408,21 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: RS256 JWT; 10-minute expiry; validate issuer, audience, signature, exp and nbf; signing keys rotate with kid and overlap.
     refreshCookie:
       type: apiKey
       in: cookie
-      name: finsight_refresh
+      name: __Host-finsight_refresh
       description: |
-        Provisional cookie name for review. The intended cookie is Secure,
-        HttpOnly and narrowly scoped to the authentication routes. Exact Path,
-        SameSite, Domain policy and CSRF mechanism require explicit security
-        approval before the cookie contract is frozen.
+        Approved policy: Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain.
+        Browser support for the __Host- prefix enforces host-only scope. The
+        cookie is used only for refresh-session operations; it is not readable
+        by JavaScript.
     setupContinuation:
       type: apiKey
       in: header
       name: X-Setup-Continuation
-      description: Opaque high-entropy setup-only secret; hash at rest, never log.
+      description: Opaque high-entropy setup-only secret; 24-hour expiry; hash at rest; never log; grants setup submission and provisioning-status polling only.
   parameters:
     NoStore:
       name: Cache-Control
@@ -383,9 +433,9 @@ components:
     CsrfToken:
       name: X-CSRF-Token
       in: header
-      required: false
-      schema: { type: string }
-      description: Proposed header; mandatory behavior and token issuance model require security approval.
+      required: true
+      schema: { type: string, minLength: 32 }
+      description: Mandatory session-bound synchronizer token for cookie-authenticated state-changing operations; exact token encoding is implementation-defined.
   schemas:
     RegistrationRequest:
       type: object
@@ -398,7 +448,9 @@ components:
         password:
           type: string
           writeOnly: true
-          description: Password policy and maximum length require security approval.
+          minLength: 15
+          maxLength: 1024
+          description: Minimum 15 characters for password-only authentication; accept spaces and Unicode, block common/expected/compromised passwords, do not impose character-class composition rules, and never silently truncate. Support at least 128 characters.
     GenericAccepted:
       type: object
       additionalProperties: false
@@ -417,7 +469,7 @@ components:
         setupContinuationToken:
           type: string
           writeOnly: true
-          description: Opaque high-entropy secret; exact TTL and delivery security unresolved.
+          description: Opaque high-entropy secret; 24-hour expiry; hash at rest; never log or place in URLs/browser persistent storage.
         expiresAt:
           type: string
           format: date-time
@@ -467,7 +519,7 @@ components:
       properties:
         accessToken:
           type: string
-          description: Short-lived JWT; exact lifetime and claims require security approval.
+          description: RS256 JWT with 10-minute expiry; audience-restricted and minimal claims; held in Angular memory only.
         tokenType:
           type: string
           const: Bearer
