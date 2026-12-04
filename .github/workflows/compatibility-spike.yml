@@ -68,8 +68,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.15.0
-          cache: npm
-          cache-dependency-path: validation/compatibility-spike/frontend/package-lock.json
       - name: Verify Node and npm
         run: |
           node --version
@@ -78,7 +76,7 @@ jobs:
       - name: Install and build Angular
         working-directory: validation/compatibility-spike/frontend
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
       - name: Run Playwright browser smoke test
         working-directory: validation/compatibility-spike/frontend
