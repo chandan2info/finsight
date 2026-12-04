@@ -49,6 +49,7 @@ Identity/Workspace business flows, financial APIs, production schemas, event top
 - [Backend module and Java naming conventions](docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md)
 - [Project-wide backend and frontend coding standards](docs/engineering/ENGINEERING-CODING-STANDARDS.md)
 - [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
+- [Phase 2 Identity/Workspace API contract review](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md)
 
 ### Backend developer guide
 
