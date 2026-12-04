@@ -89,3 +89,16 @@ Read the complete `docs/architecture/FinSight_Product_Architecture_Blueprint.md`
 - Remaining Phase 1 gates: clean-checkout reproducibility and documented setup, applicable Angular shell/routing acceptance, runtime health/structured logging/correlation/OpenTelemetry conventions and evidence, WP-04 contract workflow confirmation, Library blueprint reconciliation, and explicit product-owner acceptance.
 - Phase 2 review checklist: `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md`. It is preparation only; no Phase 2 production implementation is authorised.
 - PR #7 remains open and draft. Keep it unmerged until Phase 1 acceptance and explicit owner approval.
+
+
+## Phase 1 acceptance evidence review — 4 December 2026
+
+- Re-inspected the Angular shell, package lock, backend parent POM, Compose configuration, README and CI workflow.
+- Runs `47374796357` (push) and `47374808623` (PR) passed all four jobs on the previously inspected head: backend, frontend, hygiene and infrastructure, including Compose runtime readiness, named volumes and restart recovery.
+- Added `docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md` and linked it from the repository README. It defines future service health/readiness, structured logs, W3C trace context, correlation IDs and OpenTelemetry expectations; it does not claim runtime instrumentation exists.
+- The isolated OpenTelemetry OTLP export compatibility probe passed previously in run `47300369620`.
+- Current Angular application remains a neutral single-root shell with no Angular Router package/routes. This is an explicit open Phase 1 acceptance item; no business journeys or speculative routes were added.
+- Runtime health/logging/tracing implementation remains deferred until an approved runnable service exists. No generic platform runtime or placeholder services should be introduced.
+- CI demonstrates reproducible clean-runner commands; manual setup on the user's macOS host has not been performed in this session.
+- Phase 1 acceptance baseline now records each verified item and open gap. Library blueprint reconciliation (Library v1.1 vs GitHub v1.2) and product-owner acceptance remain open.
+- Phase 1 must not be marked accepted and Phase 2 production implementation must not begin until the product owner resolves the remaining acceptance items and explicitly accepts the foundation.
