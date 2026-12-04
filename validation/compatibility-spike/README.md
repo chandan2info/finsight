@@ -1,38 +1,34 @@
 # WP-03 Compatibility Spike (non-production)
 
-This folder is an isolated proof project for the technology candidates in the FinSight architecture blueprint. It is not a production service template and must not be copied into production without a separate architecture and security review.
+This isolated proof project validates a conservative, explicitly pinned candidate stack for FinSight. It is not a production service template.
 
-## What the CI workflow checks
+## Candidate matrix under test
 
-### Backend job
-- Java 25 and Maven 3.10.2 in a pinned Maven/Eclipse Temurin container.
-- Generates and executes Maven Wrapper pinned to Maven 3.10.2.
-- Spring Boot 4.2.0 application startup.
-- Spring Cloud 2026.0.0 BOM and Gateway 5.1.0 route registration.
-- Gateway health endpoint responds successfully.
-- PostgreSQL 18 starts as an ephemeral GitHub Actions service.
-- Flyway applies the versioned SQL migration.
-- RabbitMQ 4.4 starts as an ephemeral GitHub Actions service.
-- Spring AMQP sends and receives a message using the RabbitMQ 0.9.1 integration.
+- Java 25 LTS.
+- Spring Boot 4.1.3 with Spring Cloud 2025.1.2 / Gateway 5.0.2.
+- Maven 3.10.2 with Maven Wrapper.
+- Angular 22.2.7 packages, TypeScript 6.0.0, RxJS 7.8.2.
+- Node.js 24.15.0.
+- PostgreSQL 17.12.
+- RabbitMQ 4.4; Spring Boot 4.1.3 `spring-boot-starter-amqp` exercises classic AMQP 0.9.1.
+- Flyway via the Spring Boot Flyway starter and PostgreSQL database module.
+- Playwright 1.57.0.
 
-### Frontend job
-- Node 24.15.0.
-- Angular 22.3.2 and TypeScript 6.0.0 dependency install and production build.
-- Playwright 1.57.0 runs a Chromium smoke test against the built Angular page.
+This is a selective maturity strategy, not a blanket downgrade. Java 25 and Node 24 are retained. RabbitMQ 4.4 is retained because its support horizon is longer than 4.3. Angular remains on supported major 22 but uses stable 22.2 patch line. PostgreSQL moves to mature 17. Spring Boot / Spring Cloud move together to the previous compatible GA train.
 
-## Run
+## CI checks
 
-Open GitHub Actions → **WP-03 Compatibility Spike** → **Run workflow**, or open/update a pull request that changes files in this spike or its workflow.
+Backend: Java 25, Maven 3.10.2, Spring Boot 4.1.3 startup/health, Spring Cloud 2025.1.2 Gateway route, PostgreSQL 17.12 Flyway migration, RabbitMQ 4.4 publish/consume.
 
-## Important limitations
+Frontend: Node 24.15.0, Angular 22.2.7 / TypeScript 6.0.0 production build, Playwright 1.57.0 Chromium smoke test.
 
-- The workflow tests a small representative application only; it does not validate every production concern.
-- It does not validate authentication, gateway JWT policy, rate limiting, TLS, production topology, resilience, load, observability export, or deployment.
-- PostgreSQL and RabbitMQ credentials are disposable CI-only values.
-- No production database, secrets, account data, or cloud resource is accessed.
-- The CI Maven wrapper is generated during the run and exercised; this spike does not yet establish the repository-wide Maven parent or service module layout.
-- A passing run is evidence for this selected compatibility slice, not approval to lock all technology patch versions or start full implementation.
+## Reproducibility gates
 
-## Expected output
+- Exact direct dependency versions are pinned.
+- Commit `package-lock.json` and use `npm ci` before treating the frontend build as reproducible. This remains open until the lockfile is committed.
+- Maven Wrapper distribution is pinned and exercised.
+- Prefer immutable container image digests before production.
 
-A successful workflow has two green jobs: backend integration smoke tests and frontend build/browser smoke test. If a job fails, inspect the exact GitHub Actions log and fix only the failure within this isolated scope.
+## Limitations
+
+This representative slice does not validate authentication, JWT policy, rate limiting, TLS, production topology, resilience, load, observability export, deployment, Testcontainers 2.x, or all production dependencies. A passing run is evidence only for this slice, not production approval.
