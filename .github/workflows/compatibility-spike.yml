@@ -54,9 +54,12 @@ jobs:
           mvn -version
           test "$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version =/ {print $3}')" = "25"
           test "$(mvn -version | awk '/Apache Maven/ {print $3}')" = "3.10.2"
-      - name: Build and run integration smoke tests
+      - name: Generate and exercise Maven Wrapper
         working-directory: validation/compatibility-spike/backend
-        run: mvn --batch-mode --no-transfer-progress verify
+        run: |
+          mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dmaven=3.10.2
+          ./mvnw --batch-mode --no-transfer-progress -version
+          ./mvnw --batch-mode --no-transfer-progress verify
 
   frontend:
     name: Angular 22 / TypeScript 6 / Playwright
