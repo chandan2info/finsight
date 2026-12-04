@@ -152,7 +152,7 @@ The event payloads intentionally do not contain email address or financial data.
 - Enable format assertions for UUID and date-time in the validator configuration.
 - Positive fixtures for each event payload.
 - Negative fixtures: missing required field, extra field, invalid UUID, invalid timestamp, wrong workspace type.
-- Validate the shared envelope separately once its schema is approved.
+- Validate `contracts/events/common/event-envelope.v1.schema.json` using a Draft 2020-12 validator with UUID and date-time format assertions enabled; validate each event payload against its corresponding versioned payload schema.
 - Verify producer/consumer event name, version, payload and routing-key compatibility.
 
 ### Identity tests
