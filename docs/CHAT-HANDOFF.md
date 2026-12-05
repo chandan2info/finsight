@@ -465,3 +465,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Platform Foundation CI run 47442372960 passed all four jobs on the same head: backend, frontend, hygiene and infrastructure. The first backend attempt failed only on the transient Maven Wrapper SHA-256 check; retrying that failed job passed. No wrapper configuration or source change was needed.
 - PR #7 remains open and draft, not merged. The PR body records API-01–API-13 approval and the CI evidence.
 - Next gated work: Identity/Workspace service-owner review, logical database/data ownership contracts and migration ordering, broker operational decisions, frontend UX/state designs, then executable lifecycle/failure/security acceptance. No production implementation is authorized until all applicable gates are approved.
+
+
+## 27. Identity/Workspace database contract revision 1.1 — 5 December 2026
+
+- Continued after explicit API-01–API-13 approval. Inspected the canonical blueprint v1.2, WP-04 provisioning contract, existing `WP-04-DATABASE-CONTRACTS.md`, approved Identity/Workspace OpenAPI contracts and Phase 2 gate matrix.
+- Found and corrected two important persistence/API mismatches in the proposal: the old `users.email` unique field did not separately preserve display form versus API-02 canonical identity; and `display_name NOT NULL` conflicted with API-01 email/password-only registration. Revision 1.1 now uses `email` display + `email_canonical` unique, and makes display name optional/legacy with no synthetic backfill.
+- Added the approved 24-hour verification/setup token lifecycle and resend invalidation; added Identity-owned registration/setup idempotency persistence for API-09; expanded refresh sessions into token-family/token-generation lineage with encrypted same-nonce lost-response recovery proposal for API-11; aligned Workspace first-slice constraints to PERSONAL/OWNER and ACTIVE/SUSPENDED/ARCHIVED.
+- Added DB-01–DB-10 product-owner review decisions and migration-safety requirements. Exact refresh grace duration/recovery encryption/key custody, operational retention, email canonicalization implementation pin/collision remediation and supported ISO/name validation remain open.
+- No executable SQL, Flyway migrations, service modules, database roles or production endpoints were created. Backend remains parent-only; there are no service Flyway baselines or deployed schemas to inspect. This is a logical contract proposal only.
+- Next approval request: product owner to approve or amend DB-01 through DB-10. After approval, obtain service-owner review, then freeze the logical schema and only then author migrations after service modules and their Flyway baseline strategy are created/reviewed.
