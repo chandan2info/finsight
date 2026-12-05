@@ -481,3 +481,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Final DB contract detail: the refresh-session family row now owns lifetime/revocation state while `refresh_session_tokens` stores each generation; any future migration from the blueprint's single `user_sessions.refresh_token_hash` must preserve active sessions. Idempotency HMAC key versions must remain available for the full 24-hour replay window.
 
 - CI evidence for the database-contract documentation revision: PR Contract Validation run `47499084142` passed on head `d265800eb677da4b62be5d6d1dd8a14da5ca8626`; Platform Foundation CI run `47499084134` passed backend, frontend, hygiene and infrastructure on the same head. These checks validate repository foundations/contracts, not production database migrations or service behavior.
+
+
+## 28. WP-04 database contract approved — 5 December 2026
+
+- Product owner explicitly approved DB-01 through DB-10 exactly as proposed in `docs/architecture/WP-04-DATABASE-CONTRACTS.md` revision 1.1.
+- Approval is recorded in the database contract and Phase 2 gate matrix. The logical database baseline is approved; it is not service-owner sign-off, production implementation authorization, or evidence of deployed schemas.
+- Next required gate: Identity/Workspace service-owner review covering table ownership, local transaction boundaries, constraints/indexes, idempotency concurrency, refresh-token recovery threat model, inbox/outbox processing and retention dependencies.
+- Keep unresolved API-11 recovery grace duration, recovery encryption/key custody/rotation, outbox/inbox/quarantine/audit retention, canonicalization library/version and collision remediation, supported ISO allowlists, database roles and backup/RPO/RTO open for the relevant threat/operations reviews.
+- No executable SQL, Flyway migrations, production services, database roles or endpoints were created. Backend remains parent-only with no service Flyway baselines.
+- PR #7 remains open, draft and unmerged. Do not mark ready or merge without explicit approval.
