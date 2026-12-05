@@ -1,6 +1,6 @@
 # WP-04 — Identity and Workspace Database Contracts
 
-**Status:** Revised logical database contract proposal — API-01–API-13 reconciliation pending explicit database-contract approval  
+**Status:** Product-owner approved logical database contract baseline (DB-01–DB-10 approved 5 December 2026); Identity/Workspace service-owner review pending  
 **Revision:** 1.1  
 **Date:** 5 December 2026  
 **Parent:** `WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
@@ -412,9 +412,9 @@ API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision al
 6. **API-04/API-05 Workspace constraints:** constrain the first slice to PERSONAL workspaces and OWNER memberships; workspace status values are ACTIVE/SUSPENDED/ARCHIVED. No membership mutation/invitation/Family/Business schema is added.
 7. **Outbox/inbox ownership:** each service retains its own tables, event IDs, transaction boundaries and Flyway history. No shared table or cross-service foreign key is introduced.
 
-### DB decisions requiring product-owner review
+### Approved database decisions — DB-01 through DB-10
 
-| Decision | Proposed database rule | Why it matters |
+| Decision | Approved database rule | Why it matters |
 |---|---|---|
 | DB-01 Email storage | `email` stores display form; `email_canonical` stores canonical account key with unique constraint | Aligns persistence with API-02 without losing submitted form |
 | DB-02 Display name | No required display name at registration; legacy column nullable/unused in first slice | Aligns database with API-01 and prevents invented profile data |
@@ -430,14 +430,21 @@ API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision al
 ### Implementation blockers intentionally retained
 
 - The repository backend remains a parent-only Maven project; Identity and Workspace service modules, deployed databases, schema baselines and Flyway histories do not yet exist. The proposed table shapes therefore cannot be reconciled to actual JPA mappings or deployed schemas yet.
-- Do not create executable SQL, Flyway migration files, service modules or database roles until the DB decisions are approved and the service module/bootstrap sequence is reviewed.
+- Do not create executable SQL, Flyway migration files, service modules or database roles until Identity/Workspace service-owner review is complete and the service module/bootstrap sequence is reviewed.
 - The exact API-11 retry grace duration, recovery-ciphertext retention, encryption algorithm/key custody and key rotation remain open.
 - Outbox/inbox/quarantine/audit retention, supported ISO allowlists, workspace display-name validation, database grants and backup/RPO/RTO remain open operational/security decisions.
 - Email canonicalization implementation library/version and collision remediation must be pinned before the migration is authored.
 - Identity email-delivery dispatch integration must be specified so the email is sent only after the registration/resend transaction commits; no unapproved event type or direct cross-service write is introduced.
 
-**Requested decision:** approve DB-01 through DB-10 as the logical database baseline, or identify changes. Approval will freeze the logical design only; it will not authorize executable migrations or production implementation.
+**Approval record (5 December 2026):** The product owner explicitly approved DB-01 through DB-10 as proposed. This freezes the logical database baseline at revision 1.1, subject to the service-owner review and explicitly retained implementation blockers below. It does not authorize executable migrations or production implementation.
 
 ## 9. Implementation boundary
 
 This document is a detailed database contract and migration specification only. It does not add executable Flyway SQL, alter a running database, or implement Identity/Workspace services. SQL migrations may be authored only after the current service code and schema baseline have been inspected and the migration plan reviewed.
+
+
+## 10. Approval and next gate
+
+- DB-01–DB-10: **approved by the product owner on 5 December 2026**, exactly as proposed in revision 1.1.
+- Next: Identity and Workspace service-owner review of table ownership, local transaction boundaries, indexes/constraints, idempotency concurrency, refresh-token recovery threat model, outbox/inbox semantics and retention dependencies.
+- The approved logical baseline is not executable SQL and is not a service-owner sign-off. Keep the unresolved API-11 recovery grace/key lifecycle and operational retention decisions open until threat/operations review.
