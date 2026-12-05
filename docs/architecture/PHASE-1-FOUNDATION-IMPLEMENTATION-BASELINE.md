@@ -1,6 +1,6 @@
 # FinSight Phase 1 — Repository, Build, CI and Foundation Acceptance Baseline
 
-**Status:** Proposed for product-owner review  
+**Status:** Approved for Phase 1 implementation (4 December 2026)  
 **Date:** 4 December 2026  
 **Applies to:** Phase 1 — Repository and Platform Foundation  
 **Governing sources:** Architecture Blueprint v1.2, approved ADRs, approved event contracts, Phase-wise Development Execution Plan, and the locked technology matrix.
@@ -54,6 +54,7 @@ The compatibility workflow passed its recorded CI slice (run `47300642537`). Thi
 - Docker Compose is the local development entry point for PostgreSQL and RabbitMQ.
 - Use the locked PostgreSQL 17.12 and RabbitMQ 4.4 line.
 - Health checks must gate dependent service startup; persist local data in named volumes and document a safe reset procedure.
+- CI must execute the Compose stack, wait for both services to become healthy, verify PostgreSQL/RabbitMQ readiness and named volumes, exercise restart recovery, and tear down resources.
 - Provide `.env.example` with placeholders only. Never commit credentials, API keys, certificates, or production endpoints.
 - Local service database identities must be separate by service when service databases are introduced; no shared superuser application credentials.
 - No production cloud resources, Kubernetes, public endpoints, or external financial-data provider integration in Phase 1.
@@ -95,11 +96,12 @@ Out of scope: production registration/login, Workspace provisioning, financial C
 ### Local infrastructure
 - [ ] Docker Compose starts PostgreSQL and RabbitMQ reproducibly.
 - [ ] Container health checks pass before dependent use.
+- [ ] CI verifies PostgreSQL/RabbitMQ readiness, named volumes and restart recovery.
 - [ ] Local data persistence and reset instructions are documented.
 - [ ] No real secrets are committed.
 
 ### CI and contracts
-- [ ] Pull-request CI runs backend compile/tests, frontend install/build/tests, contract validation and repository hygiene.
+- [ ] Pull-request CI runs backend compile/tests, frontend install/build/tests, contract validation, infrastructure startup/readiness checks and repository hygiene.
 - [ ] Existing WP-04 OpenAPI/JSON Schema validation remains green.
 - [ ] CI uses least-privilege permissions and committed lockfiles.
 - [ ] Failure logs are actionable and do not expose secrets.
@@ -116,6 +118,55 @@ Out of scope: production registration/login, Workspace provisioning, financial C
 ## 9. Phase 0 remaining closure items
 
 - [ ] Reconcile ChatGPT Library blueprint with GitHub `master` v1.2 and verify content/version.
-- [ ] Approve this Phase 1 repository/build/CI/foundation baseline.
-- [ ] Approve the Phase 1 acceptance checklist and entry/exit evidence.
+- [x] Approve this Phase 1 repository/build/CI/foundation baseline (4 December 2026).
+- [x] Approve the Phase 1 acceptance checklist and entry/exit evidence (4 December 2026).
 - [x] Lock the technology compatibility matrix (product-owner approval 4 December 2026).
+
+
+## 10. Verified acceptance evidence update — 4 December 2026
+
+Latest branch validation was executed by GitHub Actions from a clean checkout at commit `7d15dc38afe0584c9f8e201049156d5a10aa3ccf`:
+
+- Run `47374796357` (push) and run `47374808623` (pull request) both completed successfully.
+- Backend job passed using the committed Maven Wrapper and parent build.
+- Frontend job passed `npm ci`, Angular production build and the foundation shell test.
+- Hygiene job passed the configured diff whitespace and committed-local-`.env` checks.
+- Infrastructure job passed Compose config validation, PostgreSQL/RabbitMQ startup and readiness, named-volume verification, restart/health recovery and teardown.
+- These checks provide clean-runner reproducibility evidence for the commands exercised by CI. A separate manual developer-machine setup on macOS has not been observed in this session.
+
+### Acceptance status after CI
+
+| Acceptance item | Status | Evidence / limitation |
+|---|---|---|
+| Maven Wrapper and parent build | Verified in CI | Backend job success |
+| Frontend clean install/build/test | Verified in CI | `npm ci`, `ng build`, `node --test` success |
+| Compose configuration and runtime readiness | Verified in CI | PostgreSQL and RabbitMQ ready |
+| Named volumes and restart recovery | Verified in CI | Infrastructure job success |
+| Clean checkout execution | Verified for CI commands | GitHub Actions checkout and all jobs passed |
+| Neutral Angular foundation shell | Verified | Shell test passes; no business journeys |
+| Angular route foundation | Verified in CI | Minimal Angular Router with neutral home route and wildcard not-found route; tests cover router bootstrap and route definitions; no product journeys added |
+| Local developer setup documentation | Partially verified | README and infrastructure commands exist; macOS developer-run not observed here |
+| Health/logging/correlation conventions | Documented | See `PLATFORM-OBSERVABILITY-CONVENTIONS.md` |
+| Runtime health/logging/correlation wiring | Deferred | No runnable business service exists in the parent-only backend |
+| OpenTelemetry compatibility | Verified in isolated spike | OTLP/HTTP protobuf export test passed in run `47300369620`; not production instrumentation |
+| Production observability deployment | Open / out of scope | Collector, sampling, retention, alerting and access controls require deployment decisions |
+| WP-04 contract validation | Previously verified | Run `47362643036` passed OpenAPI and JSON Schema validation; no WP-04 contract changes in this acceptance update |
+| Library blueprint reconciliation | Open | Library v1.1 versus GitHub v1.2 remains unresolved |
+| Product-owner Phase 1 acceptance | Pending | Requires owner review of this evidence and remaining open items |
+
+The minimal non-business route foundation is now implemented and verified. It contains only a neutral home route and wildcard not-found route. Authentication, workspace provisioning, financial feature pages and product navigation remain separately gated by approved contracts and UX designs.
+
+The observability convention document specifies future service expectations without pretending that runtime instrumentation exists. Do not add a generic executable platform runtime or placeholder microservices to satisfy runtime checks.
+
+**Phase 1 is not yet declared accepted.** The product owner must review the remaining open items and explicitly accept the foundation before Phase 2 business implementation.
+
+
+### 11. Minimal Angular route foundation — verified 4 December 2026
+
+- Added the approved Angular Router dependency at the locked Angular version 22.2.7.
+- Root application now hosts a `RouterOutlet`; the route table maps the empty path to the neutral platform landing shell and all unknown paths to a not-found page.
+- Not-found page includes a router link back to the platform home.
+- Node tests cover router bootstrap, both route entries and the absence of authentication/workspace/product journeys in this foundation slice.
+- CI run `47381691075` passed all four push jobs on commit `73c20a1c08806afe55f50cccfe45314e86705098`, including `npm ci`, Angular production build and both frontend tests.
+- PR run `47381703840` passed all four jobs after retrying a transient Maven Wrapper checksum failure in its backend job. The retry passed without a backend source change. Review the final job status before relying on this as PR evidence.
+- This completes the routing foundation requirement only; it does not constitute product journey or frontend UX acceptance.

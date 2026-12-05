@@ -127,14 +127,95 @@ def main() -> None:
     else:
         raise AssertionError("eventType/eventVersion mismatch unexpectedly passed")
 
-    openapi_path = ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml"
-    openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
-    validate(openapi)
+    openapi_paths = [
+        ROOT / "contracts" / "openapi" / "identity-wp04-setup.yaml",
+        ROOT / "contracts" / "openapi" / "identity-v1.yaml",
+        ROOT / "contracts" / "openapi" / "workspace-v1.yaml",
+    ]
+    for openapi_path in openapi_paths:
+        openapi = yaml.safe_load(openapi_path.read_text(encoding="utf-8"))
+        validate(openapi)
+        assert isinstance(openapi.get("paths"), dict) and openapi["paths"], (
+            f"{openapi_path.name}: OpenAPI paths must be a non-empty mapping"
+        )
+        # Validate every local JSON Pointer reference, including nested component refs.
+        def walk_refs(node):
+            if isinstance(node, dict):
+                ref = node.get("$ref")
+                if isinstance(ref, str) and ref.startswith("#/"):
+                    target = openapi
+                    for token in ref[2:].split("/"):
+                        token = token.replace("~1", "/").replace("~0", "~")
+                        assert isinstance(target, dict) and token in target, (
+                            f"{openapi_path.name}: unresolved local reference {ref}"
+                        )
+                        target = target[token]
+                for value in node.values():
+                    walk_refs(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk_refs(value)
+
+        walk_refs(openapi)
+        schemas = openapi.get("components", {}).get("schemas", {})
+        assert isinstance(schemas, dict) and schemas, (
+            f"{openapi_path.name}: components.schemas must be a non-empty mapping"
+        )
+        assert all(isinstance(schema, dict) for schema in schemas.values()), (
+            f"{openapi_path.name}: every component schema must be an object"
+        )
+        if openapi_path.name in {"identity-v1.yaml", "workspace-v1.yaml"}:
+            assert openapi.get("x-contract-status") == "product-owner-approved-pending-service-owner-review", (
+                f"{openapi_path.name}: product-owner API approval status must be explicit"
+            )
+            problem_schema = schemas.get("ProblemDetails", {})
+            assert {"type", "title", "status", "code", "traceId"}.issubset(
+                set(problem_schema.get("required", []))
+            ), f"{openapi_path.name}: RFC 9457 ProblemDetails contract is incomplete"
+        if openapi_path.name == "identity-v1.yaml":
+            for operation_path in ("/auth/register", "/auth/setup"):
+                params = openapi["paths"][operation_path]["post"].get("parameters", [])
+                assert any(p.get("$ref") == "#/components/parameters/IdempotencyKey" for p in params), (
+                    f"identity-v1.yaml: {operation_path} must require Idempotency-Key"
+                )
+            assert "RefreshRequestNonce" in openapi["components"]["parameters"]
+        if openapi_path.name == "workspace-v1.yaml":
+            required_schemas = {"WorkspaceListResponse", "WorkspaceSummary", "WorkspaceDetails", "ProblemDetails"}
+            assert required_schemas.issubset(schemas), (
+                "workspace-v1.yaml: missing required component schemas "
+                + ", ".join(sorted(required_schemas - set(schemas)))
+            )
+            detail = schemas["WorkspaceDetails"]
+            required_detail_fields = {
+                "workspaceId", "displayName", "workspaceType", "baseCurrency",
+                "countryCode", "membershipRole", "status", "createdAt"
+            }
+            assert required_detail_fields.issubset(set(detail.get("required", []))), (
+                "workspace-v1.yaml: WorkspaceDetails required fields are incomplete"
+            )
+            detail_properties = detail.get("properties", {})
+            assert detail_properties.get("baseCurrency", {}).get("pattern") == "^[A-Z]{3}$", (
+                "workspace-v1.yaml: WorkspaceDetails.baseCurrency must use ISO 4217 code pattern"
+            )
+            assert detail_properties.get("countryCode", {}).get("pattern") == "^[A-Z]{2}$", (
+                "workspace-v1.yaml: WorkspaceDetails.countryCode must use ISO 3166-1 alpha-2 pattern"
+            )
+            assert detail_properties.get("workspaceType", {}).get("const") == "PERSONAL", (
+                "workspace-v1.yaml: first-slice WorkspaceDetails.workspaceType must be PERSONAL"
+            )
+            assert "/workspaces" in openapi["paths"] and "get" in openapi["paths"]["/workspaces"], (
+                "workspace-v1.yaml: list workspaces operation is required"
+            )
+            list_response = openapi["paths"]["/workspaces"]["get"]["responses"]["200"]
+            list_ref = list_response["content"]["application/json"]["schema"].get("$ref")
+            assert list_ref == "#/components/schemas/WorkspaceListResponse", (
+                "workspace-v1.yaml: list endpoint must reference WorkspaceListResponse"
+            )
 
     print("PASS: Draft 2020-12 schema meta-validation (4 schemas)")
     print("PASS: UUID/date-time format assertions and positive/negative payload fixtures")
     print("PASS: envelope structure and eventType/eventVersion semantic invariant")
-    print("PASS: OpenAPI 3.1 contract validation")
+    print(f"PASS: OpenAPI 3.1 validation ({len(openapi_paths)} contracts)")
 
 
 if __name__ == "__main__":

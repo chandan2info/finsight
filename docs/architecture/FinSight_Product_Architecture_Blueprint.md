@@ -1659,9 +1659,23 @@ not proof that implementation or compatibility testing has occurred.
 -   Retention periods, deletion grace periods, legal-hold rules, and backup
     expiry remain open pending legal and operational review.
 
-### 24.5 Technology version candidates (not yet locked)
+### 24.5 Approved and locked technology baseline (4 December 2026)
 
-A conservative, supported candidate matrix is under executable validation. Prefer mature supported patch releases, official compatibility matrices, exact dependency pins and controlled upgrades rather than mechanically downgrading every component. Candidate versions: Java 25 LTS; Spring Boot 4.1.3; Spring Cloud 2025.1.2 / Gateway 5.0.2; Maven 3.10.2 with Maven Wrapper; Angular 22.2.7; Node 24.15.0; TypeScript 6.0.3; PostgreSQL 17.12; RabbitMQ 4.4.x; Spring AMQP 4.1.3 using classic AMQP 0.9.1; Flyway; JUnit 5; Spring Boot Test; Testcontainers; and Playwright 1.57.0. Java 25, Node 24 and RabbitMQ 4.4 are intentionally retained; PostgreSQL 17 and the previous compatible Spring Boot / Cloud train are selected for maturity. Angular remains on supported major 22 but uses stable 22.2 patch line. These are candidates, not locked production versions.
+The product owner approved and locked the following matrix for Phase 1 scaffolding on 4 December 2026. This lock does not certify production readiness; changes require an impact-reviewed explicit decision.
+
+- Java 25 LTS.
+- Spring Boot 4.1.3.
+- Spring Cloud 2025.1.2 / Gateway 5.0.2.
+- Maven 3.10.2 with Maven Wrapper.
+- Angular 22.2.7; TypeScript 6.0.3; RxJS 7.8.2.
+- Node.js 24.15.0.
+- PostgreSQL 17.12.
+- RabbitMQ 4.4.x.
+- Spring AMQP 4.1.3 using classic AMQP 0.9.1.
+- Flyway via the Spring Boot starter and PostgreSQL module.
+- Playwright 1.57.0.
+
+Use the exact versions/lines recorded in `docs/architecture/TECHNOLOGY-COMPATIBILITY-VALIDATION.md`. The approved matrix is for Phase 1 scaffolding; broader production security, resilience, observability, load and deployment validation remain separate gates.
 
 ### 24.5.1 WP-03 maturity comparison and compatibility assessment (4 December 2026)
 

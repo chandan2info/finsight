@@ -266,7 +266,7 @@ The product owner approved mandatory phase-wise backend and frontend readiness g
 
 See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detailed gate and checklist.
 
-**Current position (updated 4 December 2026):** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is merged. The technology matrix is explicitly approved and locked. Production application code and live business workflows have not started. Phase 0 remains open for Library blueprint reconciliation and approval of Phase 1 build/repository/CI conventions and acceptance criteria.
+**Current position before Phase 1 foundation PR (superseded by §17 below):** Architecture and planning baseline established; WP-04 event/schema/OpenAPI validation is present; Phase-wise execution plan is merged. The technology matrix is explicitly approved and locked. Production application code and live business workflows have not started. Phase 0 remains open for Library blueprint reconciliation and approval of Phase 1 build/repository/CI conventions and acceptance criteria.
 
 
 ## 16. Phase-wise plan merge and next readiness work — 4 December 2026
@@ -275,5 +275,250 @@ See docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md §9 for the detai
 - The execution plan is approved for execution. Section 9 records the product-owner-approved phase-wise backend contract gate and frontend UI/UX design gate. These apply per phase; future-phase contracts/designs can be prepared in parallel.
 - The product owner explicitly approved and locked the candidate technology matrix on 4 December 2026. The recorded compatibility CI slice, including run `47300642537`, passed; broader production-readiness gates remain open.
 - Phase 0 remains open. Next: reconcile the Library blueprint with GitHub master v1.2; approve Phase 1 repository/build/CI conventions; use the approved locked technology baseline; then prepare the Phase 1 foundation implementation scope and acceptance checklist.
-- Phase 1 platform implementation has not started. No production services, production migrations, RabbitMQ topology or live workflows are claimed.
+- Phase 1 foundation implementation is now in progress on `feature/phase-1-platform-foundation` (PR #7). See §17 for verified branch/CI/acceptance status. No production business services, production migrations, live RabbitMQ domain topology or business workflows are claimed.
 - In parallel, finalise Phase 2 Identity/Workspace detailed API/database/security contracts and UI/UX designs. Do not begin Phase 2 business implementation until Phase 1 is accepted and both Phase 2 gates are approved.
+
+
+## 17. Phase 1 foundation implementation status — 4 December 2026
+
+**Active branch:** `feature/phase-1-platform-foundation`  
+**Pull request:** [#7 — feat: establish Phase 1 platform foundation](https://github.com/chandan2info/finsight/pull/7) (open, draft; intentionally not merged)  
+**Latest inspected head:** `00904ca53ee0e12c9f6df49c7dee98c08693d09a`  
+**Master baseline at inspection:** `a8d64b271072d4b3bf85493338d189ad2a07a0d6`
+
+### Verified implementation
+
+- Parent-only Maven build at `backend/pom.xml`; no generic runnable platform runtime and no empty business services.
+- Apache Maven Wrapper 3.3.4, Maven 3.10.2 distribution and wrapper JAR SHA-256 checksums.
+- Approved Spring Boot 4.1.3 / Spring Cloud 2025.1.2 dependency management and Java 25 compiler release.
+- Angular 22.2.7 foundation shell with TypeScript 6.0.3, RxJS 7.8.2 and committed npm lockfile.
+- Local PostgreSQL 17.12 and RabbitMQ 4.4.0 Compose definitions, health checks, named volumes and placeholder-only environment configuration.
+- Backend naming/module convention and Phase 1 acceptance baseline documented.
+- Foundation CI workflow with backend Maven verification, frontend `npm ci`/build/test and repository hygiene.
+
+### Latest observed CI
+
+GitHub Actions run `47372820334` completed successfully on the current PR head:
+- Backend: success.
+- Frontend install/build/test: success.
+- Hygiene: success.
+
+The workflow run does not prove Docker Compose startup/health, clean-host setup, or production readiness. Compose YAML/structure was reviewed, but Docker Engine/Compose were unavailable in the implementation environment. PR #7 has no submitted reviews or inline review threads in the inspected snapshot and remains a draft pending owner acceptance.
+
+### Remaining Phase 1 acceptance evidence
+
+- Clean-checkout reproducibility using documented prerequisites and commands.
+- Execute Compose on a host with Docker Engine/Compose and verify PostgreSQL/RabbitMQ readiness, persistence and reset behaviour.
+- Complete/document frontend shell and routing acceptance applicable to the approved foundation scope.
+- Demonstrate health/readiness, structured logging, correlation ID and validated OpenTelemetry conventions where included.
+- Confirm CI keeps the separate WP-04 contract validation workflow green.
+- Complete the Phase 1 acceptance checklist and record owner acceptance before Phase 2 implementation.
+
+The backend parent is intentionally parent-only. Independent service-module tests are not applicable until an approved business service module is introduced. Do not create placeholder services to satisfy this checklist.
+
+### Governance corrections
+
+- The Phase 1 repository/build/CI baseline and acceptance checklist are approved, and the technology matrix is locked. The old statement that these approvals are still pending is superseded.
+- Phase 0's remaining Library blueprint reconciliation is still open.
+- Phase 2 Identity/Workspace production implementation remains gated on final reviewed API/security contracts, inspected database baselines/migration plan, and approved frontend designs.
+- Successful email verification moves the Identity user to `PENDING_SETUP`; it does not itself publish `UserEmailVerified.v1`. The event is written only after post-verification setup values are validated/persisted. Preserve the approved WP-04 contract and six decisions.
+- Do not merge PR #7, promote it to ready, begin Phase 2 business services, or implement production workflows without satisfying the applicable acceptance/approval gates.
+
+### Next task
+
+Complete the remaining Phase 1 acceptance evidence and reconcile the canonical ChatGPT Library blueprint with GitHub blueprint v1.2. Then obtain explicit Phase 1 acceptance. Only after that, continue Phase 2 contract finalisation and its UI/UX gate; do not start Identity/Workspace production code until both are approved.
+
+
+## 18. Phase 1 infrastructure CI and Phase 2 gate matrix — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md` as a planning/review checklist for the next phase. It does not authorize production implementation.
+- Latest Phase 1 foundation CI run `47373997733` passed all four jobs: backend, frontend, hygiene and infrastructure.
+- The infrastructure job actually started PostgreSQL and RabbitMQ, verified service readiness, verified named persistent volumes, exercised restart/health recovery, and tore down the stack successfully.
+- Latest CI run: https://github.com/chandan2info/finsight/actions/runs/47373997733
+- This closes the previously unverified Compose runtime gate in CI. It does not by itself complete or accept Phase 1. Remaining evidence includes clean-checkout reproducibility/documented setup, applicable Angular shell/routing acceptance, runtime health/logging/correlation/OpenTelemetry documentation and validation, contract workflow confirmation, Library blueprint reconciliation, and explicit product-owner Phase 1 acceptance.
+- The Phase 2 gate matrix records the API, DB/migration, security/privacy, event/broker operations, frontend UX and E2E acceptance requirements. WP-04's approved lifecycle and six decisions remain unchanged.
+- Do not create production Identity/Workspace code, SQL migrations, live broker topology or frontend business journeys until Phase 1 is accepted and all applicable Phase 2 contract and UX gates are approved.
+- PR #7 remains open and draft; do not merge or mark ready without explicit approval.
+
+
+## 19. Phase 1 acceptance evidence review — 4 December 2026
+
+- Re-inspected the actual Angular app, package manifest/lockfile, backend parent POM, README, Compose file and foundation workflow.
+- CI run `47374796357` (push) and PR run `47374808623` both passed on head `7d15dc38afe0584c9f8e201049156d5a10aa3ccf`: backend Maven Wrapper verification, frontend `npm ci`/build/test, hygiene and full PostgreSQL/RabbitMQ Compose startup/readiness/volume/restart/teardown checks.
+- Added `docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md` to define future service health/readiness, structured logging, W3C trace context, application correlation and OpenTelemetry conventions. It explicitly distinguishes documented conventions and isolated OTLP compatibility evidence from production runtime instrumentation.
+- Updated README with architecture/engineering reference links.
+- Updated the Phase 1 baseline with evidence and remaining gaps.
+- Minimal Angular Router foundation now implemented: neutral home route, wildcard not-found route and return-home link. No product journeys, authentication screens or workspace provisioning were added. Push CI run `47381691075` passed all four jobs; PR run `47381703840` passed all four jobs after a transient Maven Wrapper checksum failure was retried successfully.
+- Runtime health/logging/tracing is deferred until an approved runnable service exists; do not add a generic runtime or placeholder microservices.
+- Manual setup on the user's macOS host has not been observed in this session. CI clean-checkout evidence is available but does not replace that local smoke check if required by the owner.
+- Library blueprint reconciliation remains open (Library v1.1 versus GitHub v1.2).
+- Phase 1 is not accepted yet. Product owner review and explicit acceptance remain required before Phase 2 production implementation.
+
+
+## 20. Blueprint reconciliation and final Phase 1 CI — 4 December 2026
+
+- Reconciled the GitHub canonical blueprint and ChatGPT Library copy. Both are version 1.2; the Library file was updated from version 4 to version 6 after refreshing metadata and applying an optimistic-version check.
+- Corrected the malformed WP-07 / WP-08 boundary in both copies, removed duplicated authentication-policy text, and aligned the approved locked technology baseline and WP-03 compatibility evidence.
+- Preserved the WP-04 implementation decisions and post-verification setup/database-contract sections. The repository remains the authoritative engineering source; future changes must be reflected in both copies after explicit product decisions.
+- GitHub blueprint reconciliation commit: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
+- Final push CI run `47376481745` and PR CI run `47376492601` passed all four jobs on that exact head: backend Maven verification; frontend `npm ci`, Angular production build and tests; hygiene; and PostgreSQL/RabbitMQ Compose runtime readiness, named-volume checks, restart recovery and teardown.
+- Current branch head at this review: `c0c769ddc1e97e7d110beb61ea6f4573f297e828`.
+- PR #7 remains open as a draft, not merged. Phase 1 has not been product-owner accepted. Remaining acceptance item: manual macOS setup evidence if the product owner requires it, plus explicit product-owner acceptance. Runtime health/logging/tracing remains deferred until an approved runnable service exists.
+
+
+## 21. Minimal Angular route foundation — 4 December 2026
+
+- Product owner approved proceeding with a minimal route shell after the Phase 1 review.
+- Added `@angular/router` 22.2.7, root `RouterOutlet`, `APP_ROUTES`, neutral `PlatformHomeComponent` and wildcard `NotFoundPageComponent`.
+- Updated frontend tests to assert router bootstrap, home and wildcard routes, and ensure this foundation does not introduce login, registration or workspace provisioning.
+- Updated frontend and root README guidance.
+- First frontend CI attempt caught an over-strict test regex; corrected the test. On commit `73c20a1c08806afe55f50cccfe45314e86705098`, push run `47381691075` passed all four jobs.
+- PR run `47381703840` passed frontend, hygiene and infrastructure. Its first backend attempt hit a Maven Wrapper checksum validation failure; retrying only that failed job succeeded. No backend source/configuration change was made.
+- Updated the Phase 1 acceptance baseline and Stage 0 status to mark the minimal routing gate verified. Product journeys remain separately gated.
+- Current branch must be rechecked after this documentation update and its CI run. Do not mark Phase 1 accepted or merge PR #7 without explicit product-owner approval.
+
+
+## 12. Phase 1 acceptance and engineering standards — 4 December 2026
+
+- The product owner explicitly accepted Phase 1 in the conversation on 4 December 2026. Record this as product-owner acceptance; do not imply that Phase 2 contracts, local macOS setup or production readiness have thereby been approved.
+- Phase 1 CI evidence remains: run `47373997733` passed backend, frontend, hygiene and Docker Compose infrastructure jobs, including PostgreSQL/RabbitMQ readiness, persistent volumes and restart recovery. Manual setup on the user's macOS host was not performed in this session.
+- The active branch remains `feature/phase-1-platform-foundation`; the foundation PR #7 remains open and draft, not merged. Do not merge or mark ready without explicit approval.
+- Added `docs/engineering/ENGINEERING-CODING-STANDARDS.md` to define project-wide Java/Spring Boot and Angular coding, package, dependency, documentation, testing and review conventions. The existing `docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md` remains authoritative for backend module/package naming and hexagonal layering.
+- The product owner approved the engineering coding standard on 4 December 2026. It is now mandatory for new Phase 2 code. It explicitly distinguishes target structure from current implementation: backend remains parent-only; frontend remains a minimal Angular shell with strict TypeScript enabled.
+- Root README links the new standard. Phase 2 production implementation remains gated by the Identity/Workspace API, database, security, messaging/operations and UX contracts plus executable test plans. Phase 1 acceptance does not waive those gates.
+- Next work: review and approve the engineering standard, then close Phase 2 gates in order. Do not create placeholder services or executable migrations to make the repository appear more complete.
+
+
+## 13. Phase 2 API contract drafting — 4 December 2026
+
+- Product owner approval of `docs/engineering/ENGINEERING-CODING-STANDARDS.md` is recorded; the standard is mandatory for new Phase 2 code.
+- Added proposed OpenAPI 3.1 Identity contract: `contracts/openapi/identity-v1.yaml`. It covers registration, resend verification, email verification, post-verification setup/status, login, refresh, logout and current Identity profile.
+- Added proposed OpenAPI 3.1 Workspace contract: `contracts/openapi/workspace-v1.yaml`. It covers authenticated workspace list/detail reads and caller membership context. Initial Personal workspace creation remains event-driven, not a client create endpoint.
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md` with service ownership, endpoint inventory, approved lifecycle invariants and unresolved product/security/API decisions.
+- Updated `validation/contracts/validate_wp04_contracts.py` to validate the original WP-04 setup proposal and both new OpenAPI documents. Contract validation run `47386315857` passed on head `51a5d82b95ef26cdfc9ab13d645fb6a84f5e7ce2`. The full Platform Foundation CI PR run `47386315902` also passed all four jobs on the same head.
+- Updated `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md` to reflect draft API contract artifacts and the remaining approval decisions.
+- No production service code, database migrations, gateway routes or live endpoints have been implemented.
+- Explicitly unresolved: registration/profile fields and email normalization; password policy/hash; verification and setup token TTLs; access/refresh token TTL/claims/key lifecycle; refresh cookie attributes and CSRF; rate limits/abuse controls; error format and idempotency; Workspace permission response, pagination and membership mutation scope; Gateway identity propagation; retention/privacy/audit policy.
+- Next: validate OpenAPI CI, review the draft contract decisions with the product owner/security, then finalize logical DB contracts and approved UX designs. Do not create production service modules until all applicable gates are approved.
+
+
+### Verified CI result for Phase 2 API proposals
+
+- Contract validation: [run 47386315857](https://github.com/chandan2info/finsight/actions/runs/47386315857) — passed; validates the four Draft 2020-12 event schemas/fixtures and all three OpenAPI 3.1 files.
+- Platform foundation PR CI: [run 47386315902](https://github.com/chandan2info/finsight/actions/runs/47386315902) — all four jobs passed: backend, frontend, hygiene and Compose infrastructure.
+- Push CI: [run 47386310321](https://github.com/chandan2info/finsight/actions/runs/47386310321) — passed.
+- All three runs correspond to head `51a5d82b95ef26cdfc9ab13d645fb6a84f5e7ce2`.
+- These results validate documents and foundation checks only. They do not approve the proposed APIs, execute business endpoints or certify production security.
+
+
+## 22. Phase 2 security decision recommendations — 4 December 2026
+
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md` as a proposed decision pack, not an approval record.
+- Covers password policy/hash, email verification and setup continuation, access JWT, asymmetric signing/key rotation, refresh rotation/reuse, cookie/CSRF, rate limiting/enumeration, MFA scope, TLS/CORS/Gateway trust, audit/privacy and threat-test scenarios.
+- Recommendations are based on current NIST SP 800-63B-4 and OWASP guidance. All SEC-01–SEC-16 decisions remain open pending explicit product-owner/security review.
+- Proposed lifetimes: verification 24h, setup continuation 24h, access token 10m, refresh idle 7d / absolute 30d. Proposed password-only minimum is 15 characters; Argon2id is recommended with OWASP's minimum parameters as a floor, subject to load benchmarking.
+- Recommended refresh cookie is `__Host-finsight_refresh` (Secure, HttpOnly, SameSite=Lax, Path=/, no Domain) with a server-bound synchronizer CSRF token and exact Origin validation. This differs from the earlier narrow-path cookie candidate and must not be copied into the OpenAPI contract until approved.
+- No production security behavior or API implementation was added. API contract and UX/database/security gates remain open.
+
+
+- Reference follow-up: corrected the OWASP JWT Cheat Sheet URL in the security decision pack. Latest branch head after this correction: `825ce41c87e9a54275d95af960211d8014443f32`. Platform Foundation CI runs `47387171889` and `47387162811` were still running on the preceding documentation commits when last checked; check the workflow for the latest head before treating CI as green.
+
+
+## 23. Product-owner approval of Phase 2 security baseline — 4 December 2026
+
+- The product owner explicitly approved SEC-01 through SEC-16 in the conversation on 4 December 2026. Recorded in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-SECURITY-DECISIONS.md`; the approval is product-owner policy approval, not independent security certification.
+- Updated Identity OpenAPI proposal to reflect the approved 15-character password minimum (with support for at least 128 characters), 24-hour verification/setup credentials, 10-minute RS256 access JWT, opaque refresh credential with 7-day idle/30-day absolute expiry, rotation/reuse detection, `__Host-finsight_refresh` cookie and synchronizer-token CSRF.
+- Added `GET /api/v1/auth/csrf` for same-origin CSRF bootstrap. Refresh/logout now require `X-CSRF-Token`; cookie attributes are explicitly Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain.
+- Workspace OpenAPI now documents the approved RS256/10-minute access-token validation baseline while preserving Workspace Service as authority for membership/authorization.
+- API contract review and Phase 2 gate matrix distinguish approved security policy from remaining operational details and outstanding product/service-owner API decisions.
+- Remaining operational work includes numeric rate limits, audit retention, deployment Origin/CORS allowlist, refresh concurrency/lost-response recovery, issuer/audience/claims values, key custody/rotation runbooks and independent security review. No production code or migrations have been authorized or created.
+- CI validation is required for these schema/document updates; latest branch head before this approval update must not be treated as evidence for the new files.
+
+
+- Latest contract validation after security approval: [WP-04 Contract Validation run 47388168006](https://github.com/chandan2info/finsight/actions/runs/47388168006) passed on head `bcb55b706522457a8230b0136feac6ccf8236f1e`, validating JSON event schemas and all OpenAPI 3.1 files, including the new Identity CSRF bootstrap operation.
+- Platform Foundation CI run `47388037510` passed all four jobs on contract head `27cf1adbf88e7a62418f756c0ea313979eb73502`. Full Platform Foundation CI for the latest head `bcb55b706522457a8230b0136feac6ccf8236f1e` was still running at last check (runs `47388167943` / `47388160794`); do not mark latest head fully green until a run completes.
+- Product-owner security approval is recorded; no production implementation is authorized by that approval alone. Remaining API/service-owner, database, messaging operations, frontend UX and independent security/operational gates remain open.
+
+
+## 24. Phase 2 Identity/Workspace API decision recommendations — 4 December 2026
+
+- Continued API contract review after explicit instruction to proceed. No production service implementation or migration created.
+- Deeper inspection found that `workspace-v1.yaml` had an incomplete `WorkspaceDetails` schema (truncated country/currency patterns and missing properties) despite prior OpenAPI validation reporting success. Rebuilding the Workspace OpenAPI document with complete schemas and strengthening contract validation to assert critical component schemas, required fields, ISO code patterns, PERSONAL-only type and list response reference.
+- Added API-01–API-13 recommendation pack to the API contract review document: registration fields; email canonicalization; /auth/me shape; workspace response/status; OWNER-only role and server-side authorization; cursor pagination; first-slice membership scope; RFC 9457 errors/status semantics; idempotency scope; repeated registration behavior; refresh concurrency recovery; Gateway + downstream JWT validation; versioning/legacy contract policy.
+- These API recommendations are proposals only and require explicit product-owner approval. Security baseline SEC-01–SEC-16 remains approved and unchanged.
+- Next approval request: product owner to approve or amend API-01 through API-13, particularly email canonicalization, error format, idempotency, refresh retry recovery and service trust boundaries. Once approved, freeze the OpenAPI documents and then proceed to logical database/migration contracts.
+
+
+## 25. API-01–API-13 approval and contract correction — 5 December 2026
+
+- Product owner explicitly approved API-01 through API-13 on 5 December 2026. Approval supersedes the earlier pending-decision status. It is not service-owner approval, independent security certification or production implementation authorization.
+- Approved choices: registration email/password only; canonical email identity = trim + Unicode NFC + IDNA domain + lowercase full address, preserving display form and no provider-specific dot/plus rewriting; minimal /auth/me; Personal/OWNER-only first workspace slice; cursor pagination default 20/max 100; no membership mutation/invitations/Family/Business in first slice; RFC 9457 Problem Details; idempotency keys for registration/setup with 24-hour fingerprint/outcome replay; generic repeated-registration response; atomic refresh compare-and-rotate with same-family/same-nonce lost-response recovery; Gateway and downstream JWT validation; /api/v1 compatibility policy.
+- Exact refresh retry grace duration/storage mechanics remain open for threat review and failure tests. Operational rate thresholds, actual CORS/Origin allowlist, issuer/audience, signing-key custody/rotation, audit retention and independent security review remain open.
+- Latest contract validation on previous head 1d609511611d388dad140d80f3b203b9752e466f failed: Workspace OpenAPI referenced components/responses/InvalidRequest, but InvalidRequest was mistakenly defined under components/schemas. Platform Foundation CI passed on that head. Moved the response component into the correct OpenAPI section, adopted RFC 9457 schemas, and added recursive local $ref validation. Contract validation is green on the updated head.
+- Next: validate corrected OpenAPI files and CI; obtain Identity/Workspace service-owner review; then finalize logical database/data ownership and migration contracts, broker operational settings, frontend UX/state designs and executable lifecycle/failure/security tests. No production services or migrations yet.
+
+
+## 26. Approved API contracts and CI verified — 5 December 2026
+
+- Final approved Identity/Workspace API contracts, API decision register, Phase 2 gate matrix and this handoff are committed on head 4c88af44bd884be4c99f1648ce2c841c89c60e03.
+- Contract validation run 47442372991 passed on that exact head. The validator now traverses every local JSON Pointer reference and asserts approved API contract invariants. The previously broken Workspace InvalidRequest response reference is corrected.
+- Platform Foundation CI run 47442372960 passed all four jobs on the same head: backend, frontend, hygiene and infrastructure. The first backend attempt failed only on the transient Maven Wrapper SHA-256 check; retrying that failed job passed. No wrapper configuration or source change was needed.
+- PR #7 remains open and draft, not merged. The PR body records API-01–API-13 approval and the CI evidence.
+- Next gated work: Identity/Workspace service-owner review, logical database/data ownership contracts and migration ordering, broker operational decisions, frontend UX/state designs, then executable lifecycle/failure/security acceptance. No production implementation is authorized until all applicable gates are approved.
+
+
+## 27. Identity/Workspace database contract revision 1.1 — 5 December 2026
+
+- Continued after explicit API-01–API-13 approval. Inspected the canonical blueprint v1.2, WP-04 provisioning contract, existing `WP-04-DATABASE-CONTRACTS.md`, approved Identity/Workspace OpenAPI contracts and Phase 2 gate matrix.
+- Found and corrected two important persistence/API mismatches in the proposal: the old `users.email` unique field did not separately preserve display form versus API-02 canonical identity; and `display_name NOT NULL` conflicted with API-01 email/password-only registration. Revision 1.1 now uses `email` display + `email_canonical` unique, and makes display name optional/legacy with no synthetic backfill.
+- Added the approved 24-hour verification/setup token lifecycle and resend invalidation; added Identity-owned registration/setup idempotency persistence for API-09; expanded refresh sessions into token-family/token-generation lineage with encrypted same-nonce lost-response recovery proposal for API-11; aligned Workspace first-slice constraints to PERSONAL/OWNER and ACTIVE/SUSPENDED/ARCHIVED.
+- Added DB-01–DB-10 product-owner review decisions and migration-safety requirements. Exact refresh grace duration/recovery encryption/key custody, operational retention, email canonicalization implementation pin/collision remediation and supported ISO/name validation remain open.
+- No executable SQL, Flyway migrations, service modules, database roles or production endpoints were created. Backend remains parent-only; there are no service Flyway baselines or deployed schemas to inspect. This is a logical contract proposal only.
+- Next approval request: product owner to approve or amend DB-01 through DB-10. After approval, obtain service-owner review, then freeze the logical schema and only then author migrations after service modules and their Flyway baseline strategy are created/reviewed.
+
+- Follow-up quality check: restored the full Identity-owned outbox and inbox logical schemas after detecting a section replacement issue, removed a duplicate inbox definition, added the missing verification-token `revoked_at` column and partial uniqueness rule, and tightened refresh-token generation uniqueness/current-token constraints. These remain proposal documentation only.
+
+- Final DB contract detail: the refresh-session family row now owns lifetime/revocation state while `refresh_session_tokens` stores each generation; any future migration from the blueprint's single `user_sessions.refresh_token_hash` must preserve active sessions. Idempotency HMAC key versions must remain available for the full 24-hour replay window.
+
+- CI evidence for the database-contract documentation revision: PR Contract Validation run `47499084142` passed on head `d265800eb677da4b62be5d6d1dd8a14da5ca8626`; Platform Foundation CI run `47499084134` passed backend, frontend, hygiene and infrastructure on the same head. These checks validate repository foundations/contracts, not production database migrations or service behavior.
+
+
+## 28. WP-04 database contract approved — 5 December 2026
+
+- Product owner explicitly approved DB-01 through DB-10 exactly as proposed in `docs/architecture/WP-04-DATABASE-CONTRACTS.md` revision 1.1.
+- Approval is recorded in the database contract and Phase 2 gate matrix. The logical database baseline is approved; it is not service-owner sign-off, production implementation authorization, or evidence of deployed schemas.
+- Next required gate: Identity/Workspace service-owner review covering table ownership, local transaction boundaries, constraints/indexes, idempotency concurrency, refresh-token recovery threat model, inbox/outbox processing and retention dependencies.
+- Keep unresolved API-11 recovery grace duration, recovery encryption/key custody/rotation, outbox/inbox/quarantine/audit retention, canonicalization library/version and collision remediation, supported ISO allowlists, database roles and backup/RPO/RTO open for the relevant threat/operations reviews.
+- No executable SQL, Flyway migrations, production services, database roles or endpoints were created. Backend remains parent-only with no service Flyway baselines.
+- PR #7 remains open, draft and unmerged. Do not mark ready or merge without explicit approval.
+
+
+## 29. WP-04 Identity/Workspace pre-implementation architecture review — 5 December 2026
+
+- Completed a repository-level architecture review of the product-owner-approved API-01–API-13, SEC-01–SEC-16 and DB-01–DB-10 contracts, the WP-04 lifecycle/implementation plan, Workspace API, event topology and observability conventions.
+- Confirmed the core microservice boundaries: Identity and Workspace own separate databases; cross-service IDs remain opaque; provisioning uses local transactions and at-least-once events; Identity activates only after committed Workspace completion; no distributed DB transaction is introduced.
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md` with findings R-01–R-11. P1 items include a complete cross-column Identity state matrix, atomic idempotency transaction semantics, authenticated event producer identity, same-event-ID/different-payload detection, mandatory publisher routing/return handling, durable retry/quarantine semantics, browser refresh single-flight/nonce recovery and post-commit notification delivery. P2 items cover continuation-token workflow binding, membership/provisioning lifecycle semantics and canonicalization/type pinning.
+- This is an architecture pre-review against repository contracts, not actual service-owner sign-off, independent security certification or review of running services. The backend remains parent-only; no service modules, database baselines, Flyway histories, executable SQL, broker runtime or production endpoints exist.
+- Next: resolve P1 refinements R-01–R-07 and R-10; resolve P2 R-08, R-09 and R-11; obtain actual Identity, Workspace, Notification, messaging/platform, security and data/operations owner sign-offs. Then review the service module/bootstrap and migration strategy before creating executable migrations.
+- API-11 grace duration, AEAD/key custody/rotation, operational retention, rate thresholds, actual Origin/CORS allowlist, issuer/audience, supported ISO lists, membership lifecycle, database grants and backup/RPO/RTO remain open; no values were invented.
+- PR #7 remains open and draft. No merge or ready-for-review action was taken.
+
+
+## 30. WP-04 R-01 Identity lifecycle matrix drafted — 5 December 2026
+
+- Started the P1 findings sequentially with R-01. Added `docs/architecture/IDENTITY-LIFECYCLE-STATE-MATRIX.md` defining four normal lifecycle states: PENDING_VERIFICATION; PENDING_SETUP/NOT_REQUESTED; PENDING_SETUP/REQUESTED; ACTIVE/PROVISIONED.
+- Defined all-or-none setup tuple, all-or-none Workspace reference pair, stable unique provisioning ID, exhaustive cross-column CHECK predicate design, allowed/forbidden transitions, application/event guards, and positive/negative PostgreSQL test scenarios.
+- Explicitly gated existing disabled/terminal status handling on inspection of the actual Identity enum, persistence mapping, database baseline and data. No guessed legacy status names; no catch-all CHECK branch.
+- Referenced the matrix from WP-04 database contract §2.1. This remains a logical contract refinement, not executable SQL or proof of deployed service schema.
+- R-01 is drafted but not closed: Identity service-owner review, legacy-status mapping, final named constraints and PostgreSQL tests remain pending because the backend is still parent-only and has no Identity service baseline.
+- Next: verify contract/foundation CI for these documentation updates, then proceed to R-02 (atomic idempotency transaction semantics) only after the R-01 owner-review boundary is recorded. No production code or migrations created.
+
+
+## 31. R-01 approved; R-02 atomic idempotency contract drafted — 5 December 2026
+
+- Product owner explicitly approved R-01's four-state Identity lifecycle matrix and logical constraint design. The approval does not waive Identity service-owner inspection of the real legacy status enum/schema/baseline, nor authorize SQL or production code.
+- Started R-02 only after recording that approval. Created `docs/architecture/IDENTITY-IDEMPOTENCY-ATOMICITY.md` with the single-transaction protocol for idempotency claim + domain mutation + outbox + safe response.
+- Defined PostgreSQL unique-conflict serialization, contender behavior after winner commit/rollback, READ COMMITTED fresh-snapshot lookup, rollback and unknown-commit recovery, HMAC request fingerprints/key rotation, 24-hour expiry handling, REGISTER/SETUP atomic work, and concurrency/failure acceptance tests.
+- No separately committed IN_PROGRESS row is proposed; that would require an additional lease/timeout/recovery state machine and approval.
+- Updated WP-04 DB contract §2.4 and R-02 pre-review finding. R-02 remains a draft pending product-owner approval and Identity service-owner review; PostgreSQL 17.12 executable tests are not implemented.
+- R-01 remains pending Identity service-owner legacy mapping and eventual PostgreSQL constraint/upgrade tests. No service code or migrations created.

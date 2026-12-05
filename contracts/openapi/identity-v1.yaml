@@ -1,0 +1,630 @@
+openapi: 3.1.0
+info:
+  title: FinSight Identity API
+  version: 1.0.0
+  description: |
+    Phase 2 contract proposal for Identity-owned registration, email verification,
+    post-verification setup, authentication and session lifecycle.
+
+    This contract reflects product-owner approval of API-01–API-13 and SEC-01–SEC-16
+    on 5 December 2026. Identity/Workspace service-owner review, remaining
+    implementation decisions, executable acceptance tests and independent
+    security assurance remain required before production use.
+x-contract-status: product-owner-approved-pending-service-owner-review
+servers:
+  - url: /api/v1
+tags:
+  - name: Registration
+  - name: Verification
+  - name: Setup
+  - name: Authentication
+  - name: Session
+paths:
+  /auth/register:
+    post:
+      tags: [Registration]
+      operationId: registerUser
+      summary: Submit a new registration
+      description: |
+        Creates an Identity user in PENDING_VERIFICATION and initiates email
+        verification delivery. It must not create a Workspace or publish the
+        workspace-provisioning trigger. Registration accepts email and password
+        only. Canonicalize email by trimming surrounding whitespace, applying
+        Unicode NFC, converting the domain with IDNA and lowercasing the full
+        address for account identity/uniqueness. Preserve submitted/display form
+        separately; do not apply provider-specific dot/plus rules. Existing
+        pending accounts are not duplicated and do not trigger another email;
+        the caller uses resend-verification. Active/ineligible accounts do not
+        change state or send mail. All cases return the same generic 202 response
+        and timing is made as uniform as practical.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+      responses:
+        '202':
+          description: Registration request accepted; response is non-enumerating.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/resend-verification:
+    post:
+      tags: [Verification]
+      operationId: resendEmailVerification
+      summary: Request another email verification message
+      description: |
+        Uses a generic response for known, unknown, already verified and
+        ineligible email addresses to resist account enumeration. A valid resend
+        for a PENDING_VERIFICATION account invalidates the prior token and sends
+        one replacement subject to configured throttling. No state change or
+        email is made for ACTIVE or otherwise ineligible accounts.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Canonicalized using trim, Unicode NFC, IDNA domain conversion and lowercase full-address account identity; no provider-specific dot/plus rewriting.
+      responses:
+        '202':
+          description: Request accepted with non-enumerating response.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/verify-email:
+    post:
+      tags: [Verification]
+      operationId: verifyEmail
+      summary: Verify email and begin post-verification setup
+      description: |
+        Consumes a valid, unexpired, single-use email verification token and
+        transitions PENDING_VERIFICATION to PENDING_SETUP. This operation
+        does not publish UserEmailVerified.v1 and does not provision a
+        workspace. It returns a distinct opaque setup-continuation credential
+        with a 24-hour expiry. The credential is scoped to setup and status only,
+        stored hashed at rest, and never grants application access.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verificationToken]
+              properties:
+                verificationToken:
+                  type: string
+                  writeOnly: true
+                  description: Opaque one-time verification token with 24-hour expiry; at least 256 bits of entropy; stored hashed at rest.
+      responses:
+        '200':
+          description: Email verified; post-verification setup is required.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerifiedSetupRequired'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '401':
+          description: Verification token is invalid, expired or already consumed.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/setup:
+    post:
+      tags: [Setup]
+      operationId: submitPostVerificationSetup
+      summary: Submit Personal workspace setup details
+      description: |
+        Requires the opaque setup-continuation token issued after email
+        verification. The token is not an application access or refresh token
+        and grants no workspace or financial-resource access. Identity validates and persists the selected setup values and UserEmailVerified.v1
+        outbox record atomically. Idempotency-Key is mandatory. The service stores
+        the request fingerprint and outcome for 24 hours: same key and same
+        request replays the original outcome; same key with a different request
+        returns 409. Identical business-level retries remain idempotent; conflicting
+        setup submissions for the same provisioning workflow are rejected.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceSetupRequest'
+            examples:
+              indiaDefaults:
+                value:
+                  countryCode: IN
+                  baseCurrency: INR
+                  workspaceDisplayName: Personal
+      responses:
+        '202':
+          description: Setup accepted; asynchronous provisioning is pending.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupAccepted'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '409':
+          description: Conflicting setup submission for an existing provisioning workflow.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/setup-status:
+    get:
+      tags: [Setup]
+      operationId: getPostVerificationSetupStatus
+      summary: Read Personal workspace provisioning status
+      description: |
+        Returns only PENDING_SETUP or READY. It reveals no profile, workspace
+        identifiers, event details or financial data. The scoped continuation
+        token remains usable for polling after provisioning so READY can be
+        observed. It expires 24 hours after issuance. Expiry returns the generic
+        invalid-continuation response; a recovery journey requires separate approval.
+      security:
+        - setupContinuation: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Current provisioning status.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '401':
+          $ref: '#/components/responses/InvalidContinuation'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Authenticate an active user
+      description: |
+        Valid credentials for an ACTIVE user establish a session. PENDING_VERIFICATION
+        and PENDING_SETUP users must not receive access or refresh tokens.
+        Invalid credentials and ineligible account states must not reveal
+        sensitive account-state details. Only ACTIVE accounts receive tokens.
+        Access JWT lifetime is 10 minutes, signed with RS256, audience-restricted,
+        minimally claimed and validated for issuer, audience, signature and time claims.
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password:
+                  type: string
+                  writeOnly: true
+                  minLength: 15
+                  description: Password-only authentication policy; accepts spaces and Unicode, with no composition rules.
+      responses:
+        '200':
+          description: Authenticated; refresh credential is delivered using the approved cookie policy.
+          headers:
+            Set-Cookie:
+              description: Set __Host-finsight_refresh; Secure; HttpOnly; SameSite=Lax; Path=/; omit Domain.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '401':
+          description: Credentials invalid or account not eligible for login.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/refresh:
+    post:
+      tags: [Session]
+      operationId: refreshSession
+      summary: Rotate the refresh credential and issue a new access token
+      description: |
+        Uses the Secure HttpOnly refresh cookie and applies refresh-token
+        rotation and reuse detection. The opaque refresh credential has a 7-day
+        idle and 30-day absolute lifetime, rotates on every successful use, and
+        stores only a cryptographic hash. Confirmed reuse revokes its token family.
+        Cookie is __Host-finsight_refresh (Secure, HttpOnly, SameSite=Lax, Path=/,
+        no Domain). CSRF requires a session-bound synchronizer token and exact
+        Origin validation. Concurrent refresh uses atomic compare-and-rotate. X-Refresh-Request-Nonce
+        identifies a client retry: the same token family and same nonce within a
+        narrowly bounded grace period recover the already-created replacement;
+        a different reuse attempt revokes the family. Exact grace duration and
+        persistence mechanics remain implementation threat-review/test decisions.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/RefreshRequestNonce'
+      responses:
+        '200':
+          description: Refresh accepted; refresh cookie rotated.
+          headers:
+            Set-Cookie:
+              description: Rotated Secure HttpOnly refresh cookie.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '401':
+          description: Refresh credential invalid, expired, revoked or reused.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '403':
+          description: CSRF validation failed.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/logout:
+    post:
+      tags: [Session]
+      operationId: logout
+      summary: Revoke the current refresh session
+      description: |
+        Revokes the current refresh-token family/session and clears the refresh
+        cookie. The already-issued access token expires within 10 minutes.
+        The refresh cookie is expired using matching __Host- cookie attributes.
+        This cookie-authenticated mutation requires the session-bound CSRF token
+        and exact Origin validation.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Session revoked or already absent; refresh cookie cleared.
+          headers:
+            Set-Cookie:
+              description: Expired refresh cookie with approved matching attributes.
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, const: no-store }
+        '403':
+          description: CSRF validation failed.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+  /auth/csrf:
+    get:
+      tags: [Session]
+      operationId: getCsrfToken
+      summary: Obtain a CSRF token for the current refresh session
+      description: |
+        Requires the refresh cookie and an allowed same-origin request. Returns
+        a session-bound synchronizer token for Angular to hold in memory and
+        send as X-CSRF-Token on refresh/logout. The response is non-cacheable.
+        Origin validation is enforced server-side. This bootstrap read does not
+        mutate session state and does not require an existing CSRF token.
+      security:
+        - refreshCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: CSRF token for the current refresh session.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [csrfToken]
+                properties:
+                  csrfToken: { type: string, minLength: 32 }
+        '401':
+          description: Refresh session missing, invalid or expired.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+  /auth/me:
+    get:
+      tags: [Session]
+      operationId: getCurrentIdentity
+      summary: Read the authenticated Identity profile
+      description: |
+        Requires a valid access token. Returns only Identity-owned profile and
+        lifecycle information; it does not return Workspace membership or
+        financial data. Only ACTIVE users can obtain normal access tokens.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Current authenticated identity.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentIdentity'
+        '401':
+          description: Access token missing, invalid or expired.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 JWT; 10-minute expiry; validate issuer, audience, signature, exp and nbf; signing keys rotate with kid and overlap.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-finsight_refresh
+      description: |
+        Approved policy: Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain.
+        Browser support for the __Host- prefix enforces host-only scope. The
+        cookie is used only for refresh-session operations; it is not readable
+        by JavaScript.
+    setupContinuation:
+      type: apiKey
+      in: header
+      name: X-Setup-Continuation
+      description: Opaque high-entropy setup-only secret; 24-hour expiry; hash at rest; never log; grants setup submission and provisioning-status polling only.
+  parameters:
+    NoStore:
+      name: Cache-Control
+      in: header
+      required: false
+      schema: { type: string, const: no-store }
+      description: "Client request hint; server responses must set Cache-Control: no-store."
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+      description: Client-generated high-entropy key. Identity stores request fingerprint and outcome for 24 hours; identical retries replay, conflicting payloads return 409.
+    RefreshRequestNonce:
+      name: X-Refresh-Request-Nonce
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+      description: Stable client-generated nonce reused only for retrying the same refresh after a potentially lost response; never reuse for a distinct refresh intent.
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string, minLength: 32 }
+      description: Mandatory session-bound synchronizer token for cookie-authenticated state-changing operations; exact token encoding is implementation-defined.
+  schemas:
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Canonical account identity uses trimmed Unicode NFC, IDNA-normalized domain and lowercase full address; submitted/display form is retained separately; no provider-specific dot/plus rewriting.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 15
+          description: Minimum 15 characters for password-only authentication; accept spaces and Unicode, block common/expected/compromised passwords, do not impose character-class composition rules, and never silently truncate. Accept at least 128 characters; publish a bounded implementation maximum and reject inputs above it.
+    GenericAccepted:
+      type: object
+      additionalProperties: false
+      required: [status, message]
+      properties:
+        status: { type: string, const: ACCEPTED }
+        message:
+          type: string
+          description: Generic text that must not reveal whether the email is registered.
+    EmailVerifiedSetupRequired:
+      type: object
+      additionalProperties: false
+      required: [status, setupContinuationToken, expiresAt]
+      properties:
+        status: { type: string, const: PENDING_SETUP }
+        setupContinuationToken:
+          type: string
+          writeOnly: true
+          description: Opaque high-entropy secret; 24-hour expiry; hash at rest; never log or place in URLs/browser persistent storage.
+        expiresAt:
+          type: string
+          format: date-time
+    WorkspaceSetupRequest:
+      type: object
+      additionalProperties: false
+      required: [countryCode, baseCurrency, workspaceDisplayName]
+      properties:
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Supported ISO 3166-1 alpha-2 code; editable default IN.
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Supported ISO 4217 code; editable default INR.
+        workspaceDisplayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Editable default Personal.
+    SetupAccepted:
+      type: object
+      additionalProperties: false
+      required: [status, retryAfterSeconds]
+      properties:
+        status: { type: string, const: PENDING_SETUP }
+        retryAfterSeconds:
+          type: integer
+          enum: [2, 5, 10]
+    SetupStatus:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [PENDING_SETUP, READY]
+        retryAfterSeconds:
+          type: integer
+          enum: [2, 5, 10]
+          description: Omitted when status is READY.
+    AccessTokenResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType]
+      properties:
+        accessToken:
+          type: string
+          description: RS256 JWT with 10-minute expiry; audience-restricted and minimal claims; held in Angular memory only.
+        tokenType:
+          type: string
+          const: Bearer
+    CurrentIdentity:
+      type: object
+      additionalProperties: false
+      required: [userId, email, status]
+      properties:
+        userId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, const: ACTIVE }
+        emailVerifiedAt: { type: string, format: date-time }
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details with stable FinSight extensions.
+      additionalProperties: true
+      required: [type, title, status, code, traceId]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string, description: Stable machine-readable FinSight error code. }
+        traceId: { type: string, description: Correlation identifier for support and observability. }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+  responses:
+    InvalidRequest:
+      description: Request validation failed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    InvalidContinuation:
+      description: Continuation token invalid or expired; response is generic.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Forbidden:
+      description: Authenticated request is not permitted or CSRF validation failed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Conflict:
+      description: Idempotency key reused with a different request or conflicting workflow state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    UnprocessableEntity:
+      description: Syntactically valid request contains semantically invalid field values.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    RateLimited:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }

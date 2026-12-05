@@ -1,0 +1,233 @@
+openapi: 3.1.0
+info:
+  title: FinSight Workspace API
+  version: 1.0.0
+  description: |
+    Phase 2 Workspace contract approved by the product owner on 5 December 2026
+    for API-01–API-13. Service-owner review and implementation acceptance remain
+    required. Initial Personal workspace creation is event-driven through the
+    approved Identity/Workspace provisioning workflow; clients must not create
+    the initial Personal workspace directly.
+x-contract-status: product-owner-approved-pending-service-owner-review
+servers:
+  - url: /api/v1
+tags:
+  - name: Workspaces
+paths:
+  /workspaces:
+    get:
+      tags: [Workspaces]
+      operationId: listMyWorkspaces
+      summary: List workspaces accessible to the authenticated user
+      description: |
+        Returns workspaces for which the authenticated user has an active
+        membership. Workspace Service validates the RS256 access token and
+        authorizes membership on every request. The API Gateway also validates
+        the token; downstream services must not trust arbitrary client-supplied
+        identity headers. Only workspace metadata is returned; financial
+        resources have their own authorization checks.
+        Cursor pagination uses limit default 20/max 100, opaque cursor, items and
+        optional nextCursor; no total count is returned. Only PERSONAL workspaces
+        and OWNER membership are in this first slice. No membership mutation,
+        invitation, role-management or Family/Business workspace operations are exposed.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/NoStore'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/PageCursor'
+      responses:
+        '200':
+          description: Workspaces accessible to the current user.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceListResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /workspaces/{workspaceId}:
+    get:
+      tags: [Workspaces]
+      operationId: getMyWorkspace
+      summary: Read a workspace the user belongs to
+      description: |
+        Requires an active membership. Workspace Service validates the
+        authenticated caller and authorizes membership against the requested
+        workspace on every request. Unknown and inaccessible workspace IDs
+        return the same 404 response. A suspended or archived workspace may
+        return its minimal metadata/status to an active member, but grants no
+        access to financial resources. No cross-service database lookup is
+        permitted.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/NoStore'
+      responses:
+        '200':
+          description: Workspace and caller membership context.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceDetails'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/WorkspaceNotFound'
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        RS256 JWT with 10-minute expiry. Gateway and Workspace Service validate
+        signature, issuer, audience, exp and nbf against trusted signing keys.
+        Concrete issuer/audience values and key-distribution configuration are
+        deployment settings; user identity is never accepted from arbitrary
+        forwarded headers.
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NoStore:
+      name: Cache-Control
+      in: header
+      required: false
+      schema: { type: string, const: no-store }
+      description: "Client request hint; server responses must set Cache-Control: no-store."
+    PageSize:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of workspaces returned in one page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    PageCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor returned by the preceding page; do not construct or interpret it.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+  schemas:
+    WorkspaceListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/WorkspaceSummary'
+        nextCursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Opaque cursor for the next page; omitted when there is no next page.
+    WorkspaceSummary:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole]
+      properties:
+        workspaceId: { type: string, format: uuid }
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        workspaceType:
+          type: string
+          const: PERSONAL
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        membershipRole:
+          type: string
+          const: OWNER
+    WorkspaceDetails:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, displayName, workspaceType, baseCurrency, countryCode, membershipRole, status, createdAt]
+      properties:
+        workspaceId: { type: string, format: uuid }
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        workspaceType:
+          type: string
+          const: PERSONAL
+        baseCurrency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        countryCode:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        membershipRole:
+          type: string
+          const: OWNER
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED, ARCHIVED]
+        createdAt:
+          type: string
+          format: date-time
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details with stable FinSight extensions.
+      additionalProperties: true
+      required: [type, title, status, code, traceId]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string, description: Stable machine-readable FinSight error code. }
+        traceId: { type: string, description: Correlation identifier for support and observability. }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+  responses:
+    InvalidRequest:
+      description: Request query or path validation failed (400); semantically invalid fields use 422.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Unauthenticated:
+      description: Access token missing, invalid or expired.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    WorkspaceNotFound:
+      description: Workspace does not exist or is not visible to the caller.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
