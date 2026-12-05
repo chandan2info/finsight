@@ -27,7 +27,7 @@ The high-level design is sound and preserves the approved microservices architec
 
 **Priority:** P1 — before implementation  
 **Area:** Identity schema / DB-03  
-**Status:** Logical refinement drafted in `IDENTITY-LIFECYCLE-STATE-MATRIX.md`; Identity service-owner review and baseline inspection pending.
+**Status:** Product owner approved the proposed four-state lifecycle matrix and logical constraint design on 5 December 2026. Identity service-owner review and baseline inspection remain pending.
 
 The approved contract now has a dedicated four-state matrix and exhaustive logical CHECK design covering the normal lifecycle statuses:
 
@@ -52,18 +52,20 @@ The refinement also defines:
 ### R-02 — Idempotency concurrency must be defined as one atomic transaction
 
 **Priority:** P1 — before implementation  
-**Area:** Identity `api_idempotency_records` / API-09
+**Area:** Identity api_idempotency_records / API-09  
+**Status:** Detailed logical refinement drafted in IDENTITY-IDEMPOTENCY-ATOMICITY.md; product-owner approval and Identity service-owner review pending.
 
-The table describes concurrency-safe claims and replay but has no IN_PROGRESS state, lease or recovery fields. That is acceptable only if the implementation uses a single transaction for the idempotency-key claim, domain mutation, outbox insert and safe response outcome.
+The table describes concurrency-safe claims and replay but has no IN_PROGRESS state, lease or recovery fields. The selected design is one Identity DB transaction for the idempotency-key claim, domain mutation, outbox insert and safe response outcome.
 
-**Required refinement:**
+**Required refinement now specified:**
 
-- Prefer one Identity DB transaction: claim the unique `(operation, scope_key, idempotency_key_hash)`, perform the registration/setup state change, insert any related outbox row, store the sanitized response, then commit.
-- A concurrent request with the same key must wait for the unique-key winner. After the winner commits, compare the HMAC fingerprint and replay the stored response; if the winner rolls back, the waiting request may become the executor.
-- Do not commit an externally visible incomplete idempotency row in a separate transaction unless the schema is extended with an explicit state, lease/timeout and abandoned-claim recovery protocol.
-- Same key/different fingerprint remains 409 and must not mutate domain state.
+- One transaction claims the unique (operation, scope_key, idempotency_key_hash), performs registration/setup state change, inserts local outbox event(s), stores sanitized response and commits once.
+- PostgreSQL unique-key conflict is the serialization point. A concurrent contender waits for the first transaction; after commit it compares the HMAC fingerprint and replays, while after rollback it may become executor.
+- No separately committed IN_PROGRESS record. Adding one would require a distinct state/lease/timeout/abandoned-claim recovery protocol and separate approval.
+- Same key/different fingerprint returns 409 with no domain mutation.
+- The detailed contract covers READ COMMITTED visibility, fresh-statement lookup after ON CONFLICT DO NOTHING, commit ambiguity, expired records, HMAC key retention, REGISTER/SETUP transaction contents and executable concurrency/failure tests.
 
-**Acceptance evidence:** parallel same-key/same-payload tests, parallel same-key/different-payload tests, winner rollback/crash tests, and proof that only one domain mutation/outbox event occurs.
+**Acceptance evidence:** parallel same-key/same-payload tests, parallel same-key/different-payload tests, winner rollback/crash tests, lost-response/unknown-commit tests, expiry/key-rotation tests, and proof that only one domain mutation/outbox event occurs. PostgreSQL 17.12 integration tests are required.
 
 ### R-03 — Event producer identity cannot be trusted from the JSON envelope
 
