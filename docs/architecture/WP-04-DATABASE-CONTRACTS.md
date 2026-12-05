@@ -32,7 +32,7 @@ The existing Identity user table remains the owner of identity and activation st
 | Column | PostgreSQL type | Nullability / constraint | Meaning |
 |---|---|---|---|
 | `id` | `uuid` | PK | Identity user ID |
-| `email` | `varchar(320)` | NOT NULL | Submitted/display email form returned by the Identity profile API |
+| `email` | `varchar(320)` | NOT NULL | Submitted/display email form after trimming surrounding whitespace; preserve the user's casing and Unicode display form for the Identity profile API |
 | `email_canonical` | `varchar(320)` | NOT NULL; UNIQUE | Canonical login and uniqueness key |
 | `password_hash` | `varchar(255)` | NOT NULL | Argon2id encoded password hash only; never raw password |
 | `display_name` | `varchar(160)` | NULL | Legacy/optional profile field only; not collected or required by API-01 first-slice registration |
@@ -50,7 +50,7 @@ The existing Identity user table remains the owner of identity and activation st
 
 Constraints and rules:
 - `email_canonical` is the unique account identifier. The application computes it by trimming surrounding whitespace, Unicode NFC normalization, IDNA domain conversion and lowercasing the full address. Do not use provider-specific dot or plus-address rewriting.
-- Preserve the submitted/display form separately in `email`; API `CurrentIdentity.email` maps to this display value. Authentication and uniqueness lookups use `email_canonical`.
+- Preserve the trimmed submitted/display form separately in `email`, including original casing and Unicode form; API `CurrentIdentity.email` maps to this display value. Authentication and uniqueness lookups use `email_canonical`.
 - Do not rely on PostgreSQL `lower()`, `citext`, or a database collation to reproduce the approved Unicode/IDNA canonicalization algorithm. The application and migration backfill must use the same pinned canonicalization implementation.
 - Before adding the unique constraint, run a read-only collision report over all existing accounts using the approved canonicalization algorithm. Any collisions stop the migration for explicit remediation; never silently merge accounts or choose a winner.
 - Registration accepts only email and password. `display_name` is not a required value in the first slice. If a legacy column exists as NOT NULL, the migration must make it nullable only after confirming no other supported workflow requires it; do not invent placeholder names.
@@ -225,6 +225,8 @@ Constraints and rules:
 - Same consumed token plus same session and same nonce within the approved bounded grace may recover the already-created replacement from authenticated ciphertext. A different nonce/reuse attempt revokes the entire family. The exact grace duration, encryption algorithm, key custody, and deletion timing must be threat-reviewed and approved before implementation.
 - Store replacement token ciphertext only for the short recovery window, encrypted with a managed key and key ID; never log or expose it except to the matching valid retry. Do not store access JWTs.
 - Refresh idle expiry is 7 days and absolute expiry is 30 days, as approved in SEC-08. Idle expiry may slide on successful rotation but never exceed absolute expiry.
+- Enforce `UNIQUE (session_id, generation)` and a partial unique index allowing only one unconsumed, unrevoked current token per session. The self-reference `replaced_by_token_id` is a local FK within the Identity database.
+- Bind recovery ciphertext using authenticated encryption with associated data covering the session ID, consumed token ID and retry-nonce hash. This prevents ciphertext from being transplanted across sessions or retries; exact algorithm and key lifecycle remain subject to security review.
 - `login_audit` records security-relevant events with minimized fields. Retention, access and optional IP/device signals remain subject to the privacy/retention decision.
 
 
