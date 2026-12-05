@@ -1,7 +1,8 @@
 # WP-04 — Identity and Workspace Database Contracts
 
-**Status:** Detailed logical database contract and migration specification proposal  
-**Date:** 4 December 2026  
+**Status:** Revised logical database contract proposal — API-01–API-13 reconciliation pending explicit database-contract approval  
+**Revision:** 1.1  
+**Date:** 5 December 2026  
 **Parent:** `WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
 **Implementation plan:** `WP-04-IMPLEMENTATION-PLAN.md`  
 **Scope:** Identity verification, post-verification setup, Personal workspace provisioning, inbox/outbox persistence and activation acknowledgement.
@@ -26,27 +27,33 @@ Migration ownership: Identity Service only.
 
 ### 2.1 `users` — Identity aggregate additions
 
-The existing Identity user table remains the owner of identity and activation state. WP-04 requires these fields to exist (add them if absent):
+The existing Identity user table remains the owner of identity and activation state. The approved API-02 email policy requires a distinct display value and canonical uniqueness key.
 
 | Column | PostgreSQL type | Nullability / constraint | Meaning |
 |---|---|---|---|
 | `id` | `uuid` | PK | Identity user ID |
-| `email` | `varchar(320)` | NOT NULL; unique under the approved email-normalisation policy | Login identifier |
-| `password_hash` | `varchar(255)` | NOT NULL | Password hash only; never raw password |
-| `display_name` | `varchar(160)` | NOT NULL | Identity profile display name |
-| `status` | `varchar(32)` | NOT NULL; check constraint | `PENDING_VERIFICATION`, `PENDING_SETUP`, `ACTIVE`, and any already-approved terminal/disabled states |
+| `email` | `varchar(320)` | NOT NULL | Submitted/display email form returned by the Identity profile API |
+| `email_canonical` | `varchar(320)` | NOT NULL; UNIQUE | Canonical login and uniqueness key |
+| `password_hash` | `varchar(255)` | NOT NULL | Argon2id encoded password hash only; never raw password |
+| `display_name` | `varchar(160)` | NULL | Legacy/optional profile field only; not collected or required by API-01 first-slice registration |
+| `status` | `varchar(32)` | NOT NULL; check constraint | `PENDING_VERIFICATION`, `PENDING_SETUP`, `ACTIVE`, plus only any pre-existing disabled/terminal states confirmed from the actual baseline |
 | `email_verified_at` | `timestamptz` | NULL until verified | Successful email verification time |
 | `workspace_provisioning_status` | `varchar(32)` | NOT NULL; default `NOT_REQUESTED`; check constraint | `NOT_REQUESTED`, `REQUESTED`, `PROVISIONED` |
 | `provisioning_id` | `uuid` | NULL until email verification; unique when non-null | Stable identity for the one Personal provisioning workflow |
 | `workspace_id` | `uuid` | NULL until completion | External Workspace ID; deliberately no FK |
 | `owner_membership_id` | `uuid` | NULL until completion | External Workspace membership ID; deliberately no FK |
-| `setup_country_code` | `char(2)` | NULL until setup submission | Selected ISO 3166-1 alpha-2 country code |
-| `setup_base_currency` | `char(3)` | NULL until setup submission | Selected supported ISO 4217 base currency |
+| `setup_country_code` | `varchar(2)` | NULL until setup submission | Selected ISO 3166-1 alpha-2 country code |
+| `setup_base_currency` | `varchar(3)` | NULL until setup submission | Selected supported ISO 4217 base currency |
 | `setup_workspace_display_name` | `varchar(100)` | NULL until setup submission | User-selected workspace name; default `Personal` |
 | `version` | `bigint` | NOT NULL; default 0 | Optimistic-lock version |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | UTC audit timestamps |
 
 Constraints and rules:
+- `email_canonical` is the unique account identifier. The application computes it by trimming surrounding whitespace, Unicode NFC normalization, IDNA domain conversion and lowercasing the full address. Do not use provider-specific dot or plus-address rewriting.
+- Preserve the submitted/display form separately in `email`; API `CurrentIdentity.email` maps to this display value. Authentication and uniqueness lookups use `email_canonical`.
+- Do not rely on PostgreSQL `lower()`, `citext`, or a database collation to reproduce the approved Unicode/IDNA canonicalization algorithm. The application and migration backfill must use the same pinned canonicalization implementation.
+- Before adding the unique constraint, run a read-only collision report over all existing accounts using the approved canonicalization algorithm. Any collisions stop the migration for explicit remediation; never silently merge accounts or choose a winner.
+- Registration accepts only email and password. `display_name` is not a required value in the first slice. If a legacy column exists as NOT NULL, the migration must make it nullable only after confirming no other supported workflow requires it; do not invent placeholder names.
 - `provisioning_id` is unique when populated; use a partial unique index if nullable.
 - `workspace_id` and `owner_membership_id` are external references, not foreign keys.
 - A user may be `PENDING_SETUP` with `workspace_provisioning_status=NOT_REQUESTED` while the post-verification setup form is awaiting submission.
@@ -54,6 +61,7 @@ Constraints and rules:
 - Only consuming a valid `PersonalWorkspaceProvisioned.v1` event changes provisioning status to `PROVISIONED` and user status to `ACTIVE` in one Identity DB transaction.
 - The three setup fields must be all absent before setup submission or all present after it. Enforce with a table check constraint.
 - The database can validate country/currency shape; the application must validate membership in supported ISO code sets.
+- The `ACTIVE` state requires a non-null `email_verified_at`, `workspace_provisioning_status=PROVISIONED`, `workspace_id` and `owner_membership_id`. Exact compatibility with any existing disabled/locked statuses must be established from the real schema before finalising the check constraint.
 
 ### 2.2 `email_verification_tokens`
 
@@ -61,7 +69,7 @@ Constraints and rules:
 |---|---|---|
 | `id` | `uuid` | PK |
 | `user_id` | `uuid` | NOT NULL FK → `users.id` |
-| `token_hash` | `varchar(128)` | NOT NULL, unique; hash of high-entropy token |
+| `token_hash` | `bytea` | NOT NULL, UNIQUE; SHA-256 digest of the 256-bit opaque token; check 32 bytes |
 | `expires_at` | `timestamptz` | NOT NULL |
 | `consumed_at` | `timestamptz` | NULL until single-use consumption |
 | `created_at` | `timestamptz` | NOT NULL |
@@ -69,9 +77,9 @@ Constraints and rules:
 
 Rules:
 - Never persist or log the raw verification token.
-- Consume exactly once using a row lock or conditional update (`consumed_at IS NULL AND expires_at > now()`).
-- Multiple outstanding challenges and resend invalidation policy must follow the approved Identity security contract; do not infer a policy here.
-- Add an index on `(user_id, created_at DESC)` for challenge lookup and lifecycle operations.
+- Consume exactly once using a row lock or conditional update (`consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now()`). The approved lifetime is 24 hours from issuance.
+- The approved resend policy invalidates all prior unconsumed verification challenges before creating the replacement. Enforce at most one unconsumed, unrevoked challenge per user with a partial unique index. A resend for an ACTIVE/ineligible account does not create a challenge or send mail.
+- Add an index on `(user_id, created_at DESC)` for challenge lookup and lifecycle operations, plus a partial unique index on `user_id` where `consumed_at IS NULL AND revoked_at IS NULL`.
 
 ### 2.3 `setup_continuation_tokens`
 
@@ -80,8 +88,8 @@ Rules:
 | `id` | `uuid` | PK |
 | `user_id` | `uuid` | NOT NULL FK → `users.id` |
 | `provisioning_id` | `uuid` | NOT NULL; must match the user's current provisioning workflow |
-| `token_hash` | `varchar(128)` | NOT NULL, unique |
-| `expires_at` | `timestamptz` | NOT NULL; TTL supplied by security configuration, not hardcoded here |
+| `token_hash` | `bytea` | NOT NULL, UNIQUE; SHA-256 digest; check 32 bytes |
+| `expires_at` | `timestamptz` | NOT NULL; 24-hour approved lifetime |
 | `revoked_at` | `timestamptz` | NULL |
 | `last_used_at` | `timestamptz` | NULL |
 | `created_at` | `timestamptz` | NOT NULL |
@@ -91,41 +99,37 @@ Rules:
 - Bind it to both `user_id` and `provisioning_id`; it is not an access/refresh token and grants no workspace/financial access.
 - Keep it valid for setup submission and status polling until expiry/revocation. Do not consume it on first status read. Do not revoke it immediately when provisioning completes: the client must be able to observe `READY` through the status endpoint, subject to the approved TTL and security policy.
 - Never log token material. Return generic invalid/expired responses and rate-limit reads/submissions.
-- Exact TTL and whether token rotation is required remain security-contract decisions.
+- The approved lifetime is 24 hours. Any new issuance revokes the prior active token for that provisioning workflow. Keep the token valid after provisioning completion so the client can observe READY until expiry.
 
-### 2.4 `outbox_events`
+### 2.4 `api_idempotency_records` — registration and setup request replay
 
-| Column | Type | Constraint / meaning |
-|---|---|---|
-| `event_id` | `uuid` | PK; stable event identity |
-| `aggregate_type` | `varchar(80)` | NOT NULL |
-| `aggregate_id` | `uuid` | NOT NULL; Identity user ID for this producer |
-| `event_type` | `varchar(160)` | NOT NULL; e.g. `UserEmailVerified.v1` |
-| `event_version` | `integer` | NOT NULL, > 0 |
-| `producer` | `varchar(100)` | NOT NULL; authenticated service identifier |
-| `correlation_id` | `uuid` | NOT NULL |
-| `envelope` | `jsonb` | NOT NULL; immutable shared event envelope |
-| `occurred_at` | `timestamptz` | NOT NULL |
-| `created_at` | `timestamptz` | NOT NULL |
-| `published_at` | `timestamptz` | NULL until publisher confirm |
-| `publish_attempts` | `integer` | NOT NULL default 0; >= 0 |
-| `next_attempt_at` | `timestamptz` | NULL or scheduled retry time |
-| `lease_owner` | `varchar(120)` | NULL; dispatcher claim identity |
-| `lease_until` | `timestamptz` | NULL; bounded dispatcher lease |
-| `last_error_code` | `varchar(100)` | NULL; sanitised code only, no secret/raw exception |
+This table implements approved API-09 for `POST /api/v1/auth/register` and `POST /api/v1/auth/setup`. It is Identity-owned; it is not a shared cross-service idempotency store.
 
-Indexes:
-- Unique PK on `event_id`.
-- Partial dispatch index on `(next_attempt_at, created_at)` where `published_at IS NULL`.
-- Index on `(aggregate_type, aggregate_id, created_at)` for workflow diagnostics.
+| Column | PostgreSQL type | Nullability / constraint | Meaning |
+|---|---|---|---|
+| `id` | `uuid` | PK | Record ID |
+| `operation` | `varchar(40)` | NOT NULL | Stable operation scope, e.g. `REGISTER` or `SETUP` |
+| `scope_key` | `varchar(100)` | NOT NULL | `REGISTER` anonymous scope or `SETUP:<userId>` |
+| `idempotency_key_hash` | `bytea` | NOT NULL; 32-byte SHA-256 digest | Hash of the client-generated high-entropy Idempotency-Key |
+| `request_fingerprint` | `bytea` | NOT NULL; 32-byte HMAC-SHA-256 | Fingerprint of the canonical request; key material remains in managed secret storage |
+| `fingerprint_key_id` | `varchar(64)` | NOT NULL | Identifier for the HMAC key version used |
+| `response_status` | `smallint` | NOT NULL | Original HTTP status |
+| `response_body` | `jsonb` | NOT NULL | Sanitized replayable response body; must never contain password, verification token, continuation token, refresh token or access token |
+| `created_at` | `timestamptz` | NOT NULL | UTC creation time |
+| `expires_at` | `timestamptz` | NOT NULL; 24 hours after creation | Approved idempotency replay window |
 
-Rules:
-- Insert the event in the same transaction as the state transition it represents.
-- Dispatcher claims rows using a concurrency-safe lease or `FOR UPDATE SKIP LOCKED`; publish with publisher confirms; set `published_at` only after confirm.
-- A crash after broker publish but before `published_at` may duplicate delivery; consumers must be idempotent.
-- Keep the full immutable envelope so audited redrive preserves `eventId` and `correlationId`. Retention is an operational decision still open.
+Constraints and rules:
+- Unique key: `(operation, scope_key, idempotency_key_hash)`.
+- Same key and same request fingerprint within 24 hours replays the original status/body. Same key with a different fingerprint returns 409 and does not mutate domain state.
+- Fingerprint the canonical validated request using HMAC-SHA-256 rather than an unkeyed digest. This matters for registration because the request contains a password; an unkeyed request hash could enable offline password guessing if the table leaked.
+- Store only the safe API response. Registration returns the generic 202 response; setup returns the safe pending response. Do not store or replay one-time secrets or Set-Cookie values in this table.
+- Claim/complete the idempotency record under a concurrency-safe unique-key transaction. A concurrent request with the same key must wait for or observe the committed original outcome; it must not execute the operation twice.
+- Retain records for at least the approved 24-hour replay window. Cleanup is asynchronous; an expired row must not be treated as a valid replay. Exact cleanup cadence is operational configuration.
+- Do not add idempotency requirements to login, refresh, logout or resend-verification; their own state/rotation/throttling rules apply.
 
-### 2.5 `inbox_events`
+### 2.5 `outbox_events`
+
+### 2.6 `inbox_events`
 
 | Column | Type | Constraint / meaning |
 |---|---|---|
@@ -147,9 +151,50 @@ Rules:
 - Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately; transient infrastructure errors use the approved retry schedule.
 - Retention and payload minimisation must be defined in the data-retention/security policy.
 
-### 2.6 Existing `user_sessions` and `login_audit`
+### 2.7 `user_sessions`, refresh-token lineage and `login_audit`
 
-The blueprint already defines these Identity responsibilities. WP-04 does not redefine their full schemas. Login and refresh-token issuance must check `users.status = ACTIVE`; session records must not be created for `PENDING_VERIFICATION` or `PENDING_SETUP`. Do not store access/refresh tokens in the event envelope or audit logs.
+The blueprint already defines `user_sessions` and `login_audit`. API-11 requires the session/token persistence to retain rotation lineage and safely support a lost-response retry. The following is the proposed logical extension; exact recovery grace duration and encryption/key lifecycle remain open for threat review.
+
+**`user_sessions` — one refresh-token family/session**
+
+| Column | PostgreSQL type | Constraint / meaning |
+|---|---|---|
+| `id` | `uuid` | PK; refresh-token family ID |
+| `user_id` | `uuid` | NOT NULL FK → `users.id` |
+| `created_at` | `timestamptz` | NOT NULL |
+| `last_used_at` | `timestamptz` | NOT NULL |
+| `idle_expires_at` | `timestamptz` | NOT NULL; sliding 7-day idle expiry, capped by absolute expiry |
+| `absolute_expires_at` | `timestamptz` | NOT NULL; 30 days after session creation |
+| `revoked_at` | `timestamptz` | NULL until logout, reuse detection, account action or expiry |
+| `version` | `bigint` | NOT NULL default 0; compare-and-rotate concurrency guard |
+
+**`refresh_session_tokens` — one row per token generation**
+
+| Column | PostgreSQL type | Constraint / meaning |
+|---|---|---|
+| `id` | `uuid` | PK |
+| `session_id` | `uuid` | NOT NULL FK → `user_sessions.id` |
+| `generation` | `integer` | NOT NULL; unique within session |
+| `token_hash` | `bytea` | NOT NULL UNIQUE; SHA-256 digest of opaque refresh token; 32 bytes |
+| `issued_at` | `timestamptz` | NOT NULL |
+| `consumed_at` | `timestamptz` | NULL until rotated |
+| `revoked_at` | `timestamptz` | NULL unless invalidated |
+| `replaced_by_token_id` | `uuid` | NULL or local FK → `refresh_session_tokens.id` |
+| `retry_nonce_hash` | `bytea` | NULL; hash of the stable client nonce used for a same-request lost-response retry |
+| `replacement_token_ciphertext` | `bytea` | NULL; encrypted replacement token retained only during the approved short recovery window, never plaintext |
+| `recovery_key_id` | `varchar(64)` | NULL; encryption-key version identifier |
+| `recovery_expires_at` | `timestamptz` | NULL; exact grace duration remains open |
+
+Constraints and rules:
+- Login creates a session only for an `ACTIVE` user. Never create a session for `PENDING_VERIFICATION` or `PENDING_SETUP`.
+- Only token hashes are used for normal lookup/verification. A consumed token remains represented so reuse can be detected; a unique generation and token hash prevent duplicate lineage.
+- Refresh rotation is one local transaction: conditionally consume the current token, insert its successor, update session activity/idle expiry and persist any retry-recovery envelope. Use row locking or an atomic compare-and-update; concurrent requests cannot create two descendants.
+- Same consumed token plus same session and same nonce within the approved bounded grace may recover the already-created replacement from authenticated ciphertext. A different nonce/reuse attempt revokes the entire family. The exact grace duration, encryption algorithm, key custody, and deletion timing must be threat-reviewed and approved before implementation.
+- Store replacement token ciphertext only for the short recovery window, encrypted with a managed key and key ID; never log or expose it except to the matching valid retry. Do not store access JWTs.
+- Refresh idle expiry is 7 days and absolute expiry is 30 days, as approved in SEC-08. Idle expiry may slide on successful rotation but never exceed absolute expiry.
+- `login_audit` records security-relevant events with minimized fields. Retention, access and optional IP/device signals remain subject to the privacy/retention decision.
+
+
 
 ## 3. Workspace database logical schema
 
@@ -162,10 +207,10 @@ Migration ownership: Workspace Service only.
 |---|---|---|---|
 | `id` | `uuid` | PK | Workspace ID |
 | `name` | `varchar(100)` | NOT NULL | Workspace display name |
-| `workspace_type` | `varchar(20)` | NOT NULL; check | `PERSONAL` for this workflow |
+| `workspace_type` | `varchar(20)` | NOT NULL; check | `PERSONAL` for this first slice |
 | `base_currency` | `char(3)` | NOT NULL | Selected supported ISO 4217 code |
 | `country_code` | `char(2)` | NOT NULL | Selected ISO 3166-1 alpha-2 code |
-| `status` | `varchar(20)` | NOT NULL; check | Existing Workspace lifecycle; initial row is active only when transaction commits |
+| `status` | `varchar(20)` | NOT NULL; check | `ACTIVE`, `SUSPENDED`, `ARCHIVED`; initial row is `ACTIVE` only when transaction commits |
 | `created_at`, `updated_at` | `timestamptz` | NOT NULL | UTC timestamps |
 | `version` | `bigint` | NOT NULL default 0 | Optimistic locking |
 
@@ -185,6 +230,7 @@ Workspace creation must use the values in `UserEmailVerified.v1`; do not infer c
 
 Constraints:
 - Unique `(workspace_id, user_id)`.
+- Initial Personal provisioning permits only the `OWNER` role; no other membership role is part of this slice.
 - Local FK to Workspace only.
 - No Identity DB FK and no cross-service lookup during the Workspace transaction.
 
@@ -206,7 +252,7 @@ The approved design requires the provisioning record, workspace, OWNER membershi
 
 ### 3.4 Workspace `outbox_events` and `inbox_events`
 
-Use the same logical columns, constraints and dispatch/deduplication semantics as Identity §2.4–2.5, but create and migrate independent Workspace-owned tables. The Workspace outbox stores `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1`; the Workspace inbox consumes `UserEmailVerified.v1`. Do not create shared cross-service outbox/inbox tables.
+Use the same logical columns, constraints and dispatch/deduplication semantics as Identity §2.5–2.6, but create and migrate independent Workspace-owned tables. The Workspace outbox stores `WorkspaceCreated.v1` and `PersonalWorkspaceProvisioned.v1`; the Workspace inbox consumes `UserEmailVerified.v1`. Do not create shared cross-service outbox/inbox tables.
 
 Indexes:
 - Outbox partial dispatch index on unpublished rows.
@@ -214,13 +260,22 @@ Indexes:
 - Provisioning unique constraints listed above.
 - Membership unique index on `(workspace_id, user_id)`.
 
+### 3.5 Workspace constraints and API mapping
+
+- `workspaces.name` maps to API `displayName`; `workspace_type` is `PERSONAL` in this first slice; `base_currency` and `country_code` map directly to the approved API fields.
+- Enforce ISO shape with check constraints (uppercase 3-letter currency and 2-letter country); validate supported code membership in application configuration.
+- Workspace list returns only active memberships. A member may read minimal workspace metadata for `ACTIVE`, `SUSPENDED` or `ARCHIVED` workspaces according to API-04; financial operations against suspended/archived workspaces are denied server-side.
+- Unknown and inaccessible workspace IDs have the same 404 behavior; this is an API authorization rule, not a cross-service lookup.
+
 ## 4. Transaction and state transition matrix
 
 | Workflow step | Identity DB transaction | Workspace DB transaction | Event |
 |---|---|---|---|
-| Registration | Insert user as `PENDING_VERIFICATION`; create verification challenge | None | No Workspace provisioning event |
+| Registration | Insert user as `PENDING_VERIFICATION`; store display and canonical email; create verification challenge and safe idempotency outcome in the same transaction | None | No Workspace provisioning event; verification delivery is dispatched only after commit through the approved notification integration |
+| Resend verification | Revoke previous unconsumed challenge and create one replacement; commit before delivery | None | No Workspace provisioning event |
 | Email verification | Consume one valid challenge; set `email_verified_at`; change user to `PENDING_SETUP`; create stable `provisioning_id`; issue continuation proof record | None | No `UserEmailVerified.v1` yet |
-| Setup submission | Validate continuation proof and setup values; persist all setup fields; set provisioning status `REQUESTED`; insert outbox event | None | `UserEmailVerified.v1` |
+| Setup submission | Validate continuation proof and setup values; persist all setup fields; set provisioning status `REQUESTED`; insert `UserEmailVerified.v1` outbox row and safe idempotency outcome atomically | None | `UserEmailVerified.v1` |
+| Refresh rotation | Atomically consume current refresh token, insert successor and update session expiry/activity; persist same-nonce encrypted recovery material for the bounded grace period | None | None |
 | Workspace consumes event | None | Inbox + workspace + OWNER membership + provisioning record + both outbox events all commit atomically | `WorkspaceCreated.v1`, `PersonalWorkspaceProvisioned.v1` |
 | Identity consumes completion | Inbox + external workspace references + provisioning status `PROVISIONED` + user `ACTIVE` commit atomically | None | Completion consumed |
 
@@ -238,13 +293,16 @@ The repository currently contains documentation contracts, not verified service 
 
 | Proposed migration | Purpose | Required verification |
 |---|---|---|
-| `V__identity_wp04_user_provisioning_fields` | Add missing user verification/provisioning/setup fields; add status/check/partial unique constraints and indexes | Existing rows backfill to a safe explicit state; no user is incorrectly marked verified or active |
+| `V__identity_wp04_email_canonicalization` | Add/backfill canonical email key and unique constraint; preserve display email | Run canonical collision preflight with the approved Unicode/IDNA algorithm; stop for any collision; do not silently merge users |
+| `V__identity_wp04_user_provisioning_fields` | Add missing user verification/provisioning/setup fields; make legacy display name optional if confirmed unused; add status/check/partial unique constraints and indexes | Existing rows backfill to a safe explicit state; no user is incorrectly marked verified or active |
 | `V__identity_wp04_verification_tokens` | Create `email_verification_tokens` if not already present; hash uniqueness and user FK | Expiry/consumption and concurrent-use tests |
-| `V__identity_wp04_setup_continuation_tokens` | Create continuation-token hash table and indexes | Hash-only persistence, user/workflow binding, expiry/revocation |
+| `V__identity_wp04_setup_continuation_tokens` | Create continuation-token hash table and indexes | Hash-only persistence, user/workflow binding, approved 24-hour expiry/revocation |
+| `V__identity_wp04_api_idempotency_records` | Create registration/setup idempotency records and expiry index | Same-key replay, different-payload 409, concurrency and 24-hour retention tests |
+| `V__identity_wp04_refresh_session_lineage` | Extend user sessions and create refresh-token generation/recovery records | 7-day idle/30-day absolute expiry, rotation, reuse revocation and same-nonce lost-response threat/failure tests |
 | `V__identity_wp04_outbox_events` | Create Identity-owned outbox and dispatch indexes | Atomic state+outbox integration test; concurrent dispatcher claim test |
 | `V__identity_wp04_inbox_events` | Create Identity-owned inbox and deduplication key | Duplicate completion event and transaction rollback tests |
 
-Use the project's established Flyway version prefix/sequence; the labels above are descriptive names, not literal version numbers. Each migration must be forward-only and independently reviewed. Avoid destructive column changes or dropping legacy auth data.
+Use the project's established Flyway version prefix/sequence; the labels above are descriptive names, not literal version numbers. Each migration must be forward-only and independently reviewed. Email canonicalization must be a preflighted, separately reviewed migration; if a canonical collision exists, stop before adding uniqueness. Avoid destructive column changes or dropping legacy auth data.
 
 ### 5.2 Workspace migration sequence
 
@@ -266,6 +324,10 @@ Use the project's established Flyway version prefix/sequence. The sequence is lo
 - PostgreSQL constraint tests for every unique/check/FK constraint.
 - No cross-database FK or database credential.
 - Existing users/workspaces preserved; no implicit activation or workspace creation.
+- Email display values preserved; canonical email backfill uses the exact approved application algorithm and stops on collisions.
+- Registration does not require a display name; no synthetic display-name backfill is introduced.
+- Registration/setup idempotency records replay only safe responses and expire after 24 hours.
+- Refresh token history detects reuse and supports same-nonce recovery without storing plaintext refresh tokens.
 - Partial unique index behaviour for nullable Identity provisioning IDs.
 - Workspace duplicate membership/provisioning prevention under concurrent transactions.
 - Rollback of forced failures leaves no partial workspace, membership, provisioning row, inbox completion or outbox event.
@@ -274,14 +336,15 @@ Use the project's established Flyway version prefix/sequence. The sequence is lo
 ## 6. Decisions intentionally not fixed by this contract
 
 The following remain open and must not be silently assigned values:
-- Exact setup-continuation token TTL and any rotation policy.
+- Setup-continuation token TTL is approved at 24 hours; exact recovery/re-issuance operational flow remains to be tested.
 - Retention/archival/deletion periods for verification challenges, continuation tokens, inbox and outbox envelopes.
 - Supported ISO country/currency allowlists and workspace display-name character policy.
-- Existing user email normalisation/case-folding policy.
+- Canonical email algorithm is approved by API-02; implementation library/version and collision remediation must be fixed during service-owner review.
 - Existing status enums and how legacy disabled/locked users map to the WP-04 state machine.
 - Exact Flyway version numbers and baseline migration strategy until service repositories and live schema are inspected.
 - Outbox lease duration, batch size, polling interval, retry storage and alert thresholds.
 - Whether quarantined event envelopes are retained in the inbox or copied to a restricted quarantine store; retention/security policy must decide.
+- Exact refresh lost-response grace duration, recovery-ciphertext retention and encryption-key rotation mechanics.
 - Exact database role/permission grants and backup/RPO/RTO configuration.
 
 ## 7. Acceptance criteria
@@ -290,13 +353,56 @@ The following remain open and must not be silently assigned values:
 2. No cross-service SQL access, credentials or foreign keys exist.
 3. Email verification only moves Identity to `PENDING_SETUP`; it does not enqueue Workspace provisioning.
 4. Setup submission persists the selected country/currency/name and enqueues exactly one `UserEmailVerified.v1` event atomically.
-5. Verification and continuation token material is stored only as hashes.
+5. Verification and continuation token material is stored only as hashes; verification and setup-continuation expiry follows the approved 24-hour policy.
 6. Workspace's one-Personal-workspace-per-Identity-user invariant is enforced by database uniqueness.
 7. Workspace, OWNER membership, provisioning row, inbox completion and both outbox events commit in one local transaction.
 8. Identity activates the user only when the valid completion event and activation update commit in one Identity transaction.
 9. Duplicate events and concurrent retries cannot create duplicate workspaces or memberships.
 10. Migration tests prove fresh install, upgrade safety, constraints, transaction rollback and no cross-service references.
+11. API-02 canonical email uniqueness and collision preflight are verified.
+12. API-09 registration/setup idempotency replay and conflict semantics are verified.
+13. SEC-08 refresh idle/absolute expiry, rotation and family reuse revocation are verified; API-11 recovery grace remains separately approved after threat review.
 
-## 8. Implementation boundary
+## 9. API decision reconciliation and database decisions for review — 5 December 2026
+
+API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision aligns the logical database proposal with those API/security decisions. The database design below is still a proposal and requires explicit review/approval before executable Flyway SQL or production service implementation.
+
+### Reconciliations made in revision 1.1
+
+1. **API-02 canonical email:** separate `email` (submitted/display form) from `email_canonical` (unique login identity). The application performs trim, Unicode NFC, IDNA domain conversion and lowercase full-address normalization. Database `lower()`/citext is not a substitute. Canonical collision preflight must stop migrations for manual remediation.
+2. **API-01 registration fields:** registration remains email/password only. The prior `display_name NOT NULL` proposal conflicted with the approved API. Display name is now optional/legacy; no synthetic value is backfilled.
+3. **SEC-04/SEC-05 token policy:** verification and setup-continuation credentials have approved 24-hour lifetimes, hash-only persistence, and explicit resend invalidation. Setup continuation remains usable for status polling after provisioning completes until expiry.
+4. **API-09 idempotency:** added Identity-owned `api_idempotency_records` for registration/setup, with hashed client keys, keyed request fingerprints, safe response replay and 24-hour expiry. No raw password or token is stored in the replay body.
+5. **SEC-08/API-11 refresh persistence:** expanded the session model into refresh-token families and token generations. Store token hashes, not plaintext. Same-nonce lost-response recovery requires a short-lived encrypted replacement-token envelope; exact grace duration and key-management details remain open for threat review and explicit approval.
+6. **API-04/API-05 Workspace constraints:** constrain the first slice to PERSONAL workspaces and OWNER memberships; workspace status values are ACTIVE/SUSPENDED/ARCHIVED. No membership mutation/invitation/Family/Business schema is added.
+7. **Outbox/inbox ownership:** each service retains its own tables, event IDs, transaction boundaries and Flyway history. No shared table or cross-service foreign key is introduced.
+
+### DB decisions requiring product-owner review
+
+| Decision | Proposed database rule | Why it matters |
+|---|---|---|
+| DB-01 Email storage | `email` stores display form; `email_canonical` stores canonical account key with unique constraint | Aligns persistence with API-02 without losing submitted form |
+| DB-02 Display name | No required display name at registration; legacy column nullable/unused in first slice | Aligns database with API-01 and prevents invented profile data |
+| DB-03 Identity lifecycle | Enforce approved PENDING_VERIFICATION → PENDING_SETUP → ACTIVE lifecycle and provisioning invariants; preserve any confirmed legacy terminal statuses only | Prevents invalid activation and avoids inventing legacy states |
+| DB-04 Token persistence | 24-hour verification and setup continuation tokens; 256-bit opaque values; SHA-256 hashes at rest; resend invalidates old verification token | Implements approved SEC-04/SEC-05 |
+| DB-05 Idempotency persistence | Identity table with operation/scope/key hash, HMAC request fingerprint, safe response and 24-hour replay expiry | Implements API-09 and prevents duplicate registration/setup effects |
+| DB-06 Refresh lineage | Session family + token generation history; 7-day idle/30-day absolute expiry; token hashes; same-nonce recovery ciphertext only for a bounded grace | Implements SEC-08/API-11 while preventing plaintext token storage |
+| DB-07 Workspace uniqueness | One initial Personal workspace per external Identity user; unique provisioning ID/workspace ID; one OWNER membership; no external FK | Implements approved WP-04 provisioning invariants |
+| DB-08 Outbox/inbox | Service-local event ID deduplication; domain state + inbox + outbox in one local transaction; publisher lease/confirm semantics | Prevents lost/duplicate cross-service effects |
+| DB-09 Retention | Keep token/idempotency lifetimes as approved; do not invent outbox/inbox/audit/quarantine retention periods | Retention affects privacy, storage and replay safety |
+| DB-10 Migration safety | Canonical-email collision preflight, expand/contract, additive forward migrations, clean install and upgrade tests | Existing data must not be silently rewritten or lost |
+
+### Implementation blockers intentionally retained
+
+- The repository backend remains a parent-only Maven project; Identity and Workspace service modules, deployed databases, schema baselines and Flyway histories do not yet exist. The proposed table shapes therefore cannot be reconciled to actual JPA mappings or deployed schemas yet.
+- Do not create executable SQL, Flyway migration files, service modules or database roles until the DB decisions are approved and the service module/bootstrap sequence is reviewed.
+- The exact API-11 retry grace duration, recovery-ciphertext retention, encryption algorithm/key custody and key rotation remain open.
+- Outbox/inbox/quarantine/audit retention, supported ISO allowlists, workspace display-name validation, database grants and backup/RPO/RTO remain open operational/security decisions.
+- Email canonicalization implementation library/version and collision remediation must be pinned before the migration is authored.
+- Identity email-delivery dispatch integration must be specified so the email is sent only after the registration/resend transaction commits; no unapproved event type or direct cross-service write is introduced.
+
+**Requested decision:** approve DB-01 through DB-10 as the logical database baseline, or identify changes. Approval will freeze the logical design only; it will not authorize executable migrations or production implementation.
+
+## 10. Implementation boundary
 
 This document is a detailed database contract and migration specification only. It does not add executable Flyway SQL, alter a running database, or implement Identity/Workspace services. SQL migrations may be authored only after the current service code and schema baseline have been inspected and the migration plan reviewed.
