@@ -477,3 +477,5 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Next approval request: product owner to approve or amend DB-01 through DB-10. After approval, obtain service-owner review, then freeze the logical schema and only then author migrations after service modules and their Flyway baseline strategy are created/reviewed.
 
 - Follow-up quality check: restored the full Identity-owned outbox and inbox logical schemas after detecting a section replacement issue, removed a duplicate inbox definition, added the missing verification-token `revoked_at` column and partial uniqueness rule, and tightened refresh-token generation uniqueness/current-token constraints. These remain proposal documentation only.
+
+- Final DB contract detail: the refresh-session family row now owns lifetime/revocation state while `refresh_session_tokens` stores each generation; any future migration from the blueprint's single `user_sessions.refresh_token_hash` must preserve active sessions. Idempotency HMAC key versions must remain available for the full 24-hour replay window.
