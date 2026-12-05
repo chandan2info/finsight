@@ -491,3 +491,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Keep unresolved API-11 recovery grace duration, recovery encryption/key custody/rotation, outbox/inbox/quarantine/audit retention, canonicalization library/version and collision remediation, supported ISO allowlists, database roles and backup/RPO/RTO open for the relevant threat/operations reviews.
 - No executable SQL, Flyway migrations, production services, database roles or endpoints were created. Backend remains parent-only with no service Flyway baselines.
 - PR #7 remains open, draft and unmerged. Do not mark ready or merge without explicit approval.
+
+
+## 29. WP-04 Identity/Workspace pre-implementation architecture review — 5 December 2026
+
+- Completed a repository-level architecture review of the product-owner-approved API-01–API-13, SEC-01–SEC-16 and DB-01–DB-10 contracts, the WP-04 lifecycle/implementation plan, Workspace API, event topology and observability conventions.
+- Confirmed the core microservice boundaries: Identity and Workspace own separate databases; cross-service IDs remain opaque; provisioning uses local transactions and at-least-once events; Identity activates only after committed Workspace completion; no distributed DB transaction is introduced.
+- Added `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md` with findings R-01–R-11. P1 items include a complete cross-column Identity state matrix, atomic idempotency transaction semantics, authenticated event producer identity, same-event-ID/different-payload detection, mandatory publisher routing/return handling, durable retry/quarantine semantics, browser refresh single-flight/nonce recovery and post-commit notification delivery. P2 items cover continuation-token workflow binding, membership/provisioning lifecycle semantics and canonicalization/type pinning.
+- This is an architecture pre-review against repository contracts, not actual service-owner sign-off, independent security certification or review of running services. The backend remains parent-only; no service modules, database baselines, Flyway histories, executable SQL, broker runtime or production endpoints exist.
+- Next: resolve P1 refinements R-01–R-07 and R-10; resolve P2 R-08, R-09 and R-11; obtain actual Identity, Workspace, Notification, messaging/platform, security and data/operations owner sign-offs. Then review the service module/bootstrap and migration strategy before creating executable migrations.
+- API-11 grace duration, AEAD/key custody/rotation, operational retention, rate thresholds, actual Origin/CORS allowlist, issuer/audience, supported ISO lists, membership lifecycle, database grants and backup/RPO/RTO remain open; no values were invented.
+- PR #7 remains open and draft. No merge or ready-for-review action was taken.
