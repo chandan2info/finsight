@@ -7,7 +7,7 @@
 **Implementation plan:** `WP-04-IMPLEMENTATION-PLAN.md`  
 **Scope:** Identity verification, post-verification setup, Personal workspace provisioning, inbox/outbox persistence and activation acknowledgement.
 
-This document defines the logical schema, constraints, indexes, transaction boundaries and migration sequence required for WP-04. It is a contract proposal, not executable Flyway SQL and not evidence that either service database or its tables currently exists. Final SQL must be generated against the verified service baseline and tested against the pinned PostgreSQL version.
+This document defines the product-owner-approved logical schema, constraints, indexes, transaction boundaries and migration sequence required for WP-04. It is not executable Flyway SQL and is not evidence that either service database or its tables currently exists. Detailed pre-implementation findings are tracked in `PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md`. Final SQL must be generated against the verified service baseline and tested against the pinned PostgreSQL version.
 
 ## 1. Non-negotiable database boundaries
 
@@ -398,9 +398,9 @@ The following remain open and must not be silently assigned values:
 12. API-09 registration/setup idempotency replay and conflict semantics are verified.
 13. SEC-08 refresh idle/absolute expiry, rotation and family reuse revocation are verified; API-11 recovery grace remains separately approved after threat review.
 
-## 8. API decision reconciliation and database decisions for review — 5 December 2026
+## 8. API decision reconciliation and approved database decisions — 5 December 2026
 
-API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision aligns the logical database proposal with those API/security decisions. The database design below is still a proposal and requires explicit review/approval before executable Flyway SQL or production service implementation.
+API-01–API-13 and SEC-01–SEC-16 are product-owner approved. DB-01–DB-10 are also product-owner approved as proposed. Revision 1.1 is the approved logical database baseline; actual Identity/Workspace service-owner review and the refinements in `PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md` remain required before executable Flyway SQL or production service implementation.
 
 ### Reconciliations made in revision 1.1
 
@@ -448,3 +448,8 @@ This document is a detailed database contract and migration specification only. 
 - DB-01–DB-10: **approved by the product owner on 5 December 2026**, exactly as proposed in revision 1.1.
 - Next: Identity and Workspace service-owner review of table ownership, local transaction boundaries, indexes/constraints, idempotency concurrency, refresh-token recovery threat model, outbox/inbox semantics and retention dependencies.
 - The approved logical baseline is not executable SQL and is not a service-owner sign-off. Keep the unresolved API-11 recovery grace/key lifecycle and operational retention decisions open until threat/operations review.
+
+
+## 11. Pre-implementation architecture review
+
+The repository-level review is recorded in `PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md`. It confirms the approved service/database ownership boundaries and local transaction design, and records P1/P2 refinements for lifecycle constraints, idempotency concurrency, event trust/deduplication, publisher routing, retry/quarantine, refresh concurrency, continuation-token binding, membership lifecycle, notification delivery and canonicalization. This review is not actual service-owner sign-off; accountable owners must review and close the findings before implementation.
