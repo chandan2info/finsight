@@ -123,7 +123,7 @@ This table implements approved API-09 for `POST /api/v1/auth/register` and `POST
 Constraints and rules:
 - Unique key: `(operation, scope_key, idempotency_key_hash)`.
 - Same key and same request fingerprint within 24 hours replays the original status/body. Same key with a different fingerprint returns 409 and does not mutate domain state.
-- Fingerprint the canonical validated request using HMAC-SHA-256 rather than an unkeyed digest. This matters for registration because the request contains a password; an unkeyed request hash could enable offline password guessing if the table leaked.
+- Fingerprint the canonical validated request using HMAC-SHA-256 rather than an unkeyed digest. This matters for registration because the request contains a password; an unkeyed request hash could enable offline password guessing if the table leaked. Retain the referenced HMAC key version for at least the 24-hour replay window so retries can be verified after key rotation.
 - Store only the safe API response. Registration returns the generic 202 response; setup returns the safe pending response. Do not store or replay one-time secrets or Set-Cookie values in this table.
 - Claim/complete the idempotency record under a concurrency-safe unique-key transaction. A concurrent request with the same key must wait for or observe the committed original outcome; it must not execute the operation twice.
 - Retain records for at least the approved 24-hour replay window. Cleanup is asynchronous; an expired row must not be treated as a valid replay. Exact cleanup cadence is operational configuration.
@@ -186,7 +186,7 @@ Rules:
 
 ### 2.7 `user_sessions`, refresh-token lineage and `login_audit`
 
-The blueprint already defines `user_sessions` and `login_audit`. API-11 requires the session/token persistence to retain rotation lineage and safely support a lost-response retry. The following is the proposed logical extension; exact recovery grace duration and encryption/key lifecycle remain open for threat review.
+The blueprint already defines `user_sessions` and `login_audit`. API-11 requires the session/token persistence to retain rotation lineage and safely support a lost-response retry. The following is the proposed logical extension; exact recovery grace duration and encryption/key lifecycle remain open for threat review. The blueprint's single `user_sessions.refresh_token_hash` field is refined into one row per generation in `refresh_session_tokens`; the session row represents the family. If a deployed baseline already contains the single hash column, migrate the active hash into the child table without invalidating sessions, and retire the legacy column only after a reviewed forward-compatible transition.
 
 **`user_sessions` — one refresh-token family/session**
 
