@@ -69,7 +69,8 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - [x] Product owner approved DB-01 through DB-10 in `WP-04-DATABASE-CONTRACTS.md` on 5 December 2026.
 - [ ] Resolve the P1/P2 findings in `PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md` and obtain actual Identity/Workspace service-owner review; this repository pre-review is not owner sign-off.
 - [ ] Finalize column types/nullability/check constraints/unique constraints and indexes after R-01, R-04, R-08, R-09 and R-11 are resolved.
-- [ ] Finalize the complete Identity state matrix and all-or-none setup-field persistence (R-01).
+- [x] Draft the complete four-state Identity lifecycle matrix, tuple invariants, logical CHECK predicates and test scenarios in `IDENTITY-LIFECYCLE-STATE-MATRIX.md` (R-01).
+- [ ] Identity service owner inspects the real status enum/schema/baseline, maps each existing terminal status explicitly and approves final constraints/tests (R-01).
 - [ ] Finalize inbox/outbox event identity, producer trust, duplicate-content detection, routing, retry/quarantine and concurrency semantics (R-03–R-06).
 - [ ] Approve retention and deletion rules for verification tokens, continuation tokens, inbox/outbox records and audit records.
 - [ ] Define migration ordering, clean-install path, upgrade path, rollback versus forward-fix policy and backup/restore test.
