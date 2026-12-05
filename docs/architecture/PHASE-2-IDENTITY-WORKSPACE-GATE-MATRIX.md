@@ -66,6 +66,7 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 ### Required review decisions
 - [ ] Inspect the actual Identity and Workspace service modules and their existing Flyway baselines before writing SQL.
 - [ ] Reconcile the revised WP-04 logical table proposal (revision 1.1) against the approved API/security baseline; inspect actual service modules and Flyway baselines when they are introduced; document any approved delta.
+- [ ] Product owner approves DB-01 through DB-10 in `WP-04-DATABASE-CONTRACTS.md`; Identity and Workspace service owners then review the detailed table, index, transaction and migration proposals.
 - [ ] Approve column types/nullability/check constraints/unique constraints and indexes.
 - [ ] Approve state transition constraints and all-or-none setup-field persistence.
 - [ ] Approve inbox/outbox event identity, deduplication, dispatch lease and concurrency semantics.
