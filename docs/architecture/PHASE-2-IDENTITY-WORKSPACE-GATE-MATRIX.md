@@ -23,7 +23,7 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 |---|---|---|---|
 | P2-0 Phase 1 foundation | Phase 1 acceptance checklist, clean-checkout evidence, CI and Compose runtime evidence, docs/security conventions | **Accepted by product owner on 4 December 2026.** CI backend, frontend, hygiene and full Compose runtime/restart jobs passed in run 47373997733. Manual setup on the user's macOS host has not been performed and is not represented as verified. | **Complete — explicit product-owner acceptance recorded.** |
 | P2-1 API contracts | Reviewed Identity and Workspace OpenAPI operations, schemas, errors, auth, idempotency, pagination/versioning where applicable | Security baseline SEC-01–SEC-16 approved by product owner on 4 December 2026 and reflected in the updated Identity/Workspace OpenAPI proposals. API-01–API-13 recommendations documented for product-owner review; API/product/service-owner decisions remain open. Workspace OpenAPI structural schema defects discovered during deeper review are being corrected; contract validator is being strengthened to catch incomplete component schemas. | Product owner and service owners approve remaining request/response semantics, error contract, workspace authorization, pagination and idempotency; CI validates all contracts and negative cases. |
-| P2-2 Database contracts | Service-owned schemas, constraints, indexes, retention, migration order and rollback/forward-fix policy | WP-04 logical database proposal exists; it is not executable SQL and must be reconciled with actual service modules/Flyway baselines | Both service owners approve schema and ordered migration plan; migration tests pass |
+| P2-2 Database contracts | Service-owned schemas, constraints, indexes, retention, migration order and rollback/forward-fix policy | WP-04 database contract revision 1.1 now reconciles API-01–API-13 and SEC-01–SEC-16; DB-01–DB-10 are proposed for product-owner review. No service modules, deployed DBs or Flyway baselines exist; this is not executable SQL. | Product owner approves DB-01–DB-10; Identity/Workspace service owners review table/transaction semantics; after modules exist, ordered migration plan and PostgreSQL migration tests pass |
 | P2-3 Security and privacy | Token lifecycle, cookie/CSRF, password policy, abuse controls, email delivery, audit/privacy and recovery decisions | **SEC-01–SEC-16 approved by product owner on 4 December 2026.** Contract aligned to approved password, token, cookie, CSRF, enumeration and audit principles. Numeric rate thresholds, retention periods, deployment origins, refresh concurrency recovery, independent security review and threat-test evidence remain outstanding. | Implement and verify the approved baseline; finalize operational parameters; complete independent security/threat review and all security tests. |
 | P2-4 Event and broker operations | Frozen schemas, routing, queue types, retry/DLQ/redrive, retention, alert thresholds, resource sizing and failure tests | WP-04 event lifecycle/topology/retry schedule approved directionally; operational settings and executable tests remain open | RabbitMQ 4.4 integration/failure-injection acceptance passes |
 | P2-5 Frontend UX | Approved responsive screens and state transitions for registration through activation | Not yet evidenced as approved | Product owner approves end-to-end UX and accessibility/error-state coverage |
@@ -65,7 +65,7 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 
 ### Required review decisions
 - [ ] Inspect the actual Identity and Workspace service modules and their existing Flyway baselines before writing SQL.
-- [ ] Reconcile the WP-04 logical table proposal with the actual code and baseline; document any approved delta.
+- [ ] Reconcile the revised WP-04 logical table proposal (revision 1.1) against the approved API/security baseline; inspect actual service modules and Flyway baselines when they are introduced; document any approved delta.
 - [ ] Approve column types/nullability/check constraints/unique constraints and indexes.
 - [ ] Approve state transition constraints and all-or-none setup-field persistence.
 - [ ] Approve inbox/outbox event identity, deduplication, dispatch lease and concurrency semantics.
@@ -75,6 +75,13 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - [ ] Test migrations against PostgreSQL 17.12 from an empty database and from the supported prior baseline.
 
 **Important:** `docs/architecture/WP-04-DATABASE-CONTRACTS.md` is a logical contract proposal, not executable Flyway SQL or proof that the databases/tables exist.
+
+### Database-contract revision 1.1 — 5 December 2026
+
+- Updated `docs/architecture/WP-04-DATABASE-CONTRACTS.md` to align persistence with API-01–API-13 and SEC-01–SEC-16.
+- Key corrections: separate display/canonical email; remove required registration display name; 24-hour hashed verification/setup tokens; registration/setup idempotency persistence; refresh token lineage and encrypted same-nonce recovery proposal; PERSONAL/OWNER-only workspace constraints.
+- DB-01–DB-10 are proposed for product-owner approval. Exact refresh recovery grace/key management and operational retention remain open.
+- Backend is still parent-only: there are no Identity/Workspace service modules, deployed DBs or Flyway histories to inspect. No executable SQL or migrations were created.
 
 ## 5. P2-3 — Security and privacy gate
 
