@@ -63,6 +63,27 @@ Constraints and rules:
 - The database can validate country/currency shape; the application must validate membership in supported ISO code sets.
 - The `ACTIVE` state requires a non-null `email_verified_at`, `workspace_provisioning_status=PROVISIONED`, `workspace_id` and `owner_membership_id`. Exact compatibility with any existing disabled/locked statuses must be established from the real schema before finalising the check constraint.
 
+### 2.1.1 Complete Identity lifecycle cross-column constraints — R-01
+
+The four valid normal lifecycle tuples are defined normatively in `docs/architecture/IDENTITY-LIFECYCLE-STATE-MATRIX.md`. The database must reject every other combination for the three normal statuses:
+
+| `status` | Verification timestamp | Provisioning status | Provisioning ID | Setup country/currency/name | Workspace ID + owner membership ID |
+|---|---|---|---|---|---|
+| `PENDING_VERIFICATION` | NULL | `NOT_REQUESTED` | NULL | all NULL | both NULL |
+| `PENDING_SETUP` — setup not submitted | NOT NULL | `NOT_REQUESTED` | NOT NULL | all NULL | both NULL |
+| `PENDING_SETUP` — setup submitted | NOT NULL | `REQUESTED` | NOT NULL | all NOT NULL | both NULL |
+| `ACTIVE` | NOT NULL | `PROVISIONED` | NOT NULL | all NOT NULL | both NOT NULL |
+
+Additional requirements:
+- The three setup fields are an all-NULL or all-NOT-NULL tuple. When present, enforce uppercase country/currency shape, a non-blank display name and the 100-character maximum; supported ISO membership remains application validation.
+- `workspace_id` and `owner_membership_id` are an all-NULL or all-NOT-NULL pair.
+- `provisioning_id` is NULL only for `PENDING_VERIFICATION`, is assigned on successful verification, remains stable through the workflow, and is unique when populated.
+- The cross-column CHECK must be an exhaustive set of allowed alternatives for `PENDING_VERIFICATION`, `PENDING_SETUP` and `ACTIVE`; do not implement only an ACTIVE minimum check.
+- Existing disabled/terminal status values must be discovered from the real Identity baseline and each explicitly mapped to a valid prior lifecycle checkpoint or its own approved invariant branch. No guessed status names and no catch-all CHECK branch are allowed. If a legacy row cannot be mapped unambiguously, migration preflight must stop for remediation.
+- CHECK constraints complement, but do not replace, application transition guards and the authenticated Workspace completion-event check required before activation.
+
+The detailed logical predicates, allowed transitions, legacy-status gate and required positive/negative tests are in `IDENTITY-LIFECYCLE-STATE-MATRIX.md`. This is a contract refinement only; it is not executable SQL.
+
 ### 2.2 `email_verification_tokens`
 
 | Column | Type | Constraint / meaning |
