@@ -40,15 +40,15 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - All new API files are proposals only. No endpoint is implemented or deployed.
 
 ### Required review decisions
-- [ ] Confirm registration fields and canonical email normalization/uniqueness behavior.
-- [ ] Approve generic duplicate-registration, resend and email-enumeration behavior.
+- [x] Product owner approved registration fields and canonical email normalization/uniqueness behavior (API-01/API-02); implementation library/version and collision preflight remain open.
+- [x] Product owner approved generic duplicate-registration, resend and email-enumeration behavior (API-10/SEC-13).
 - [x] Product-owner security baseline SEC-01–SEC-16 approved; implement and test the approved 24-hour verification/setup tokens, password policy/Argon2id, 10-minute RS256 access JWT, 7-day idle/30-day absolute rotating refresh token, reuse detection, `__Host-finsight_refresh` cookie and synchronizer-token CSRF.
 - [ ] Finalize operational rate-limit thresholds, audit/privacy retention periods, actual CORS origins, refresh concurrency/lost-response recovery, issuer/audience/claims values and key custody/runbooks.
 - [ ] Complete independent security review and threat-test evidence.
-- [ ] Approve error envelope, status codes, stable error codes and idempotency requirements.
-- [ ] Confirm Identity profile response fields.
-- [ ] Confirm Workspace summary/detail fields, role/permission representation, not-found policy and pagination.
-- [ ] Confirm which workspace membership/invitation/role mutation APIs are in or out of this first slice.
+- [x] Product owner approved RFC 9457 error envelope, status codes/stable error-code approach and registration/setup idempotency requirements (API-08/API-09).
+- [x] Product owner approved the minimal Identity profile response fields (API-03).
+- [x] Product owner approved Workspace summary/detail fields, PERSONAL/OWNER first-slice representation, not-found policy and cursor pagination (API-04/API-05).
+- [x] Product owner approved excluding membership mutation, invitations and role-management APIs from the first slice (API-06).
 - [ ] Decide the lifecycle of the original setup-only OpenAPI file after the complete Identity contract is approved.
 - [ ] Add request/response fixtures, positive/negative contract tests and compatibility checks.
 
