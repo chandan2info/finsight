@@ -512,3 +512,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Referenced the matrix from WP-04 database contract §2.1. This remains a logical contract refinement, not executable SQL or proof of deployed service schema.
 - R-01 is drafted but not closed: Identity service-owner review, legacy-status mapping, final named constraints and PostgreSQL tests remain pending because the backend is still parent-only and has no Identity service baseline.
 - Next: verify contract/foundation CI for these documentation updates, then proceed to R-02 (atomic idempotency transaction semantics) only after the R-01 owner-review boundary is recorded. No production code or migrations created.
+
+
+## 31. R-01 approved; R-02 atomic idempotency contract drafted — 5 December 2026
+
+- Product owner explicitly approved R-01's four-state Identity lifecycle matrix and logical constraint design. The approval does not waive Identity service-owner inspection of the real legacy status enum/schema/baseline, nor authorize SQL or production code.
+- Started R-02 only after recording that approval. Created `docs/architecture/IDENTITY-IDEMPOTENCY-ATOMICITY.md` with the single-transaction protocol for idempotency claim + domain mutation + outbox + safe response.
+- Defined PostgreSQL unique-conflict serialization, contender behavior after winner commit/rollback, READ COMMITTED fresh-snapshot lookup, rollback and unknown-commit recovery, HMAC request fingerprints/key rotation, 24-hour expiry handling, REGISTER/SETUP atomic work, and concurrency/failure acceptance tests.
+- No separately committed IN_PROGRESS row is proposed; that would require an additional lease/timeout/recovery state machine and approval.
+- Updated WP-04 DB contract §2.4 and R-02 pre-review finding. R-02 remains a draft pending product-owner approval and Identity service-owner review; PostgreSQL 17.12 executable tests are not implemented.
+- R-01 remains pending Identity service-owner legacy mapping and eventual PostgreSQL constraint/upgrade tests. No service code or migrations created.
