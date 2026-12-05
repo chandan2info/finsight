@@ -502,3 +502,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Next: resolve P1 refinements R-01–R-07 and R-10; resolve P2 R-08, R-09 and R-11; obtain actual Identity, Workspace, Notification, messaging/platform, security and data/operations owner sign-offs. Then review the service module/bootstrap and migration strategy before creating executable migrations.
 - API-11 grace duration, AEAD/key custody/rotation, operational retention, rate thresholds, actual Origin/CORS allowlist, issuer/audience, supported ISO lists, membership lifecycle, database grants and backup/RPO/RTO remain open; no values were invented.
 - PR #7 remains open and draft. No merge or ready-for-review action was taken.
+
+
+## 30. WP-04 R-01 Identity lifecycle matrix drafted — 5 December 2026
+
+- Started the P1 findings sequentially with R-01. Added `docs/architecture/IDENTITY-LIFECYCLE-STATE-MATRIX.md` defining four normal lifecycle states: PENDING_VERIFICATION; PENDING_SETUP/NOT_REQUESTED; PENDING_SETUP/REQUESTED; ACTIVE/PROVISIONED.
+- Defined all-or-none setup tuple, all-or-none Workspace reference pair, stable unique provisioning ID, exhaustive cross-column CHECK predicate design, allowed/forbidden transitions, application/event guards, and positive/negative PostgreSQL test scenarios.
+- Explicitly gated existing disabled/terminal status handling on inspection of the actual Identity enum, persistence mapping, database baseline and data. No guessed legacy status names; no catch-all CHECK branch.
+- Referenced the matrix from WP-04 database contract §2.1. This remains a logical contract refinement, not executable SQL or proof of deployed service schema.
+- R-01 is drafted but not closed: Identity service-owner review, legacy-status mapping, final named constraints and PostgreSQL tests remain pending because the backend is still parent-only and has no Identity service baseline.
+- Next: verify contract/foundation CI for these documentation updates, then proceed to R-02 (atomic idempotency transaction semantics) only after the R-01 owner-review boundary is recorded. No production code or migrations created.
