@@ -99,6 +99,7 @@ Rules:
 - Token is high-entropy and opaque; store only a one-way cryptographic hash.
 - Bind it to both `user_id` and `provisioning_id`; it is not an access/refresh token and grants no workspace/financial access.
 - Keep it valid for setup submission and status polling until expiry/revocation. Do not consume it on first status read. Do not revoke it immediately when provisioning completes: the client must be able to observe `READY` through the status endpoint, subject to the approved TTL and security policy.
+- Enforce at most one active, unrevoked continuation token per `provisioning_id` with a partial unique index; a replacement token revokes the previous row.
 - Never log token material. Return generic invalid/expired responses and rate-limit reads/submissions.
 - The approved lifetime is 24 hours. Any new issuance revokes the prior active token for that provisioning workflow. Keep the token valid after provisioning completion so the client can observe READY until expiry.
 
@@ -182,26 +183,6 @@ Rules:
 - Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately; transient infrastructure errors use the approved retry schedule.
 - Retention and payload minimisation must be defined in the data-retention/security policy.
 
-
-| Column | Type | Constraint / meaning |
-|---|---|---|
-| `event_id` | `uuid` | PK; deduplication key |
-| `event_type` | `varchar(160)` | NOT NULL |
-| `event_version` | `integer` | NOT NULL, > 0 |
-| `producer` | `varchar(100)` | NOT NULL; verified producer identity |
-| `correlation_id` | `uuid` | NOT NULL |
-| `envelope` | `jsonb` | NOT NULL; original envelope for audit/replay |
-| `received_at` | `timestamptz` | NOT NULL |
-| `processed_at` | `timestamptz` | NULL |
-| `status` | `varchar(20)` | NOT NULL; `RECEIVED`, `PROCESSED`, `QUARANTINED` |
-| `failure_code` | `varchar(100)` | NULL; sanitised code only |
-
-Rules:
-- Unique `event_id` prevents duplicate processing.
-- Inbox row, domain state change and any resulting outbox events commit in one local DB transaction.
-- Acknowledge the broker only after commit.
-- Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately; transient infrastructure errors use the approved retry schedule.
-- Retention and payload minimisation must be defined in the data-retention/security policy.
 
 ### 2.7 `user_sessions`, refresh-token lineage and `login_audit`
 
@@ -415,7 +396,7 @@ The following remain open and must not be silently assigned values:
 12. API-09 registration/setup idempotency replay and conflict semantics are verified.
 13. SEC-08 refresh idle/absolute expiry, rotation and family reuse revocation are verified; API-11 recovery grace remains separately approved after threat review.
 
-## 9. API decision reconciliation and database decisions for review — 5 December 2026
+## 8. API decision reconciliation and database decisions for review — 5 December 2026
 
 API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision aligns the logical database proposal with those API/security decisions. The database design below is still a proposal and requires explicit review/approval before executable Flyway SQL or production service implementation.
 
@@ -455,6 +436,6 @@ API-01–API-13 and SEC-01–SEC-16 are product-owner approved. This revision al
 
 **Requested decision:** approve DB-01 through DB-10 as the logical database baseline, or identify changes. Approval will freeze the logical design only; it will not authorize executable migrations or production implementation.
 
-## 10. Implementation boundary
+## 9. Implementation boundary
 
 This document is a detailed database contract and migration specification only. It does not add executable Flyway SQL, alter a running database, or implement Identity/Workspace services. SQL migrations may be authored only after the current service code and schema baseline have been inspected and the migration plan reviewed.
