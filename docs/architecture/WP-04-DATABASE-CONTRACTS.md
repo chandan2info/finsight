@@ -72,6 +72,7 @@ Constraints and rules:
 | `token_hash` | `bytea` | NOT NULL, UNIQUE; SHA-256 digest of the 256-bit opaque token; check 32 bytes |
 | `expires_at` | `timestamptz` | NOT NULL |
 | `consumed_at` | `timestamptz` | NULL until single-use consumption |
+| `revoked_at` | `timestamptz` | NULL until invalidated by resend or security action |
 | `created_at` | `timestamptz` | NOT NULL |
 | `created_ip_hash` | `varchar(128)` | NULL; optional privacy-reviewed abuse signal |
 
@@ -129,7 +130,58 @@ Constraints and rules:
 
 ### 2.5 `outbox_events`
 
+Identity and Workspace each own independent copies of this table. Never share one physical outbox table across service databases.
+
+| Column | PostgreSQL type | Constraint / meaning |
+|---|---|---|
+| `event_id` | `uuid` | PK; stable event identity |
+| `aggregate_type` | `varchar(80)` | NOT NULL |
+| `aggregate_id` | `uuid` | NOT NULL; Identity user ID or Workspace ID |
+| `event_type` | `varchar(160)` | NOT NULL; exact versioned event name |
+| `event_version` | `integer` | NOT NULL, greater than zero |
+| `producer` | `varchar(100)` | NOT NULL; authenticated service identifier |
+| `correlation_id` | `uuid` | NOT NULL |
+| `envelope` | `jsonb` | NOT NULL; immutable shared event envelope |
+| `occurred_at` | `timestamptz` | NOT NULL |
+| `created_at` | `timestamptz` | NOT NULL |
+| `published_at` | `timestamptz` | NULL until broker publisher confirm |
+| `publish_attempts` | `integer` | NOT NULL default 0; check >= 0 |
+| `next_attempt_at` | `timestamptz` | NULL or scheduled retry time |
+| `lease_owner` | `varchar(120)` | NULL; dispatcher claim identity |
+| `lease_until` | `timestamptz` | NULL; bounded dispatcher lease |
+| `last_error_code` | `varchar(100)` | NULL; sanitized code only; no raw exception or secret |
+
+Indexes and rules:
+- Primary key on `event_id`; partial dispatch index on `(next_attempt_at, created_at)` where `published_at IS NULL`; diagnostic index on `(aggregate_type, aggregate_id, created_at)`.
+- Insert the event in the same local transaction as the state transition it represents.
+- Dispatcher claims rows with a concurrency-safe lease or `FOR UPDATE SKIP LOCKED`; publish with publisher confirms; set `published_at` only after confirm.
+- A crash after broker publish but before marking published may duplicate delivery; consumers must be idempotent.
+- Keep the immutable envelope so audited redrive preserves `eventId` and `correlationId`. Retention remains an operational decision.
+
 ### 2.6 `inbox_events`
+
+Identity and Workspace each own independent copies of this table.
+
+| Column | PostgreSQL type | Constraint / meaning |
+|---|---|---|
+| `event_id` | `uuid` | PK; deduplication key |
+| `event_type` | `varchar(160)` | NOT NULL |
+| `event_version` | `integer` | NOT NULL, greater than zero |
+| `producer` | `varchar(100)` | NOT NULL; verified producer identity |
+| `correlation_id` | `uuid` | NOT NULL |
+| `envelope` | `jsonb` | NOT NULL; original envelope for audit/replay |
+| `received_at` | `timestamptz` | NOT NULL |
+| `processed_at` | `timestamptz` | NULL |
+| `status` | `varchar(20)` | NOT NULL; `RECEIVED`, `PROCESSED`, `QUARANTINED` |
+| `failure_code` | `varchar(100)` | NULL; sanitized code only |
+
+Rules:
+- Unique `event_id` prevents duplicate processing.
+- Inbox row, domain state change and any resulting outbox events commit in one local DB transaction.
+- Acknowledge the broker only after commit.
+- Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately; transient infrastructure errors use the approved retry schedule.
+- Retention and payload minimisation must be defined in the data-retention/security policy.
+
 
 | Column | Type | Constraint / meaning |
 |---|---|---|
