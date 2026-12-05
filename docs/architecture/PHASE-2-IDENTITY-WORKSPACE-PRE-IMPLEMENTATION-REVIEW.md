@@ -26,13 +26,10 @@ The high-level design is sound and preserves the approved microservices architec
 ### R-01 — Identity lifecycle needs a complete cross-column constraint matrix
 
 **Priority:** P1 — before implementation  
-**Area:** Identity schema / DB-03
+**Area:** Identity schema / DB-03  
+**Status:** Logical refinement drafted in `IDENTITY-LIFECYCLE-STATE-MATRIX.md`; Identity service-owner review and baseline inspection pending.
 
-The contract requires all-or-none setup fields and defines the fields required for ACTIVE, but it does not fully prohibit every invalid cross-column combination. For example, the schema should not permit a PENDING_VERIFICATION user with a verification timestamp, or a PENDING_SETUP user with workspace IDs already populated before completion.
-
-**Required refinement:**
-
-Define and test the complete allowed state matrix, including confirmed legacy disabled/locked states:
+The approved contract now has a dedicated four-state matrix and exhaustive logical CHECK design covering the normal lifecycle statuses:
 
 | Identity status | Email verified | Provisioning status | Provisioning ID | Setup fields | Workspace references |
 |---|---|---|---|---|---|
@@ -40,9 +37,15 @@ Define and test the complete allowed state matrix, including confirmed legacy di
 | PENDING_SETUP — setup not submitted | present | NOT_REQUESTED | present | all absent | both absent |
 | PENDING_SETUP — provisioning requested | present | REQUESTED | present | all present | both absent |
 | ACTIVE | present | PROVISIONED | present | all present | both present |
-| Existing terminal/disabled states | Explicitly mapped from the verified legacy baseline; do not infer | Explicitly mapped | Explicitly mapped | Explicitly mapped | Explicitly mapped |
 
-Enforce the combinations with database CHECK constraints where practical, and retain transactional application guards. The final mapping of any legacy statuses must be based on an inspected baseline, not invented.
+The refinement also defines:
+- Setup values as an all-NULL/all-present tuple, including shape/non-blank/length checks.
+- Workspace and OWNER-membership references as an all-NULL/all-present pair.
+- A stable, unique provisioning ID assigned at verification.
+- Exhaustive allowed alternatives for each normal status, plus an explicit no-guessing gate for legacy terminal/disabled statuses.
+- Allowed and forbidden transitions, application/event guards, and positive/negative PostgreSQL tests.
+
+**Remaining work:** Identity service owner must inspect the actual enum, persistence mapping, tests, database constraints and baseline rows; explicitly map every discovered terminal/disabled status; then approve the final named constraints and tests. No terminal status names have been invented and no executable SQL has been created.
 
 **Acceptance evidence:** constraint tests for every allowed and forbidden combination, plus upgrade tests proving no existing user is incorrectly activated or demoted.
 
