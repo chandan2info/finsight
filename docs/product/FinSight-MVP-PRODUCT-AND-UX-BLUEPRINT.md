@@ -323,3 +323,12 @@ The following are the only product-level questions to close before high-fidelity
 - The P0 microservice set is preserved. P1 Notification/Account Aggregator and P2 Asset & Liability remain sequenced later as described in the blueprint.
 - No Figma file, prototype, frontend page, backend service, endpoint, database migration or live financial integration is created by this document.
 - High-fidelity design starts after product-owner confirmation of the page inventory and design foundations. Implementation starts only when the relevant service contracts and designs pass their gates.
+
+
+## 11. Approved MVP landing-page decision — 6 December 2026
+
+- Product owner approved **Overview as the default landing page immediately after successful login**.
+- Overview is the consolidated Personal workspace home, not a separate microservice screen. It should bring together net worth, cash flow, investment position/performance and evidence-backed financial insights for the selected period.
+- Each summary must show its as-of date/period, source coverage and completeness. Missing or stale data must be disclosed; do not imply a complete financial picture when only some accounts or investments are connected/imported.
+- Provide clear drill-down paths from each summary to the relevant Accounts, Transactions, Investments, Planning or AI experience. AI-generated insights must remain grounded in validated Analytics/domain data and respect workspace/data permissions.
+- This approves the landing-page decision only. Detailed KPI definitions, ordering, empty/partial-data states, default period and responsive layout remain design decisions for Wave 0/Wave 1 review.
