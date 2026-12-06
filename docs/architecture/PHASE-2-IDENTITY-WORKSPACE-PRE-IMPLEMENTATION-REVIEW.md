@@ -53,17 +53,19 @@ The refinement also defines:
 
 **Priority:** P1 — before implementation  
 **Area:** Identity api_idempotency_records / API-09  
-**Status:** Detailed logical refinement drafted in IDENTITY-IDEMPOTENCY-ATOMICITY.md; product-owner approval and Identity service-owner review pending.
+**Status:** Product owner approved the single-local-transaction design on 6 December 2026; Identity service-owner review and executable PostgreSQL tests remain pending.
 
 The table describes concurrency-safe claims and replay but has no IN_PROGRESS state, lease or recovery fields. The selected design is one Identity DB transaction for the idempotency-key claim, domain mutation, outbox insert and safe response outcome.
 
-**Required refinement now specified:**
+**Approved refinement:**
 
 - One transaction claims the unique (operation, scope_key, idempotency_key_hash), performs registration/setup state change, inserts local outbox event(s), stores sanitized response and commits once.
 - PostgreSQL unique-key conflict is the serialization point. A concurrent contender waits for the first transaction; after commit it compares the HMAC fingerprint and replays, while after rollback it may become executor.
 - No separately committed IN_PROGRESS record. Adding one would require a distinct state/lease/timeout/abandoned-claim recovery protocol and separate approval.
 - Same key/different fingerprint returns 409 with no domain mutation.
 - The detailed contract covers READ COMMITTED visibility, fresh-statement lookup after ON CONFLICT DO NOTHING, commit ambiguity, expired records, HMAC key retention, REGISTER/SETUP transaction contents and executable concurrency/failure tests.
+
+**Product-owner decision:** Approved 6 December 2026. This is one local Identity transaction, not a global transaction across microservices. Cross-service consistency remains Saga/Outbox/Inbox, with each service owning its own local transaction. No XA/two-phase commit is introduced.
 
 **Acceptance evidence:** parallel same-key/same-payload tests, parallel same-key/different-payload tests, winner rollback/crash tests, lost-response/unknown-commit tests, expiry/key-rotation tests, and proof that only one domain mutation/outbox event occurs. PostgreSQL 17.12 integration tests are required.
 
