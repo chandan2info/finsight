@@ -522,3 +522,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - No separately committed IN_PROGRESS row is proposed; that would require an additional lease/timeout/recovery state machine and approval.
 - Updated WP-04 DB contract §2.4 and R-02 pre-review finding. R-02 remains a draft pending product-owner approval and Identity service-owner review; PostgreSQL 17.12 executable tests are not implemented.
 - R-01 remains pending Identity service-owner legacy mapping and eventual PostgreSQL constraint/upgrade tests. No service code or migrations created.
+
+
+## 32. R-02 atomic idempotency design approved — 6 December 2026
+
+- Product owner accepted the recommendation to use one short local Identity DB transaction for idempotency-key claim, domain mutation, related local outbox insert and safe response persistence.
+- Clarified explicitly that this is not a global ACID transaction across microservices. FinSight retains Saga/Outbox/Inbox for cross-service consistency, with each service committing its own local transaction; no XA/two-phase commit is introduced.
+- Updated `IDENTITY-IDEMPOTENCY-ATOMICITY.md`, WP-04 DB contract, architecture pre-review and gate matrix to record approval.
+- R-02 product-owner design approval is complete. Identity service-owner review, PostgreSQL 17.12 concurrency/failure tests, canonical fingerprint implementation and expired-key behavior remain open. No service code or migrations authorized/created.
+- Next finding is R-03 (authenticated producer identity for events), to be handled separately after confirming the latest CI results and maintaining the one-finding-at-a-time review sequence.
