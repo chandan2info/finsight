@@ -612,8 +612,9 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Updated the Overview and Product Map to reflect the tracker MVP: tracked accounts, cash flow, review queue, lightweight budgets and transparent illustrative sample data.
 - Completed editable desktop activation screens: sign-up, verify email, post-verification Personal workspace setup, workspace provisioning pending, workspace ready and sign-in.
 - Completed the first-data journey screens: add bank account/credit card, CSV/XLSX import preview/validation, transaction review and Overview.
+- Added separate empty-data and populated-data Overview states. Sign-in lands on the empty Overview, as approved; its Add data action starts account onboarding. The confirmed import journey ends on the populated Overview.
 - Added optional last-four-digits and opening-balance fields to the first-account form. Full bank credentials, passwords and OTPs are never requested.
-- Added nine native Figma click-through interactions: sign-up → verify email → Personal workspace setup → provisioning → ready → sign-in → add account → import → transaction review → Overview.
+- Added ten native Figma click-through interactions: sign-up → verify email → Personal workspace setup → provisioning → ready → sign-in → empty Overview → add account → import → transaction review → populated Overview.
 - Corrected the journey reference and import-review language. Imported rows are not treated as confirmed merely because upload succeeded; duplicates, transfers and uncategorised rows remain visible for user review. Only confirmed data should update financial summaries.
 - The prototype uses illustrative sample data and simulated click-through states. It does not implement authentication, email delivery, provisioning, file upload, parsing, API calls, database writes or financial calculations.
 - Existing Figma Starter three-page limit is preserved. Figma file: https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R.
