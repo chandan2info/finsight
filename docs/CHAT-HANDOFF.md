@@ -579,3 +579,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Detailed KPI definitions, ordering, default period and empty/partial-data/responsive states remain part of the design review; only the default landing-page decision is approved.
 - Updated docs/product/FinSight-MVP-PRODUCT-AND-UX-BLUEPRINT.md.
 - Next: create the FinSight MVP Figma Design file, establish foundations and app shell, then design the Overview and first onboarding/accounts/import journey. PR #7 remains draft and unmerged.
+
+
+## 38. Initial FinSight MVP Figma workspace and Overview concept created — 6 December 2026
+
+- Created the Figma Design file [FinSight — MVP Product & UX](https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R).
+- The authenticated Figma plan is Starter, which limits a file to three pages and one variable mode. To respect that limit, grouped the conceptual 13-page design structure into three working pages: `00 — Product Map & Foundations`, `01 — Design Foundations & Components`, `02 — MVP Screens`. This is not a product-scope reduction.
+- Added 22 provisional Light-theme color/spacing/radius tokens, DM Sans typography and a reusable KPI Card component.
+- Created an editable 1440 × 1000 desktop Overview concept: sidebar navigation, period selector, import action, data coverage, four KPI cards, cash-flow chart, portfolio allocation, insights and review queue.
+- Visually checked the screen, corrected the cash-flow chart wrapper height and rechecked the composition. The chart is visible in the latest screenshot.
+- All dashboard numbers are illustrative sample data. The palette, typography and KPI order remain provisional for review. No responsive screens, full onboarding/import journeys or clickable end-to-end prototype have been completed yet.
+- Updated the MVP blueprint with the Figma link and plan-limit note. PR #7 remains draft/unmerged; no product code or backend implementation was started by this design work.
