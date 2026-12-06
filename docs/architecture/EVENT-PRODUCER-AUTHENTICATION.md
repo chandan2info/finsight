@@ -1,6 +1,6 @@
 # Event Producer Authentication and Authorization Contract
 
-**Status:** R-03 refinement drafted; pending product-owner and messaging/security owner review  
+**Status:** Product-owner approved 6 December 2026; messaging/security owner validation and broker integration evidence pending  
 **Date:** 6 December 2026  
 **Scope:** RabbitMQ publisher authentication, exchange/routing authorization, consumer trust and event-envelope producer validation  
 **Applies to:** Identity Service, Workspace Service and future FinSight event producers
