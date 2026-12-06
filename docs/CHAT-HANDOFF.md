@@ -590,3 +590,17 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Visually checked the screen, corrected the cash-flow chart wrapper height and rechecked the composition. The chart is visible in the latest screenshot.
 - All dashboard numbers are illustrative sample data. The palette, typography and KPI order remain provisional for review. No responsive screens, full onboarding/import journeys or clickable end-to-end prototype have been completed yet.
 - Updated the MVP blueprint with the Figma link and plan-limit note. PR #7 remains draft/unmerged; no product code or backend implementation was started by this design work.
+
+
+## 39. Product A approved as FinSight MVP direction and scope baseline — 6 December 2026
+
+- Product owner explicitly chose **Product A — All-in-One Personal Finance Tracker** as the MVP. Product B is the later product evolution. This supersedes the earlier broad MVP proposal that included advanced investment analytics, extensive planning/scenarios and AI as first-release requirements.
+- Rewrote `docs/product/FinSight-MVP-PRODUCT-AND-UX-BLUEPRINT.md` as a focused Product A scope baseline. The approved microservice architecture remains unchanged; delivery order and product scope are narrowed, not the service architecture.
+- P0 baseline: secure identity and one Personal workspace; bank/card account registry; manual CSV/XLSX import with preview, validation, review and provenance; transaction search/correction/categorisation; duplicate/transfer/card-settlement integrity; basic cash flow and net-worth overview; basic MF/stock/ETF holdings tracking; lightweight monthly category budgets; responsive and secure platform quality.
+- Deferred: Account Aggregator, PDF/OCR, family/business workspaces, other asset/liability categories, advanced investment analytics, goals/scenarios/retirement planning, AI assistant/decision lab and proactive notifications.
+- Recommended import baseline is CSV/XLSX first. PDF/OCR is deferred for reliability and scope control. Mutual funds/stocks/ETFs remain basic tracking only in P0.
+- Architecture boundary clarification: the existing top-level approved service inventory does not clearly establish a standalone Import Service. The UX may have an Import Centre, but a new microservice must not be created without a separate architecture decision. Import orchestration ownership must be confirmed against existing service boundaries before implementation.
+- Preserved the Neo Aurora brand direction with restrained professional interactions: subtle hover, 150–200 ms transitions, no 3D tilt or excessive glow.
+- Updated MVP navigation, screens, user journeys, data-integrity rules, acceptance criteria, delivery slices and Figma design sequence. Existing Figma file and Overview concept remain a starting point; clickable end-to-end flows are not yet complete.
+- This is the Product A scope baseline for review, not evidence of implemented services or production functionality. No API contracts, database schemas, migrations, service code or PR merge were created by this update.
+- Next: consolidate the existing prototype around this smaller A scope, then design the onboarding → account → import → transaction review → Overview flow before starting additional feature screens.
