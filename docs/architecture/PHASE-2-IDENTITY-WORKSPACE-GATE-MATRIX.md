@@ -73,8 +73,8 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - [ ] Finalize column types/nullability/check constraints/unique constraints and indexes after R-01, R-04, R-08, R-09 and R-11 are resolved.
 - [x] Draft the complete four-state Identity lifecycle matrix, tuple invariants, logical CHECK predicates and test scenarios in `IDENTITY-LIFECYCLE-STATE-MATRIX.md` (R-01).
 - [ ] Identity service owner inspects the real status enum/schema/baseline, maps each existing terminal status explicitly and approves final constraints/tests (R-01).
-- [x] Draft R-03 event producer authentication/authorization contract in `EVENT-PRODUCER-AUTHENTICATION.md`; product-owner and messaging/security owner approval plus broker integration tests remain pending.
-- [x] Draft R-04 event-ID/content conflict detection contract in `INBOX-EVENT-ID-CONFLICT-DETECTION.md`; product-owner and service-owner approval plus PostgreSQL concurrency tests remain pending.
+- [x] Product owner approved R-03 event producer authentication/authorization contract in `EVENT-PRODUCER-AUTHENTICATION.md` on 6 December 2026; messaging/security owner validation and broker integration tests remain pending.
+- [x] Product owner approved R-04 event-ID/content conflict detection contract in `INBOX-EVENT-ID-CONFLICT-DETECTION.md` on 6 December 2026; service-owner review and PostgreSQL concurrency tests remain pending.
 - [ ] Finalize remaining inbox/outbox routing, retry/quarantine and concurrency semantics (R-05–R-06).
 - [ ] Approve retention and deletion rules for verification tokens, continuation tokens, inbox/outbox records and audit records.
 - [ ] Define migration ordering, clean-install path, upgrade path, rollback versus forward-fix policy and backup/restore test.
