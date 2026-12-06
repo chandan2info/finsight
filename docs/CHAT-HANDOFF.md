@@ -569,3 +569,13 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Defined proposed navigation, service-to-capability map, page inventory, eight end-to-end journeys, Figma page structure, design waves, Angular feature organisation and vertical implementation slices.
 - This is a working MVP scope/design proposal derived from approved blueprint, not yet a product-owner-approved design freeze. No Figma file/prototype, UI implementation, backend service, endpoint or migration has been created by this work.
 - Next: product owner reviews/approves MVP page inventory and key scope questions; then create the Figma design file and foundations, followed by wave 1 high-fidelity designs and clickable prototype. Continue R-05–R-11 later when relevant to implementation gates, not as an unbounded pre-design exercise.
+
+
+## 37. Overview approved as default MVP landing page — 6 December 2026
+
+- Product owner approved Overview as the default destination immediately after successful login.
+- Overview is the Personal workspace's consolidated home: net worth, cash flow, investment position/performance and evidence-backed insights, with clear period/as-of dates, data coverage/completeness and drill-downs to source areas.
+- Missing/stale data must be disclosed. Do not present partial imported data as a complete financial picture. AI insights remain grounded in validated data and permission-scoped.
+- Detailed KPI definitions, ordering, default period and empty/partial-data/responsive states remain part of the design review; only the default landing-page decision is approved.
+- Updated docs/product/FinSight-MVP-PRODUCT-AND-UX-BLUEPRINT.md.
+- Next: create the FinSight MVP Figma Design file, establish foundations and app shell, then design the Overview and first onboarding/accounts/import journey. PR #7 remains draft and unmerged.
