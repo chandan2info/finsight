@@ -73,7 +73,7 @@ The table describes concurrency-safe claims and replay but has no IN_PROGRESS st
 
 **Priority:** P1 — before implementation  
 **Area:** RabbitMQ trust / inbox validation / SEC-15  
-**Status:** Detailed trust contract drafted in `EVENT-PRODUCER-AUTHENTICATION.md`; product-owner and messaging/security owner review pending.
+**Status:** Product-owner approved 6 December 2026; messaging/security owner validation and broker integration evidence pending.
 
 The event envelope's `producer` field is data supplied by the publisher; it is not proof of the publisher's identity. A consumer must not authorize activation merely because the payload says it came from Workspace Service. Standard AMQP deliveries do not expose a cryptographically trustworthy identity of the original publisher's authenticated connection to the consumer.
 
@@ -93,6 +93,7 @@ The exact RabbitMQ permission plugin/configuration, credential/certificate lifec
 
 **Priority:** P1 — before implementation  
 **Area:** Inbox deduplication / DB-08
+**Status:** Detailed logical contract drafted in `INBOX-EVENT-ID-CONFLICT-DETECTION.md`; product-owner and Identity/Workspace service-owner review pending.
 
 A primary key on `event_id` safely deduplicates normal redelivery only when the repeated event is byte-for-byte or semantically the same event. The current contract does not define what happens if the same ID is presented with a different producer, type, version, correlation ID or payload.
 
@@ -102,7 +103,9 @@ A primary key on `event_id` safely deduplicates normal redelivery only when the 
 - If an existing `event_id` arrives again with the same immutable identity/fingerprint, treat it as a duplicate and acknowledge according to the consumer protocol.
 - If the same ID arrives with different content or producer identity, quarantine it and raise a security/operations signal. Never silently treat it as a harmless duplicate or activate a user.
 
-**Acceptance evidence:** same-event redelivery is idempotent; same-ID/different-payload and same-ID/different-producer tests are rejected and quarantined.
+**Required refinement now specified:** RFC 8785/JCS canonicalization of immutable event identity/content; SHA-256 domain-separated fingerprint persisted per inbox row; a service-owned `inbox_event_conflicts` table retains conflicting variants without overwriting the original inbox record; conflict quarantine commits before broker acknowledgement; transient persistence failures are retried. R-03 route authentication remains a separate prerequisite.
+
+**Acceptance evidence:** same-event redelivery (including reordered JSON keys and changed transport metadata) is idempotent; same-ID/different-payload, producer, type, version, correlation ID or aggregate identity is durably quarantined; concurrent deliveries and rollback paths are tested against PostgreSQL 17.12.
 
 ### R-05 — Publisher confirms alone do not prove the intended queues received a route
 
