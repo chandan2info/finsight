@@ -188,6 +188,8 @@ Identity and Workspace each own independent copies of this table.
 | Column | PostgreSQL type | Constraint / meaning |
 |---|---|---|
 | `event_id` | `uuid` | PK; deduplication key |
+| `event_fingerprint_version` | `smallint` | NOT NULL; currently version 1 |
+| `event_fingerprint` | `bytea` | NOT NULL; 32-byte SHA-256 digest of canonical immutable event content |
 | `event_type` | `varchar(160)` | NOT NULL |
 | `event_version` | `integer` | NOT NULL, greater than zero |
 | `producer` | `varchar(100)` | NOT NULL; verified producer identity |
@@ -199,7 +201,9 @@ Identity and Workspace each own independent copies of this table.
 | `failure_code` | `varchar(100)` | NULL; sanitized code only |
 
 Rules:
-- Unique `event_id` prevents duplicate processing.
+- Unique `event_id` prevents duplicate processing only when paired with immutable-content comparison. Persist a versioned SHA-256 fingerprint computed from the validated immutable event representation using the canonicalization contract in `INBOX-EVENT-ID-CONFLICT-DETECTION.md` (RFC 8785/JCS); PostgreSQL `jsonb::text` is not the canonicalization algorithm.
+- Same `event_id` + same fingerprint is a harmless redelivery and must not reapply domain/outbox effects. Same `event_id` + different fingerprint is an integrity conflict: retain it in a separate service-owned `inbox_event_conflicts` table, preserve the original inbox row, quarantine and alert, and never apply the conflicting payload.
+- The conflict table uses a uniqueness key over event ID + fingerprint version + incoming fingerprint to aggregate repeated identical conflicting variants. It retains the observed exchange/routing key and sanitized reason. See `INBOX-EVENT-ID-CONFLICT-DETECTION.md` for logical columns, transaction behavior and tests.
 - Inbox row, domain state change and any resulting outbox events commit in one local DB transaction.
 - Acknowledge the broker only after commit.
 - Invalid schema, unsupported version, untrusted producer, unknown user and conflicting provisioning identity are quarantined immediately; transient infrastructure errors use the approved retry schedule.
