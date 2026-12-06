@@ -1,6 +1,6 @@
 # Inbox Event Identity and Conflict Detection Contract
 
-**Status:** R-04 refinement drafted; pending product-owner and Identity/Workspace service-owner review  
+**Status:** Product-owner approved 6 December 2026; Identity/Workspace service-owner review and executable evidence pending  
 **Date:** 6 December 2026  
 **Scope:** Detecting event ID reuse with different immutable content in Identity and Workspace inboxes  
 **Applies to:** All event consumers; initially Identity and Workspace provisioning
