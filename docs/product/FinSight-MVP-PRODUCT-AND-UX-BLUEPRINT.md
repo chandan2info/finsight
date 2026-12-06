@@ -319,16 +319,25 @@ The current Figma Starter plan has a three-page limit in the working file. Keep 
 - `01 — Design Foundations & Components`
 - `02 — MVP Screens`
 
-The current Overview concept is a visual starting point, not a complete approved design system or production screen. Existing prototype data is illustrative.
+### Completed Product A prototype foundation — 6 December 2026
 
-Next design work:
-1. Refine the app shell and Overview around the P0 tracker promise.
-2. Design onboarding and account creation.
-3. Design CSV/XLSX import, preview, validation and confirmation.
-4. Design transaction list, detail and review states.
-5. Design basic investment holdings and budget screens.
-6. Connect the screens into clickable end-to-end prototype flows.
-7. Review desktop, tablet and mobile states before implementation handoff.
+- Consolidated the Product Map and Overview around Product A — All-in-One Personal Finance Tracker. Product B capabilities remain deferred.
+- Reworked the Overview concept for tracked accounts, cash flow, transaction review, lightweight budgets and visible sample-data disclosure. Removed the advanced portfolio-allocation/insights presentation from this first-release landing concept.
+- Added editable desktop activation screens for sign-up, email verification, post-verification Personal workspace setup, provisioning pending, workspace ready and sign-in.
+- Added/updated the guided first-data screens for bank/card account creation, CSV/XLSX import preview and validation, transaction review, and Overview.
+- Added optional last-four-digits and opening-balance fields to the first-account form. Do not request full bank credentials, passwords or OTPs.
+- Wired nine native Figma click-through interactions covering sign-up → verification → setup → provisioning → ready → sign-in → first account → import → review → Overview.
+- Updated the journey reference and copy to preserve the approved Identity lifecycle: verification moves the user to setup; workspace provisioning must complete before normal sign-in. The prototype's buttons simulate these transitions and do not perform real authentication or API calls.
+- All displayed balances, counts, account names and transaction rows remain illustrative sample data. They are not calculations from connected accounts.
+
+### Remaining design gates
+
+1. Review the desktop activation and first-import flow for visual consistency, content accuracy and accessibility.
+2. Add tablet and mobile states for sign-up, verification, setup, sign-in, account creation, import and transaction review.
+3. Design transaction list, detail/edit, duplicate/transfer review and import-history states.
+4. Design basic investment holdings and lightweight monthly budget screens.
+5. Specify empty, loading, partial-data, validation-error, retry, success and failed-import states.
+6. Obtain explicit product-owner design approval before design-to-code implementation.
 
 Do not spend the next design cycle on AI decision lab, scenario planning or advanced investment analysis; those belong to the later Product B evolution.
 
