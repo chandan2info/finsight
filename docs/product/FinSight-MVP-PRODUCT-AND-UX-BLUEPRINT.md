@@ -1,253 +1,234 @@
-# FinSight MVP — Product and UX Blueprint
+# FinSight — Product A MVP Scope & UX Blueprint
 
-**Status:** Working MVP definition derived from approved Product Architecture Blueprint v1.2; product-owner confirmation required before design freeze  
+**Status:** Product direction approved; MVP scope baseline defined for product-owner review  
 **Date:** 6 December 2026  
 **Branch:** `feature/phase-1-platform-foundation`  
-**Governing source:** `docs/architecture/FinSight_Product_Architecture_Blueprint.md`  
-**Purpose:** Define the first usable product slice, its user journeys, page inventory and mapping to approved microservice ownership before creating high-fidelity Figma designs.
+**Product decision:** Product A — All-in-One Personal Finance Tracker  
+**Architecture:** Approved domain-oriented microservices; unchanged  
+**Design direction:** Neo Aurora visual identity with restrained, professional interactions
 
-> This document organises the already-approved product direction into an MVP design sequence. It does not silently reduce the approved initial-release capabilities, change microservice boundaries, approve new product scope, or authorise production implementation.
+## 1. Product decision
 
-## 1. MVP definition
+FinSight will launch with **Product A: an All-in-One Personal Finance Tracker**. Product B — the deeper financial intelligence and decision-support experience — remains the strategic evolution after the tracker foundation is useful, trusted and populated with reliable data.
 
-FinSight's MVP is the first end-to-end usable financial intelligence experience for an India-first Personal workspace. It must be delivered as thin, working vertical slices across the approved P0 service domains rather than as disconnected CRUD screens.
+The first release must solve a clear everyday problem: a user can bring their financial information into one place, organise it, track money movement and understand their current financial position without maintaining multiple disconnected spreadsheets.
 
-The MVP retains the blueprint's initial supported financial categories:
-- Bank accounts
-- Credit cards
-- Mutual funds
-- Stocks and ETFs
+This decision changes delivery priority, not the approved microservice architecture.
 
-It also preserves the approved product direction that advanced investment analytics, financial analytics/planning and AI-assisted intelligence are core initial-release capabilities for the supported data. A feature may be delivered progressively, but must not be silently removed from the initial-release target.
+### MVP promise
 
-### 1.1 MVP boundaries
+**One clear view of your money, built from financial data you control.**
 
-**Included in the MVP**
-- Multi-user SaaS identity, secure onboarding and one Personal workspace per user.
-- Account registry for bank and credit-card accounts.
-- Manual statement/file imports first, with source provenance and import history.
-- Transaction normalisation, classification, duplicate detection, transfer matching, review and reconciliation.
-- Mutual fund, stock and ETF imports, instrument/market-data support, holdings and investment transaction history.
-- Validated investment performance and analytics, including XIRR, absolute returns, gains, allocation, concentration, dividends, fund overlap and benchmark comparisons where data supports them.
-- Financial overview, cash flow, net worth and historical trends for supported data.
-- Budgets, goals and scenario/forecast experiences with explicit assumptions and completeness disclosures.
-- AI assistant and insights grounded in authorised, validated financial data and deterministic calculations.
-- Workspace isolation, auditability, observability and secure document handling.
+The MVP should help a user:
+1. Create a secure personal account and workspace.
+2. Add supported financial accounts and investments.
+3. Import financial records using supported files.
+4. Review and correct imported data before it affects totals.
+5. Track transactions, spending, balances and investment holdings.
+6. Understand basic cash flow and net worth, with clear data coverage.
 
-**Deferred from the first MVP**
-- Account Aggregator connectivity and consent/retrieval workflows (P1).
-- Notification Service delivery and proactive notification centre (P1); MVP can show in-workflow import/job status and essential inline feedback without inventing a new notification platform.
-- FD/RD, EPF/PPF/NPS, loans, property, gold, vehicles and other asset/liability categories (P2).
-- Family and Business workspaces, invitations, membership mutation and role administration.
-- Automated trading, payment execution, bank transfers or guaranteed investment outcomes.
+## 2. Target user and primary jobs
 
-Manual uploads are the initial data path. Do not design the MVP as though Account Aggregator is already connected. Show data source and completeness clearly.
+**Initial persona:** An India-based individual who manages money across one or more bank accounts, credit cards and investment platforms, and currently checks multiple apps or spreadsheets to understand their finances.
 
-## 2. Microservice ownership and product capability map
+Primary jobs:
+- “Show me all my accounts and what I have.”
+- “Help me understand where my money went.”
+- “Let me find, search and correct a transaction.”
+- “Show my investments and how their value is changing.”
+- “Tell me whether this overview is complete and when it was last updated.”
 
-Microservices define backend business/data ownership. They do **not** require one navigation item or one screen per service. The frontend should organise around user tasks and journeys; the API Gateway/BFF composes authorised service data without moving business ownership into the frontend or gateway.
+The MVP is a personal-finance workspace, not a trading terminal, tax filing product, lending product or financial-advice service.
 
-| Backend service / component | MVP responsibility | User-facing feature areas |
-|---|---|---|
-| API Gateway / BFF | External API entry, routing, edge controls, correlation and authentication enforcement | No independent business page; supports all authenticated pages |
-| Identity Service | Registration, verification, setup lifecycle, login, sessions and current identity | Sign up, verify email, setup, setup pending, login, account/session settings |
-| Workspace Service | Personal workspace, OWNER membership and server-side workspace isolation | Workspace context/switcher foundation; personal workspace settings/read view |
-| Account Service | Bank/card account registry, ownership and account balances | Accounts list, add/edit account, account detail, balance history |
-| Import Service | Secure upload, parsing/extraction jobs, source records, provenance and import lifecycle | Import centre, upload flow, processing status, extracted-data review, import history |
-| Transaction Service | Normalised transactions, classification, deduplication, transfer matching and reconciliation | Transactions, transaction detail/edit, review queue, transfer matching, reconciliation |
-| Investment Service | Instruments, investment transactions, holdings and corporate actions | Investment portfolio, holdings, investment transactions, gains/dividends |
-| Market Data Service | NAV, prices, benchmarks and historical valuations | No separate management area in MVP; powers portfolio valuation and comparisons |
-| Analytics Service | Cash flow, net worth, portfolio metrics and deterministic calculation snapshots | Overview dashboard, cash flow, net worth, investment performance and analytics |
-| Planning Service | Budgets, goals, assumptions and forecasts | Budgets, goals, scenario builder/results |
-| AI Intelligence Service | Permission-aware conversations, insights and evidence references | AI assistant, insights, AI data-access settings |
-| Notification Service (P1) | Delivery status and alerts | Deferred; no independent MVP navigation item |
-| AA Integration Service (P1) | Consent and authorised financial-data retrieval | Deferred; manual upload remains MVP path |
-| Asset & Liability Service (P2) | Later asset/liability categories | Deferred |
+## 3. MVP scope
 
-Each service owns its own database and business rules. No cross-service database access, shared domain entities or cross-service foreign keys. Frontend feature modules may consume more than one service through versioned Gateway APIs.
+### 3.1 P0 — Required for first usable release
 
-## 3. MVP information architecture and navigation
+**Identity and workspace**
+- Email-based registration, verification, login, logout and session handling.
+- One Personal workspace per user.
+- Secure workspace isolation and profile/security basics.
+- A clear onboarding state that guides the user to add their first data.
 
-Proposed desktop primary navigation:
+**Accounts**
+- Add and manage bank accounts and credit cards.
+- Capture institution/name, account type, display label, currency and opening/current balance information as appropriate.
+- Account list and account detail with last-updated/source information.
+- Manual balance correction with audit/provenance where supported by the approved domain contract.
 
+**Data import**
+- Manual upload as the only first-release ingestion route.
+- CSV and XLSX support for agreed templates/known formats.
+- Import preview, column mapping where required, validation, duplicate warnings, processing status, review and confirmation.
+- Import history, failure reasons and safe retry.
+- Preserve source file/provenance and distinguish uploaded, parsed, reviewed and committed records.
+- PDF parsing and bank-specific automated extraction are deferred until reliability and support costs are validated.
+
+**Transactions**
+- Unified transaction list with search, date/account/category filters and transaction detail.
+- User-editable category and description/merchant correction.
+- A review queue for uncertain or potentially duplicate records.
+- Basic income/expense categorisation and monthly cash-flow summary.
+- Transfer recognition/review so internal transfers do not appear as income or spending.
+- Credit-card payment/settlement handling so card purchases are not counted again when the card bill is paid.
+- Import reconciliation and traceability back to the source.
+
+**Investments — basic tracker**
+- Manual CSV/XLSX import for supported mutual fund, stock and ETF holdings/transactions, using agreed templates.
+- Holdings list, quantity, cost/value fields where source data supports them.
+- Portfolio allocation and basic value/return summary when reliable prices/NAV and transaction history are available.
+- Clear “as of” date and incomplete-data states.
+- No advanced research, recommendations or trade execution.
+
+**Overview and reports**
+- Overview is the default page after login.
+- Summary of tracked account balances, cash flow, investment value and estimated net worth based only on supported, available data.
+- Monthly income/expense trend and spending by category.
+- Basic account and transaction drill-downs.
+- Data coverage, source and last-updated indicators visible wherever totals are shown.
+- Export of a simple transaction/report view if included in the final implementation estimate.
+
+**Budgets — lightweight**
+- User-defined monthly category budgets.
+- Actual vs budget progress based on confirmed transactions.
+- Basic overspend/progress indicators.
+- No multi-scenario forecasting or complex goal engine in P0.
+
+**Platform quality**
+- Responsive desktop, tablet and mobile layouts.
+- Accessible keyboard focus, readable contrast and reduced-motion support.
+- Audit trail for material user corrections and imports.
+- Observability, secure file handling, tenant/workspace isolation and failure recovery.
+- Explicit empty, loading, partial-data, error and success states.
+
+### 3.2 Explicitly deferred
+
+- Account Aggregator integration and consent flows.
+- PDF statement extraction and OCR.
+- Family/business workspaces, invitations and shared household finances.
+- FD/RD, EPF/PPF/NPS, loans, property, gold, vehicles and other asset/liability classes.
+- Advanced XIRR attribution, fund overlap, benchmark analysis, tax-lot analysis and deep investment analytics.
+- Goals, retirement planning, financial independence projections and scenario/forecast builder.
+- AI assistant, AI-generated insights and decision lab.
+- Notifications and proactive alert centre beyond essential in-product status and error feedback.
+- Automated trading, payments, transfers or any movement of user funds.
+
+These are future roadmap candidates, not hidden requirements for the first release. Product B capabilities can be layered on only after the tracker has reliable, reconciled data.
+
+## 4. Product navigation and screen inventory
+
+Keep navigation task-oriented. Do not expose one page per microservice.
+
+**Desktop primary navigation**
 1. Overview
 2. Accounts
 3. Transactions
 4. Investments
-5. Planning
-6. AI Assistant
+5. Budgets
 
-Global shell:
-- Workspace context (Personal)
-- Global date/period selector where relevant
-- Import action / import status entry point
-- Insights indicator only when backed by the MVP AI/Analytics capabilities
-- Profile and security settings
-- Help/support entry point only if a supported support process is defined
+**Global shell**
+- Personal workspace context.
+- Primary “Add data” / “Import” action.
+- Search or quick-find entry where useful.
+- Profile, security and sign out.
+- Clear import/review status entry point.
 
-Do not add a separate navigation item for every microservice. Import should be discoverable from the global Import action and Accounts/Transactions/Investments workflows. Market Data and API Gateway are backend capabilities, not product navigation.
+**MVP screens**
 
-Responsive behaviour:
-- Desktop: persistent sidebar and top utility bar.
-- Tablet: collapsible navigation with readable data tables/cards.
-- Mobile: compact bottom navigation for the highest-frequency destinations, with secondary actions under a More/profile area. Define exact mobile tabs after primary task prioritisation and prototype review.
-- Data tables must have a deliberate mobile presentation (stacked rows/cards or controlled horizontal scroll); critical actions must never be hidden behind fixed navigation.
-
-## 4. MVP page inventory
-
-Page inventory is organised by user journey and frontend feature area, with backend ownership listed explicitly.
-
-### 4.1 Onboarding and workspace
-
-| Page / state | Purpose | Primary service owner |
+| Area | Screens and states | Primary service ownership |
 |---|---|---|
-| Sign up | Email/password registration | Identity |
-| Verify email | Success, invalid, expired and resend states | Identity |
-| Personal workspace setup | Country, preferred base currency, workspace display name | Identity |
-| Provisioning pending | Safe status polling and retry/timeout state | Identity + Workspace |
-| Login | Authenticate active user | Identity |
-| Application shell / workspace context | Enter the Personal workspace and enforce scoped context | Workspace + Gateway |
-| Profile and security | Current identity and session/logout controls | Identity |
+| Access | Sign up, verify email, login, provisioning/pending, profile/security | Identity, Workspace |
+| Overview | Financial summary, cash flow, spending categories, data coverage | Analytics + domain APIs |
+| Accounts | Account list, add/edit account, account detail, balance/source history | Financial Account |
+| Import | Import centre, file selection, mapping/preview, processing, review, history/detail | Import capability, with domain confirmation by owning services |
+| Transactions | List, filters, detail/edit, review queue, transfer/duplicate review | Transaction |
+| Investments | Portfolio summary, holdings, investment activity, import review | Investment + Market Data |
+| Budgets | Budget list, create/edit budget, category progress | Planning + Analytics |
+| Settings | Profile, security, preferences, data/export controls | Identity + Workspace |
 
-No authenticated financial application shell or normal access token before Identity status is ACTIVE. Email verification alone does not activate the user.
+The exact mobile navigation may use bottom tabs for Overview, Transactions, Accounts and More; Investments and Budgets can sit under More if usability testing supports it. Never allow fixed navigation to obscure a primary action.
 
-### 4.2 Accounts and imports
+## 5. Core user journeys
 
-| Page / state | Purpose | Primary service owner(s) |
-|---|---|---|
-| Accounts overview | List bank and credit-card accounts and their latest known balances | Account + Analytics |
-| Add account | Register supported bank/card account | Account |
-| Account detail | Account metadata, balances and linked import history | Account + Import |
-| Import centre | Choose bank/card/MF/stock/ETF statement source and view imports | Import |
-| Upload wizard | Select file, show format/size/security guidance and upload progress | Import |
-| Import processing | Job progress, recoverable errors and next action | Import |
-| Extracted records review | Inspect uncertain/mapped records before confirmation | Import + Transaction / Investment |
-| Import history/detail | Source file provenance, status, counts and processing result | Import |
+### Journey 1 — First-time activation
+Sign up → verify email → Personal workspace ready → guided onboarding → add first account or import file → Overview with a clear next step.
 
-The UI must distinguish imported/source records from confirmed domain records. Never imply a statement is reconciled merely because a file upload succeeded.
+### Journey 2 — Add an account
+Accounts → Add account → enter supported details → save → account detail → add/import data.
 
-### 4.3 Transactions and reconciliation
+### Journey 3 — Import and confirm transactions
+Import → choose account and file → upload → validate/map → preview → resolve warnings/duplicates → confirm → transaction list and updated Overview.
 
-| Page / state | Purpose | Primary service owner(s) |
-|---|---|---|
-| Transaction list | Search, filter and inspect normalised transactions | Transaction |
-| Transaction detail/edit | Correct permitted transaction fields with audit history | Transaction |
-| Classification review queue | Review uncertain category/merchant classifications | Transaction |
-| Bulk review | Confirm/correct selected classifications | Transaction |
-| Transfer matches | Review and confirm possible internal transfer pairs | Transaction |
-| Reconciliation view | Compare imported statement/balance data with recorded transactions | Transaction + Account + Import |
+### Journey 4 — Correct a transaction
+Transactions → search/filter or review queue → open transaction → correct category/description → save → updated spending/budget totals.
 
-Financial semantics must be visible in UX: internal transfers are not income/expenses; investment contributions are not consumption; credit-card settlements must not duplicate card purchase expenses; duplicates must not inflate totals.
+### Journey 5 — Track investments
+Investments → import holdings/activity file → review and confirm → holdings view → inspect valuation date and data completeness.
 
-### 4.4 Investments and market data
+### Journey 6 — Understand monthly finances
+Overview → select period → inspect income, expenses and category breakdown → drill into source transactions → correct any errors → review updated totals.
 
-| Page / state | Purpose | Primary service owner(s) |
-|---|---|---|
-| Investment overview | Portfolio value, return summary and data completeness | Investment + Market Data + Analytics |
-| Holdings | Consolidated MF/stock/ETF holdings, quantities and valuations | Investment + Market Data |
-| Investment transactions | Purchases, sales, SIPs, redemptions, switches and dividends | Investment |
-| Performance | XIRR, absolute returns and period comparison | Analytics + Investment + Market Data |
-| Allocation and concentration | Asset allocation, stock/fund concentration | Analytics + Investment |
-| Fund overlap | Mutual-fund overlap analysis | Analytics + Investment |
-| Gains and dividends | Realised/unrealised gains and dividend history | Investment + Analytics |
-| Benchmark comparison | Compare supported portfolio/instrument performance with benchmarks | Analytics + Market Data |
+### Journey 7 — Manage a budget
+Budgets → create monthly category limit → track confirmed spending → inspect progress and relevant transactions.
 
-Every metric needs a defined period, valuation date, calculation basis, source and completeness state. Missing price/NAV/history must be disclosed; never display fabricated or falsely precise performance.
+## 6. Financial data integrity rules
 
-### 4.5 Analytics and planning
+These are product acceptance rules, not optional presentation details:
 
-| Page / state | Purpose | Primary service owner(s) |
-|---|---|---|
-| Overview dashboard | Consolidated financial position and key insights | Analytics + Account + Transaction + Investment |
-| Cash flow | Income, expense, savings and period trends | Analytics + Transaction |
-| Net worth | Supported assets less supported liabilities, with history | Analytics + Account + Investment |
-| Budgets | Create/manage budgets and track actual vs planned | Planning + Analytics |
-| Goals | Create savings/financial goals and monitor progress | Planning + Analytics |
-| Scenario builder | Define assumptions and compare what-if scenarios | Planning |
-| Scenario results | Forecasts with assumptions, date range and limitations | Planning + Analytics |
+- An internal transfer is not income or expense.
+- A credit-card bill payment must not duplicate the underlying card purchases.
+- Investment contributions are not consumption expenses.
+- Duplicate candidates are flagged for review; never silently discard user records.
+- Imported data does not become confirmed domain data merely because upload succeeded.
+- Realised and unrealised investment gains remain distinct whenever both are shown.
+- Every balance, valuation and performance figure has a source and an “as of” date.
+- Missing, stale or partial data is disclosed; do not imply that supported data represents the user's complete financial life.
+- Derived totals must be reproducible from confirmed source records and documented calculation rules.
 
-Retirement/financial independence views must explicitly state missing EPF/PPF/NPS data in the MVP rather than imply complete retirement assets.
+## 7. Data import decisions for MVP
 
-### 4.6 AI intelligence
+**Recommended first-release formats:** CSV and XLSX using published FinSight templates plus a small, explicitly tested set of common bank/card formats.
 
-| Page / state | Purpose | Primary service owner(s) |
-|---|---|---|
-| AI assistant | Ask questions about authorised financial data | AI + Analytics + domain services |
-| Conversation history | Revisit prior conversations | AI |
-| Insights | View evidence-backed insights and anomalies | AI + Analytics |
-| AI data permissions | Control which workspace data AI may access | AI + Workspace |
+Why: deterministic parsing, preview and validation are more reliable for a first release than trying to support arbitrary PDFs or OCR across many institutions.
 
-AI responses must reference validated calculations/evidence, disclose partial data and assumptions, and never independently change financial records, move money or execute trades.
+Import must support:
+- File type/size validation and safe storage.
+- Template/format identification and user-visible mapping.
+- Row-level validation errors and warnings.
+- Duplicate candidate detection.
+- Preview before confirmation.
+- Idempotent confirmation/retry behaviour.
+- Import audit history and source provenance.
+- Clear handling of partial success and failed rows.
 
-## 5. Primary end-to-end MVP journeys
+Do not advertise universal bank coverage. Publish the supported templates/formats in-product.
 
-Design and validate these journeys before coding their corresponding vertical slices.
+## 8. Microservice architecture and ownership
 
-1. **New user activation:** Sign up → verify email → complete Personal workspace setup → wait for provisioning → enter login → Overview.
-2. **Existing user login:** Login → authenticated workspace context → Overview.
-3. **Bank/card onboarding:** Add account → upload statement → processing → inspect extracted records → confirm → transaction review → reconciliation.
-4. **Transaction correction:** Open review queue → inspect evidence → correct category → save → updated analytics.
-5. **Investment onboarding:** Add/import MF or stock/ETF data → review extracted records → confirm → holdings/transactions → market-data valuation → performance analytics.
-6. **Financial overview:** Open dashboard → inspect cash flow/net worth/investment metrics → drill into source transactions/holdings → see completeness and provenance.
-7. **Planning:** Create budget or goal → view actual progress → create scenario → inspect assumptions and forecast.
-8. **AI analysis:** Ask question → verify workspace/data permissions → retrieve validated metrics → answer with evidence and completeness → open source detail.
+The approved microservice architecture remains in force. User-facing feature areas may call multiple services through the Gateway/BFF; service boundaries are not navigation boundaries.
 
-## 6. Shared design system and Figma file structure
+| Approved service/domain | MVP responsibility |
+|---|---|
+| API Gateway / BFF | Secure external entry, routing, composition and edge policies |
+| Identity Service | Registration, verification, authentication, sessions |
+| Workspace Service | Personal workspace and isolation |
+| Financial Account Service | Bank/card account registry and account-owned data |
+| Transaction Service | Normalised transactions, categorisation, transfer/duplicate review and reconciliation |
+| Investment Service | Instruments, investment activity and holdings |
+| Market Data Service | Price/NAV data required for basic valuation |
+| Analytics Service | Deterministic balance summaries, cash flow, spending and basic net worth |
+| Planning Service | Lightweight monthly budgets |
+| Import capability | File intake, parsing, mapping, staging, provenance and import lifecycle; final financial records remain owned by their domain services |
 
-Create one Figma Design file for the MVP, with pages in this order:
+**Boundary note:** The current approved service inventory does not explicitly establish a standalone Import Service in the top-level service layout. Do not create a new microservice solely because the UX has an Import area. First confirm whether import orchestration belongs in an existing approved service or merits a separately approved service boundary. The same rule applies to any future extraction of additional services.
 
-1. `00 — Cover & Product Map`
-2. `01 — Foundations & Design Tokens`
-3. `02 — Components & Patterns`
-4. `03 — App Shell & Navigation`
-5. `04 — Identity & Onboarding`
-6. `05 — Accounts & Imports`
-7. `06 — Transactions & Reconciliation`
-8. `07 — Investments`
-9. `08 — Analytics Dashboard`
-10. `09 — Planning`
-11. `10 — AI Intelligence`
-12. `11 — Responsive & Accessibility`
-13. `12 — Prototype Flows`
+AI Intelligence, advanced Planning, Notification, Account Aggregator and Asset & Liability capabilities are not required to ship this MVP.
 
-Design direction should align with the approved FinSight brand/product decisions. Use a consistent, accessible token system for color, typography, spacing, elevation, radii, status, charts and data density. Components must include default, hover, focus, pressed, disabled, loading, empty, error and success states where applicable.
+Each microservice owns its data and local business rules. No cross-service database access, shared domain entities or cross-service foreign keys. Use approved APIs/events and local transactions; do not introduce distributed ACID transactions.
 
-Design tokens and reusable components are approved once and reused across service-aligned feature areas. Do not create a different design system for each microservice.
+## 9. Frontend feature organisation
 
-## 7. Figma design and approval sequence
-
-### Design wave 0 — Product map and foundations
-- Confirm MVP scope and page inventory.
-- Define sitemap and primary navigation.
-- Establish design tokens, typography, grid, responsive breakpoints and accessibility rules.
-- Create shared buttons, fields, cards, tables, filters, charts, dialogs, toasts, empty/loading/error patterns.
-
-### Design wave 1 — Core access and data onboarding
-- Identity/onboarding screens.
-- App shell and workspace context.
-- Accounts and import centre.
-- Prototype new-user activation and bank/card import journey.
-
-### Design wave 2 — Transaction and investment workflows
-- Transaction list/review/reconciliation.
-- Investment overview, holdings, performance and analysis.
-- Prototype import → review → transaction/holding → analytics drill-down.
-
-### Design wave 3 — Intelligence and planning
-- Dashboard and cash flow/net worth.
-- Budgets, goals and scenarios.
-- AI assistant, insights and permission controls.
-- Prototype dashboard → insight → evidence → AI conversation.
-
-### Design wave 4 — Responsive and handoff
-- Desktop, tablet and mobile layouts.
-- Accessibility and interaction states.
-- Annotated component properties, validation rules, table behaviour, chart semantics and API data dependencies.
-- Product-owner sign-off before implementation.
-
-## 8. Frontend code organisation aligned to domain ownership
-
-Angular feature areas should follow business capabilities, not duplicate backend internals:
+Organise Angular around user capabilities, not backend service names:
 
 ```text
 frontend/finsight-web/src/app/
@@ -255,13 +236,11 @@ frontend/finsight-web/src/app/
 │   ├── auth/
 │   ├── api/
 │   ├── workspace/
-│   ├── routing/
 │   └── shell/
 ├── shared/
 │   ├── ui/
 │   ├── forms/
-│   ├── data-display/
-│   └── charts/
+│   └── data-display/
 └── features/
     ├── onboarding/
     ├── overview/
@@ -269,76 +248,110 @@ frontend/finsight-web/src/app/
     ├── imports/
     ├── transactions/
     ├── investments/
-    ├── planning/
-    └── ai/
+    └── budgets/
 ```
 
-Feature areas call versioned Gateway APIs through typed frontend API clients. Keep financial calculations and authorization on the backend. Do not duplicate backend domain models as a shared frontend/backend library.
+Use typed API clients against versioned Gateway APIs. Keep authorisation and financial calculations on the backend. Avoid frontend copies of domain business rules.
 
-## 9. Backend implementation slices aligned to MVP journeys
+## 10. Design system and interaction direction
 
-The microservices remain independently owned/deployable, but the MVP should be implemented in dependency-aware vertical slices:
+Use the established **Neo Aurora** visual identity, but keep interaction behaviour restrained and professional:
+- Midnight/graphite foundations with deep teal and restrained accent colours.
+- Clear typography, disciplined spacing and strong information hierarchy.
+- Subtle hover elevation and a slightly brighter border.
+- Smooth transitions around 150–200 ms.
+- Simple button hover/pressed feedback and a clear active-navigation state.
+- No 3D tilt, dramatic zoom, animated gradient borders or excessive glow.
+- Clear chart labels/tooltips and readable financial tables.
+- Mobile touch feedback; do not depend on hover.
+- Visible keyboard focus and reduced-motion support.
 
-| Slice | Services involved | User-visible outcome |
+Use reusable components and consistent default, hover, focus, pressed, disabled, loading, empty, error and success states. Sample figures in prototypes must be labelled illustrative.
+
+## 11. Responsive behaviour
+
+- **Desktop:** Persistent sidebar, top utility area and efficient multi-column summaries.
+- **Tablet:** Collapsible navigation, adaptive grids and readable tables.
+- **Mobile:** Prioritise Overview, Transactions and Accounts; use a More destination for secondary areas where appropriate.
+- Tables must use deliberate stacked rows/cards or controlled horizontal scrolling.
+- Keep primary submit/save actions visible above fixed bottom navigation and safe-area insets.
+- Design mobile import/review as a usable workflow, not a compressed desktop table.
+
+## 12. MVP acceptance criteria
+
+The MVP is ready for release consideration only when:
+1. A user can register, verify, sign in and access only their own Personal workspace.
+2. A user can add supported bank/card accounts.
+3. A user can import a supported CSV/XLSX file, preview it, understand warnings, confirm valid rows and inspect import history.
+4. Failed imports and retries do not create duplicate financial records.
+5. A user can search, filter and correct transactions.
+6. Transfer and credit-card settlement rules prevent double-counting.
+7. A user can import supported investment data and inspect holdings with explicit valuation dates/completeness.
+8. Overview cash-flow and balance summaries reconcile to confirmed records under documented rules.
+9. A user can create a monthly category budget and see actual confirmed spending.
+10. Every financial total discloses its date, source coverage and partial/stale state.
+11. Empty, loading, validation, failure, retry and success states are usable on desktop and mobile.
+12. Workspace isolation, auditability, secure upload handling and observability pass their security/quality gates.
+
+## 13. Delivery sequence
+
+Build in user-visible vertical slices while preserving independent microservice ownership:
+
+| Sequence | Slice | Outcome |
 |---|---|---|
-| 0. Platform access | Gateway, Identity, Workspace | User can activate account and enter isolated Personal workspace |
-| 1. Accounts and ingestion | Account, Import | User can register bank/card account and upload a statement |
-| 2. Transaction integrity | Transaction, Account, Import | User can review, classify, deduplicate, match transfers and reconcile |
-| 3. Investment data | Investment, Market Data, Import | User can import supported investment records and inspect holdings |
-| 4. Deterministic intelligence | Analytics, Transaction, Investment, Market Data | User can inspect cash flow, net worth, XIRR, gains, allocation and benchmarks |
-| 5. Planning | Planning, Analytics | User can create budgets/goals and run assumption-based scenarios |
-| 6. AI intelligence | AI, Analytics and authorised domain APIs | User can ask evidence-backed questions with permission and completeness controls |
+| 0 | Identity + Personal workspace + Gateway shell | Secure first entry |
+| 1 | Account registry | User can add and view bank/card accounts |
+| 2 | Import intake + transaction confirmation | User can bring in and validate transaction data |
+| 3 | Transaction review + integrity | User can organise and trust transaction history |
+| 4 | Overview + cash flow + basic net worth | User can understand their tracked financial position |
+| 5 | Investment import + holdings + basic valuation | User can track supported investments |
+| 6 | Lightweight budgets | User can compare planned vs actual spending |
+| 7 | Responsive, security, performance and release hardening | MVP release candidate |
 
-A vertical slice is not a distributed transaction. Each service commits only its own data and communicates through approved APIs/events. The Gateway composes the browser-facing experience.
+Do not start all service domains in parallel. Sequence dependencies and demonstrate a complete working user journey at each milestone.
 
-## 10. MVP acceptance criteria
+## 14. Figma and prototype plan
 
-- All supported categories are discoverable and data source provenance is visible.
-- Every upload has explicit status, failure and retry handling.
-- Imported data is not treated as confirmed until review/confirmation rules are satisfied.
-- Duplicate transactions, internal transfers and credit-card settlement semantics are correct.
-- Account balances and reconciliation results are traceable to source data.
-- Investment holdings and returns are reproducible against validated calculation fixtures.
-- Analytics disclose period, calculation date, missing data and category coverage.
-- Budgets/goals/scenarios expose assumptions and do not promise guaranteed outcomes.
-- AI checks workspace/data permissions and cites evidence references for financial claims.
-- Cross-workspace isolation is tested server-side.
-- Responsive layouts, keyboard access, contrast, focus and screen-reader labels are reviewed.
-- Critical user journeys pass browser E2E tests.
-- No production implementation is considered complete on visual appearance alone.
+Existing Figma workspace: [FinSight — MVP Product & UX](https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R).
 
-## 11. Decisions needed before design freeze
+The current Figma Starter plan has a three-page limit in the working file. Keep the existing grouped structure:
+- `00 — Product Map & Foundations`
+- `01 — Design Foundations & Components`
+- `02 — MVP Screens`
 
-The following are the only product-level questions to close before high-fidelity screens are frozen. Do not use these questions to reopen already approved architecture or scope without a reason.
+The current Overview concept is a visual starting point, not a complete approved design system or production screen. Existing prototype data is illustrative.
 
-1. Confirm the MVP page inventory and whether any essential user task is missing.
-2. Confirm whether the Overview dashboard is the default landing page after login.
-3. Confirm the first supported statement/import formats for bank, card, MF and stock/ETF data; the product blueprint names PDF, CSV and Excel at the import level but each parser requires explicit source/format support.
-4. Confirm whether MVP needs multi-currency accounts at launch while the Personal workspace has one preferred base currency.
-5. Confirm the first supported investment instrument/market coverage and market-data source constraints before finalising detailed analytics screens.
+Next design work:
+1. Refine the app shell and Overview around the P0 tracker promise.
+2. Design onboarding and account creation.
+3. Design CSV/XLSX import, preview, validation and confirmation.
+4. Design transaction list, detail and review states.
+5. Design basic investment holdings and budget screens.
+6. Connect the screens into clickable end-to-end prototype flows.
+7. Review desktop, tablet and mobile states before implementation handoff.
 
-## 12. Governance and non-claims
+Do not spend the next design cycle on AI decision lab, scenario planning or advanced investment analysis; those belong to the later Product B evolution.
 
-- The approved Product Architecture Blueprint v1.2 remains authoritative. This document is a derived MVP design plan and must be updated if the product owner explicitly changes scope.
-- The P0 microservice set is preserved. P1 Notification/Account Aggregator and P2 Asset & Liability remain sequenced later as described in the blueprint.
-- No Figma file, prototype, frontend page, backend service, endpoint, database migration or live financial integration is created by this document.
-- High-fidelity design starts after product-owner confirmation of the page inventory and design foundations. Implementation starts only when the relevant service contracts and designs pass their gates.
+## 15. Decisions and open product-owner confirmations
 
+**Confirmed**
+- Product A — All-in-One Personal Finance Tracker — is the MVP direction.
+- Product B is a later evolution.
+- The approved microservice architecture is retained.
+- Overview is the default post-login destination.
+- Manual upload comes before Account Aggregator.
+- Neo Aurora branding remains, with simple professional hover/transition behaviour.
 
-## 11. Approved MVP landing-page decision — 6 December 2026
+**Baseline recommendations to validate during scope review**
+- CSV and XLSX first; PDF/OCR deferred.
+- Bank accounts and credit cards are the first transaction-led data domains.
+- Mutual funds, stocks and ETFs receive basic tracking, not advanced analytics.
+- Budgets are lightweight monthly category budgets.
+- AI assistant, goals, scenarios and advanced intelligence are deferred.
+- Do not add a standalone Import microservice without an explicit architecture decision.
 
-- Product owner approved **Overview as the default landing page immediately after successful login**.
-- Overview is the consolidated Personal workspace home, not a separate microservice screen. It should bring together net worth, cash flow, investment position/performance and evidence-backed financial insights for the selected period.
-- Each summary must show its as-of date/period, source coverage and completeness. Missing or stale data must be disclosed; do not imply a complete financial picture when only some accounts or investments are connected/imported.
-- Provide clear drill-down paths from each summary to the relevant Accounts, Transactions, Investments, Planning or AI experience. AI-generated insights must remain grounded in validated Analytics/domain data and respect workspace/data permissions.
-- This approves the landing-page decision only. Detailed KPI definitions, ordering, empty/partial-data states, default period and responsive layout remain design decisions for Wave 0/Wave 1 review.
+These baseline recommendations are intended to prevent scope creep. Any change should be explicit and recorded before implementation.
 
+## 16. What this document does not authorise
 
-## 12. Initial Figma workspace created — 6 December 2026
-
-- Created the Figma Design file: [FinSight — MVP Product & UX](https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R).
-- Figma Starter plan limits this file to three pages and one variable mode. The initial file therefore groups the agreed 13-page conceptual structure into three working pages: `00 — Product Map & Foundations`, `01 — Design Foundations & Components`, and `02 — MVP Screens`. This is a practical file-organization constraint, not a change to the product scope or design inventory.
-- Created a provisional Light token collection (14 color tokens and 8 spacing/radius tokens), DM Sans typography, and a reusable KPI Card component.
-- Created the first editable desktop Overview dashboard frame (1440 × 1000) with sidebar navigation, period/import actions, data-coverage banner, net-worth/cash-flow/investment/savings KPIs, cash-flow trend, portfolio allocation, financial insights and review queue.
-- Dashboard values are illustrative sample content, not real user data or validated product metrics. The palette and visual treatment remain provisional pending review. The chart wrapper height was corrected and the final screenshot visually confirms the chart is visible.
-- This is the first design concept, not the complete MVP prototype or responsive handoff. Remaining page designs and end-to-end prototype flows are not yet built.
+This scope blueprint is a product/UX planning baseline. It does not by itself approve database schemas, API contracts, new microservice boundaries, executable migrations, production service implementation, Figma publication or PR merge. Existing architecture/security/data contracts and their approval gates remain authoritative.
