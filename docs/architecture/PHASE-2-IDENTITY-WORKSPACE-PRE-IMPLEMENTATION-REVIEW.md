@@ -93,7 +93,7 @@ The exact RabbitMQ permission plugin/configuration, credential/certificate lifec
 
 **Priority:** P1 — before implementation  
 **Area:** Inbox deduplication / DB-08
-**Status:** Detailed logical contract drafted in `INBOX-EVENT-ID-CONFLICT-DETECTION.md`; product-owner and Identity/Workspace service-owner review pending.
+**Status:** Product-owner approved 6 December 2026; Identity/Workspace service-owner review and executable evidence pending.
 
 A primary key on `event_id` safely deduplicates normal redelivery only when the repeated event is byte-for-byte or semantically the same event. The current contract does not define what happens if the same ID is presented with a different producer, type, version, correlation ID or payload.
 
