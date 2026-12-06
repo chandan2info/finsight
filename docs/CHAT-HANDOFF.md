@@ -549,3 +549,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Updated R-03/R-04 in the pre-implementation review, added fingerprint/conflict columns and rules to the WP-04 DB contract, and updated the Phase 2 gate matrix.
 - R-04 is not yet approved. Pending product-owner and Identity/Workspace service-owner review; canonicalization library/version; legacy inbox migration/backfill strategy; PostgreSQL 17.12 concurrency/rollback/quarantine tests; alert and retention policy. No SQL, migrations, consumers or runtime handling were implemented.
 - PR #7 remains draft and unmerged. Next step is R-04 review/approval before moving to R-05.
+
+
+## 35. R-04 approved — remaining Phase 2 Identity/Workspace findings — 6 December 2026
+
+- Product owner explicitly approved R-04 event ID/content conflict detection. Approval is recorded in `INBOX-EVENT-ID-CONFLICT-DETECTION.md`; it uses RFC 8785/JCS canonical immutable content, a versioned SHA-256 fingerprint, and a separate service-owned conflict quarantine table. Service-owner review and PostgreSQL integration evidence remain open.
+- Product-owner approvals now recorded for R-01, R-02, R-03 and R-04. These are logical/product decisions, not service-owner sign-off or production implementation authorization.
+- Remaining repository pre-review findings: R-05 publisher confirms vs mandatory routing/returns/topology proof; R-06 durable retry/quarantine for malformed messages and ack ordering; R-07 browser multi-tab refresh concurrency/lost-response contract; R-08 setup continuation token binding to current provisioning workflow; R-09 membership lifecycle and Personal workspace lifetime; R-10 durable post-commit notification delivery contract; R-11 canonical email library/Unicode-IDNA profile and final PostgreSQL types.
+- Additional non-finding implementation gates remain: Identity/Workspace/Notification/messaging/security/data-operations owner reviews; frontend registration-to-login UX approvals; executable API fixtures; migrations and PostgreSQL tests against actual service baselines; RabbitMQ permissions/routing/retry/DLQ tests; retention, key custody, rate limits, CORS, alerting, backup/restore, independent security review and browser E2E.
+- PR #7 remains draft and unmerged. No production service code, Flyway SQL, broker runtime configuration or frontend auth flow has been implemented.
