@@ -621,3 +621,17 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Remaining UX gates: visual/accessibility review, responsive tablet/mobile layouts, transaction list/detail/edit and import-history states, investment holdings and monthly budget screens, and explicit product-owner design approval.
 - Next approved work: complete responsive and transaction-review designs, then obtain design approval and freeze the affected API/data contracts. Do not start production financial-domain code or add an Import microservice without the required architecture decision.
 - Phase 2 Identity/Workspace implementation remains separately gated by service-owner reviews, R-05–R-11, security/operations evidence, migrations and executable tests. PR #7 remains draft and unmerged.
+
+
+## 41. Responsive activation and first-import variants — 6 December 2026
+
+- Added nine editable mobile frames (390 × 1100) and nine tablet frames (1024 × 711) to the existing `02 — MVP Screens` page in the existing Figma file. Original desktop frames and the three-page file structure were preserved.
+- Responsive coverage: sign-up, verify email, Personal workspace setup, workspace provisioning, workspace ready, sign-in, add account, CSV/XLSX import and transaction review.
+- Mobile drafts use a single-column layout, compact gutters and a 350px content lane; desktop-only reassurance panels are hidden. Account selection/form, import checks and review actions are repositioned for a vertical flow.
+- Tablet drafts retain the existing content hierarchy in a 1024px canvas through proportional scaling.
+- Structural audit: all 18 frames exist at the expected viewport dimensions and retain the editable text-layer counts of their desktop source frames. Desktop originals were not replaced.
+- Important limitation: screenshot/visual QA was unavailable during this pass. Text wrapping, table/card treatment, scrolling, touch targets, safe-area insets and primary-action placement still need visual inspection and correction. These are responsive design drafts, not approved implementation specs.
+- The responsive duplicates are not yet linked into the prototype; the ten desktop click-through interactions remain intact.
+- No production code, API, migration or service implementation was started. No Import microservice was added.
+- Next: refine mobile import/review into readable stacked rows or intentional horizontal scrolling; check account form and action placement; create responsive Overview/Accounts/Transactions views; then request product-owner design approval before freezing UI/API/data contracts.
+- Phase 2 Identity/Workspace gates remain unchanged. PR #7 remains draft and unmerged.
