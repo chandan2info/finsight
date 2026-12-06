@@ -68,7 +68,8 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - [ ] Reconcile the revised WP-04 logical table proposal (revision 1.1) against the approved API/security baseline; inspect actual service modules and Flyway baselines when they are introduced; document any approved delta.
 - [x] Product owner approved DB-01 through DB-10 in `WP-04-DATABASE-CONTRACTS.md` on 5 December 2026.
 - [ ] Resolve remaining P1/P2 findings in `PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md` and obtain actual Identity/Workspace service-owner review; this repository pre-review is not owner sign-off.
-- [x] Draft R-02's single-transaction idempotency contract in `IDENTITY-IDEMPOTENCY-ATOMICITY.md`; product-owner approval and service-owner PostgreSQL concurrency tests remain pending.
+- [x] Product owner approved R-02's single-local-transaction idempotency design on 6 December 2026; see `IDENTITY-IDEMPOTENCY-ATOMICITY.md`.
+- [ ] Identity service owner approves the PostgreSQL transaction/isolation implementation, canonical fingerprint/expiry behavior and executable concurrency/failure tests.
 - [ ] Finalize column types/nullability/check constraints/unique constraints and indexes after R-01, R-04, R-08, R-09 and R-11 are resolved.
 - [x] Draft the complete four-state Identity lifecycle matrix, tuple invariants, logical CHECK predicates and test scenarios in `IDENTITY-LIFECYCLE-STATE-MATRIX.md` (R-01).
 - [ ] Identity service owner inspects the real status enum/schema/baseline, maps each existing terminal status explicitly and approves final constraints/tests (R-01).
