@@ -531,3 +531,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Updated `IDENTITY-IDEMPOTENCY-ATOMICITY.md`, WP-04 DB contract, architecture pre-review and gate matrix to record approval.
 - R-02 product-owner design approval is complete. Identity service-owner review, PostgreSQL 17.12 concurrency/failure tests, canonical fingerprint implementation and expired-key behavior remain open. No service code or migrations authorized/created.
 - Next finding is R-03 (authenticated producer identity for events), to be handled separately after confirming the latest CI results and maintaining the one-finding-at-a-time review sequence.
+
+
+## 33. R-03 event producer authentication contract drafted — 6 December 2026
+
+- Added `docs/architecture/EVENT-PRODUCER-AUTHENTICATION.md` for RabbitMQ publisher authentication, exchange/routing authorization, queue isolation, topology ownership and consumer validation.
+- Key security clarification: standard AMQP deliveries do not expose a cryptographically trustworthy original publisher connection identity to consumers. The JSON envelope `producer` is only an assertion. The initial trust model uses unique per-service broker principals, TLS, broker-enforced exchange + routing-key permissions, protected topology and consumer route/schema/producer consistency checks.
+- Exchange write ACL alone is not claimed to enforce routing-key/event-type isolation; topic permissions or an equivalent broker-enforced boundary must be verified. Application principals must not manage topology. End-to-end signatures remain conditional on an untrusted broker/federation or an elevated threat model.
+- Updated R-03 in the pre-implementation review and gate matrix. R-03 remains pending product-owner and messaging/security owner review, selection/verification of RabbitMQ permissions/plugins, TLS/credential lifecycle, service-owner consumer validation and negative integration tests.
+- No RabbitMQ users, ACLs, TLS config, signatures or runtime consumers were implemented. Next: validate CI and obtain R-03 approval before proceeding to R-04.
