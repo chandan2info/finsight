@@ -558,3 +558,14 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Remaining repository pre-review findings: R-05 publisher confirms vs mandatory routing/returns/topology proof; R-06 durable retry/quarantine for malformed messages and ack ordering; R-07 browser multi-tab refresh concurrency/lost-response contract; R-08 setup continuation token binding to current provisioning workflow; R-09 membership lifecycle and Personal workspace lifetime; R-10 durable post-commit notification delivery contract; R-11 canonical email library/Unicode-IDNA profile and final PostgreSQL types.
 - Additional non-finding implementation gates remain: Identity/Workspace/Notification/messaging/security/data-operations owner reviews; frontend registration-to-login UX approvals; executable API fixtures; migrations and PostgreSQL tests against actual service baselines; RabbitMQ permissions/routing/retry/DLQ tests; retention, key custody, rate limits, CORS, alerting, backup/restore, independent security review and browser E2E.
 - PR #7 remains draft and unmerged. No production service code, Flyway SQL, broker runtime configuration or frontend auth flow has been implemented.
+
+
+## 36. MVP-first Product/UX design direction — 6 December 2026
+
+- Product owner directed to start with MVP first and align the experience to the approved microservices architecture.
+- Added `docs/product/FinSight-MVP-PRODUCT-AND-UX-BLUEPRINT.md`, derived from the authoritative Product Architecture Blueprint v1.2.
+- The MVP preserves the approved initial categories (bank accounts, credit cards, mutual funds, stocks/ETFs) and required intelligence capabilities (advanced investment analytics, financial analytics/planning and AI). Manual uploads remain first; Account Aggregator is deferred. P0 microservices are preserved; P1 Notification/AA and P2 Asset & Liability remain sequenced later.
+- Clarified that microservices are backend ownership boundaries, not one-screen-per-service. UX is organised by user journeys and frontend feature areas, with Gateway APIs composing authorised service data.
+- Defined proposed navigation, service-to-capability map, page inventory, eight end-to-end journeys, Figma page structure, design waves, Angular feature organisation and vertical implementation slices.
+- This is a working MVP scope/design proposal derived from approved blueprint, not yet a product-owner-approved design freeze. No Figma file/prototype, UI implementation, backend service, endpoint or migration has been created by this work.
+- Next: product owner reviews/approves MVP page inventory and key scope questions; then create the Figma design file and foundations, followed by wave 1 high-fidelity designs and clickable prototype. Continue R-05–R-11 later when relevant to implementation gates, not as an unbounded pre-design exercise.
