@@ -332,3 +332,13 @@ The following are the only product-level questions to close before high-fidelity
 - Each summary must show its as-of date/period, source coverage and completeness. Missing or stale data must be disclosed; do not imply a complete financial picture when only some accounts or investments are connected/imported.
 - Provide clear drill-down paths from each summary to the relevant Accounts, Transactions, Investments, Planning or AI experience. AI-generated insights must remain grounded in validated Analytics/domain data and respect workspace/data permissions.
 - This approves the landing-page decision only. Detailed KPI definitions, ordering, empty/partial-data states, default period and responsive layout remain design decisions for Wave 0/Wave 1 review.
+
+
+## 12. Initial Figma workspace created — 6 December 2026
+
+- Created the Figma Design file: [FinSight — MVP Product & UX](https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R).
+- Figma Starter plan limits this file to three pages and one variable mode. The initial file therefore groups the agreed 13-page conceptual structure into three working pages: `00 — Product Map & Foundations`, `01 — Design Foundations & Components`, and `02 — MVP Screens`. This is a practical file-organization constraint, not a change to the product scope or design inventory.
+- Created a provisional Light token collection (14 color tokens and 8 spacing/radius tokens), DM Sans typography, and a reusable KPI Card component.
+- Created the first editable desktop Overview dashboard frame (1440 × 1000) with sidebar navigation, period/import actions, data-coverage banner, net-worth/cash-flow/investment/savings KPIs, cash-flow trend, portfolio allocation, financial insights and review queue.
+- Dashboard values are illustrative sample content, not real user data or validated product metrics. The palette and visual treatment remain provisional pending review. The chart wrapper height was corrected and the final screenshot visually confirms the chart is visible.
+- This is the first design concept, not the complete MVP prototype or responsive handoff. Remaining page designs and end-to-end prototype flows are not yet built.
