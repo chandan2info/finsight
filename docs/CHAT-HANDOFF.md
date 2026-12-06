@@ -540,3 +540,12 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Exchange write ACL alone is not claimed to enforce routing-key/event-type isolation; topic permissions or an equivalent broker-enforced boundary must be verified. Application principals must not manage topology. End-to-end signatures remain conditional on an untrusted broker/federation or an elevated threat model.
 - Updated R-03 in the pre-implementation review and gate matrix. R-03 remains pending product-owner and messaging/security owner review, selection/verification of RabbitMQ permissions/plugins, TLS/credential lifecycle, service-owner consumer validation and negative integration tests.
 - No RabbitMQ users, ACLs, TLS config, signatures or runtime consumers were implemented. Next: validate CI and obtain R-03 approval before proceeding to R-04.
+
+
+## 34. R-03 approved and R-04 inbox event conflict contract drafted — 6 December 2026
+
+- Product owner explicitly approved R-03 authenticated event producer trust model. The contract is `docs/architecture/EVENT-PRODUCER-AUTHENTICATION.md`; broker/messaging/security owner validation, actual RabbitMQ permissions/TLS and negative integration evidence remain open. No runtime broker configuration was implemented.
+- Added `docs/architecture/INBOX-EVENT-ID-CONFLICT-DETECTION.md` for R-04. It specifies versioned SHA-256 fingerprints over RFC 8785/JCS-canonicalized immutable event content, distinct handling for same-ID/same-content redelivery versus same-ID/different-content conflict, and a separate `inbox_event_conflicts` table so the original inbox row is never overwritten.
+- Updated R-03/R-04 in the pre-implementation review, added fingerprint/conflict columns and rules to the WP-04 DB contract, and updated the Phase 2 gate matrix.
+- R-04 is not yet approved. Pending product-owner and Identity/Workspace service-owner review; canonicalization library/version; legacy inbox migration/backfill strategy; PostgreSQL 17.12 concurrency/rollback/quarantine tests; alert and retention policy. No SQL, migrations, consumers or runtime handling were implemented.
+- PR #7 remains draft and unmerged. Next step is R-04 review/approval before moving to R-05.
