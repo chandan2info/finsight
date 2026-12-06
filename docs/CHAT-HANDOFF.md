@@ -604,3 +604,19 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - Updated MVP navigation, screens, user journeys, data-integrity rules, acceptance criteria, delivery slices and Figma design sequence. Existing Figma file and Overview concept remain a starting point; clickable end-to-end flows are not yet complete.
 - This is the Product A scope baseline for review, not evidence of implemented services or production functionality. No API contracts, database schemas, migrations, service code or PR merge were created by this update.
 - Next: consolidate the existing prototype around this smaller A scope, then design the onboarding → account → import → transaction review → Overview flow before starting additional feature screens.
+
+
+## 40. Product A activation and first-import clickable prototype — 6 December 2026
+
+- Continued from the Product A scope baseline and existing Figma file; no duplicate Figma file or extra page was created.
+- Updated the Overview and Product Map to reflect the tracker MVP: tracked accounts, cash flow, review queue, lightweight budgets and transparent illustrative sample data.
+- Completed editable desktop activation screens: sign-up, verify email, post-verification Personal workspace setup, workspace provisioning pending, workspace ready and sign-in.
+- Completed the first-data journey screens: add bank account/credit card, CSV/XLSX import preview/validation, transaction review and Overview.
+- Added optional last-four-digits and opening-balance fields to the first-account form. Full bank credentials, passwords and OTPs are never requested.
+- Added nine native Figma click-through interactions: sign-up → verify email → Personal workspace setup → provisioning → ready → sign-in → add account → import → transaction review → Overview.
+- Corrected the journey reference and import-review language. Imported rows are not treated as confirmed merely because upload succeeded; duplicates, transfers and uncategorised rows remain visible for user review. Only confirmed data should update financial summaries.
+- The prototype uses illustrative sample data and simulated click-through states. It does not implement authentication, email delivery, provisioning, file upload, parsing, API calls, database writes or financial calculations.
+- Existing Figma Starter three-page limit is preserved. Figma file: https://www.figma.com/design/HnLiAm3VAV1qnVsmISVT7R.
+- Remaining UX gates: visual/accessibility review, responsive tablet/mobile layouts, transaction list/detail/edit and import-history states, investment holdings and monthly budget screens, and explicit product-owner design approval.
+- Next approved work: complete responsive and transaction-review designs, then obtain design approval and freeze the affected API/data contracts. Do not start production financial-domain code or add an Import microservice without the required architecture decision.
+- Phase 2 Identity/Workspace implementation remains separately gated by service-owner reviews, R-05–R-11, security/operations evidence, migrations and executable tests. PR #7 remains draft and unmerged.
