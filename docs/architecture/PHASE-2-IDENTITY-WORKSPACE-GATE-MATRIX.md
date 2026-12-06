@@ -73,7 +73,8 @@ The architecture remains domain-oriented microservices. Identity and Workspace o
 - [ ] Finalize column types/nullability/check constraints/unique constraints and indexes after R-01, R-04, R-08, R-09 and R-11 are resolved.
 - [x] Draft the complete four-state Identity lifecycle matrix, tuple invariants, logical CHECK predicates and test scenarios in `IDENTITY-LIFECYCLE-STATE-MATRIX.md` (R-01).
 - [ ] Identity service owner inspects the real status enum/schema/baseline, maps each existing terminal status explicitly and approves final constraints/tests (R-01).
-- [ ] Finalize inbox/outbox event identity, producer trust, duplicate-content detection, routing, retry/quarantine and concurrency semantics (R-03–R-06).
+- [x] Draft R-03 event producer authentication/authorization contract in `EVENT-PRODUCER-AUTHENTICATION.md`; product-owner and messaging/security owner approval plus broker integration tests remain pending.
+- [ ] Finalize inbox/outbox duplicate-content detection, routing, retry/quarantine and concurrency semantics (R-04–R-06).
 - [ ] Approve retention and deletion rules for verification tokens, continuation tokens, inbox/outbox records and audit records.
 - [ ] Define migration ordering, clean-install path, upgrade path, rollback versus forward-fix policy and backup/restore test.
 - [ ] Prove service isolation using separate DB users and negative permission tests.
