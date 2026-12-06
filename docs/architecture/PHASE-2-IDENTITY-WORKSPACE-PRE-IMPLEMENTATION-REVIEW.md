@@ -72,18 +72,22 @@ The table describes concurrency-safe claims and replay but has no IN_PROGRESS st
 ### R-03 — Event producer identity cannot be trusted from the JSON envelope
 
 **Priority:** P1 — before implementation  
-**Area:** RabbitMQ trust / inbox validation / SEC-15
+**Area:** RabbitMQ trust / inbox validation / SEC-15  
+**Status:** Detailed trust contract drafted in `EVENT-PRODUCER-AUTHENTICATION.md`; product-owner and messaging/security owner review pending.
 
-The event envelope's `producer` field is data supplied by the publisher; it is not proof of the publisher's identity. A consumer must not authorize activation merely because the payload says it came from Workspace Service.
+The event envelope's `producer` field is data supplied by the publisher; it is not proof of the publisher's identity. A consumer must not authorize activation merely because the payload says it came from Workspace Service. Standard AMQP deliveries do not expose a cryptographically trustworthy identity of the original publisher's authenticated connection to the consumer.
 
-**Required refinement:**
+**Required refinement now specified:**
 
-- Authenticate broker connections with service-specific credentials and TLS according to the deployment trust model.
-- Restrict each service's exchange write and queue read permissions to the minimum required routes.
-- Bind the authenticated broker principal/connection context to the allowed producer identity and event types. Treat the envelope producer as a consistency assertion, not the trust root.
-- Document whether message signing or additional workload identity is required for the chosen deployment topology; do not assume an arbitrary forwarded HTTP identity header is sufficient.
+- Each deployable service receives unique broker credentials (or a uniquely mapped client certificate identity); TLS protects deployed broker connections.
+- Broker ACLs restrict service principals to their own exchanges and queues. Topic permissions or an equivalent broker-enforced routing boundary must restrict routing-key namespaces; exchange-level write permission alone is not event-type-level isolation.
+- Application principals cannot manage exchanges, queues, bindings, users or permissions. Platform-controlled IaC owns topology.
+- Consumers validate actual delivery exchange/routing key, event type/version/schema and envelope producer consistency. The envelope producer remains an assertion, never the authentication root.
+- The broker is the trust boundary for the initial deployment. End-to-end event signatures are conditional on an untrusted broker/federation or a threat model requiring protection from broker administrators; do not invent a signature field/algorithm without that review.
 
-**Acceptance evidence:** negative tests for a publisher without the required exchange permission, a service attempting to publish another service's event type, and a valid-looking envelope from an untrusted principal.
+**Acceptance evidence:** integration tests against the selected RabbitMQ 4.4.x configuration for cross-exchange publish denial, unauthorized routing-key denial, queue isolation, management-plane denial, TLS validation, forged envelope producer quarantine and no business mutation/activation.
+
+The exact RabbitMQ permission plugin/configuration, credential/certificate lifecycle, effective topology and service-owner validation remain pending. No broker security configuration is claimed implemented.
 
 ### R-04 — Duplicate event IDs with different content must be detected
 
