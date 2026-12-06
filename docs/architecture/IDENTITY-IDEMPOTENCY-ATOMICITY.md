@@ -1,6 +1,6 @@
 # Identity API Idempotency — Atomic Transaction Contract
 
-**Status:** R-02 refinement drafted; pending Identity service-owner review  
+**Status:** Product-owner approved logical transaction design (6 December 2026); Identity service-owner review and executable PostgreSQL tests pending  
 **Date:** 5 December 2026  
 **Applies to:** API-09, POST /api/v1/auth/register, POST /api/v1/auth/setup  
 **Persistence owner:** Identity Service / identity_db
@@ -144,14 +144,16 @@ A same-key/different-payload request returns 409 and changes nothing. A differen
 
 | Item | Owner | Status |
 |---|---|---|
-| Single-transaction claim + mutation + outbox + safe response | Product owner | Proposed refinement; approval pending |
+| Single-transaction claim + mutation + outbox + safe response | Product owner | Approved 6 December 2026 |
 | PostgreSQL unique-conflict waiting and snapshot behavior | Identity service owner | Pending implementation review and PostgreSQL tests |
 | Canonical request serialization and HMAC key rotation | Identity/security owner | Pending |
 | Expired-key reuse/response policy | Identity/API owner | Pending |
 | REGISTER notification handoff semantics | Notification + Identity owners | Separate R-10 dependency; not decided here |
 | Concurrency, rollback and lost-response test evidence | Identity service owner | Not implemented |
 
-**Exit condition for R-02:** product owner approves this atomic transaction contract; Identity service owner approves the PostgreSQL implementation strategy, canonical fingerprint definition, expiry behavior and executable concurrency/failure tests. This does not authorize production code or migrations by itself.
+**Product-owner decision:** Approved 6 December 2026. FinSight will use one short local Identity DB transaction for the idempotency claim, domain mutation, local outbox insert and safe response. Cross-service consistency remains Saga/Outbox/Inbox with independent local transactions; no global ACID/XA transaction is introduced.
+
+**Remaining exit conditions:** Identity service owner approves the PostgreSQL implementation strategy, canonical fingerprint definition, expiry behavior and executable concurrency/failure tests. This approval does not authorize production code or migrations by itself.
 
 ## 10. References
 
