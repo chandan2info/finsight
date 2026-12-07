@@ -1,42 +1,60 @@
 # FinSight
 
-Complete Financial Intelligence Platform — India first, expandable globally.
+FinSight is a complete financial intelligence platform. This repository is the approved monorepo source of truth.
 
-## Project status
+## Phase 1 foundation (product-owner accepted; PR #7 remains open draft)
 
-Stage 0 architecture and product blueprint approved. See `docs/architecture/FinSight_Product_Architecture_Blueprint.md` for the governing source of truth.
+### Prerequisites
+- Java 25
+- Node.js 24.15.0 and npm
+- Docker Engine / Docker Desktop with Compose
 
-The repository currently contains planning, architecture, API/event contracts and validation workflows. Production application services and frontend have not yet been implemented.
+### Local developer setup
 
-## Architecture baseline
+For the complete macOS setup, clean clone, environment configuration, PostgreSQL/RabbitMQ startup, backend verification, Angular build/test, and local frontend preview, follow the [Local Development Setup Guide](docs/LOCAL-DEVELOPMENT-SETUP.md).
 
-- Frontend: Angular
-- Backend: Java / Spring Boot
-- Build: Maven
-- Database: PostgreSQL
-- Messaging: RabbitMQ (initial broker candidate)
-- Deployment: managed Docker; Docker Compose for local development
-- API contracts: OpenAPI 3
+### Backend
+```sh
+./backend/mvnw -B -ntp -f backend/pom.xml verify
+```
 
-Technology patch versions and cross-library compatibility must be explicitly reviewed and locked before implementation scaffolding depends on them. See the technology compatibility assessment and the Phase-wise Development Execution Plan.
+The backend Maven project is currently a parent-only build: it centralizes the approved Java, Spring Boot, Spring Cloud and Maven plugin versions. No generic runtime application or placeholder business services are included. Independently deployable Spring Boot microservices will be added under `backend/services/` when their approved contracts and implementation scope enter development. Reusable technical modules belong under `backend/libraries/` and must not contain business ownership.
 
-## Governance
+### Frontend
+```sh
+cd frontend/finsight-web
+npm ci
+npm run build
+npm test
+```
 
-Read the architecture blueprint and relevant ADRs/contracts before every implementation task. Do not alter product scope, service boundaries, financial semantics, data ownership, API/event contracts, security decisions or milestone priorities without an explicit decision.
+### Local dependencies
+```sh
+cp .env.example .env
+# Replace the local-only placeholder passwords.
+docker compose -f infrastructure/compose.yaml up -d --wait
+docker compose -f infrastructure/compose.yaml ps
+```
 
-Use contract-first, phase-wise delivery. A capability may enter implementation only after its relevant contract entry gate is satisfied. Future-phase contracts can be finalised in parallel with the current phase; they must not be guessed in code.
+Stop services with `docker compose -f infrastructure/compose.yaml down`. To erase local data, use `down -v`.
 
-## Development roadmap
+### Scope guard
+Identity/Workspace business flows, financial APIs, production schemas, event topology, data ingestion, calculations, AI and cloud deployment remain outside this foundation change. They require their own approved contracts/design gates.
 
-The approved delivery sequencing and per-phase entry/exit criteria are maintained in:
+## Architecture and engineering references
 
-- `docs/architecture/PHASE-WISE-DEVELOPMENT-EXECUTION-PLAN.md`
+- [Local Development Setup Guide](docs/LOCAL-DEVELOPMENT-SETUP.md)
+- [Phase 1 foundation acceptance baseline](docs/architecture/PHASE-1-FOUNDATION-IMPLEMENTATION-BASELINE.md)
+- [Platform observability conventions](docs/architecture/PLATFORM-OBSERVABILITY-CONVENTIONS.md)
+- [Backend module and Java naming conventions](docs/architecture/BACKEND-MODULE-AND-JAVA-NAMING-CONVENTIONS.md)
+- [Project-wide backend and frontend coding standards](docs/engineering/ENGINEERING-CODING-STANDARDS.md)
+- [Phase 2 Identity/Workspace contract gate matrix](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-GATE-MATRIX.md)
+- [Phase 2 Identity/Workspace API contract review](docs/architecture/PHASE-2-IDENTITY-WORKSPACE-API-CONTRACT-REVIEW.md)
 
-The Phase-wise Development Execution Plan is approved and merged. Mandatory backend-contract and frontend-design gates apply phase by phase.
+### Backend developer guide
 
-Immediate next steps:
-1. Reconcile the canonical Library blueprint with GitHub v1.2.
-2. Close Phase 0: approve Phase 1 repository/build/CI conventions and foundation acceptance checklist (technology matrix is now locked).
-3. Prepare the Phase 1 foundation implementation scope and acceptance checklist.
-4. Finalise WP-04 detailed Identity/Workspace API/database contracts and UI/UX designs in parallel.
-5. Begin Identity/Workspace implementation only after Phase 1 acceptance and both Phase 2 readiness gates.
+See [backend README](backend/README.md) for the current Maven foundation state, target microservice layout and service documentation requirements.
+
+### Frontend foundation
+
+The Angular foundation includes a minimal router with a neutral home route and a not-found fallback. Product journeys and authentication/workspace flows remain gated by their approved contracts and UX designs. See [frontend README](frontend/finsight-web/README.md).

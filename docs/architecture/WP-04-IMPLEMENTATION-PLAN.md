@@ -1,10 +1,10 @@
 # WP-04 — Identity–Workspace Implementation Plan
 
-**Status:** Implementation design approved on 4 December 2026; detailed contracts, migrations and implementation remain to be completed and tested  
+**Status:** Implementation design approved on 4 December 2026; API-01–API-13, SEC-01–SEC-16 and DB-01–DB-10 product-owner approvals recorded; service-owner refinements, migrations and implementation remain gated  
 **Parent contract:** `docs/architecture/WP-04-IDENTITY-WORKSPACE-PROVISIONING-CONTRACT.md`  
 **Scope:** First-time Personal workspace provisioning after mandatory email verification
 
-This document translates the approved event lifecycle and six approved implementation decisions into the implementation plan. Detailed Identity/Workspace database contracts and ordered migration specifications are in `docs/architecture/WP-04-DATABASE-CONTRACTS.md`; they are proposals pending inspection of actual service modules and Flyway baselines.
+This document translates the approved event lifecycle and six approved implementation decisions into the implementation plan. The Identity/Workspace logical database baseline and ordered migration specifications are product-owner approved in `docs/architecture/WP-04-DATABASE-CONTRACTS.md`. They are not executable SQL; the service-owner refinements and actual service/Flyway baseline review remain open. See `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md`.
 
 ## 1. Service responsibilities and transaction boundaries
 
@@ -60,7 +60,7 @@ A redelivery must resolve to the same workspace and membership and must not crea
 
 ## 2. Persistence proposal
 
-The post-verification setup/status API proposal is versioned at `contracts/openapi/identity-wp04-setup.yaml`. It defines `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/setup`, and `GET /api/v1/auth/setup-status`; verification returns a proposed opaque continuation token, while its exact TTL and delivery security remain open for review. Polling is 2s, then 5s, then 10s, stopping after 2 minutes.
+The post-verification setup/status API proposal is versioned at `contracts/openapi/identity-wp04-setup.yaml`. It defines `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/setup`, and `GET /api/v1/auth/setup-status`; verification returns an opaque setup-continuation token with the approved 24-hour lifetime and hash-only persistence. Exact browser transport/recovery details and the notification/email delivery integration remain subject to the pre-implementation and security reviews. Polling is 2s, then 5s, then 10s, stopping after 2 minutes.
 
 The following are logical table contracts, not final SQL migrations. Use UUID primary keys, UTC timestamps, explicit status columns, optimistic versioning where mutable aggregates require it, and service-local foreign keys only.
 
@@ -213,3 +213,8 @@ The event payloads intentionally do not contain email address or financial data.
 - No automatic deletion of a successfully created workspace solely because acknowledgement delivery is delayed.
 - No account/financial data access as part of setup-pending state.
 - No assumption that Account/Analytics consumers must complete before Identity activation.
+
+
+## 5. Pre-implementation review status — 5 December 2026
+
+The product-owner-approved logical database baseline has been reviewed for architecture consistency. Findings and required refinements are recorded in `docs/architecture/PHASE-2-IDENTITY-WORKSPACE-PRE-IMPLEMENTATION-REVIEW.md`. This repository review is not service-owner sign-off. Resolve the P1 findings and obtain accountable Identity, Workspace, Notification, messaging/platform, security and data/operations reviews before creating service modules, executable migrations or production endpoints.
