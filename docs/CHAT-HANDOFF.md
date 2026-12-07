@@ -635,3 +635,16 @@ Complete the remaining Phase 1 acceptance evidence and reconcile the canonical C
 - No production code, API, migration or service implementation was started. No Import microservice was added.
 - Next: refine mobile import/review into readable stacked rows or intentional horizontal scrolling; check account form and action placement; create responsive Overview/Accounts/Transactions views; then request product-owner design approval before freezing UI/API/data contracts.
 - Phase 2 Identity/Workspace gates remain unchanged. PR #7 remains draft and unmerged.
+
+
+## 42. Mobile import and transaction-review refinement — 7 December 2026
+
+- Rebuilt the mobile import and review content in the existing Figma mobile frames as editable single-column card layouts. Compressed desktop table columns were replaced with preview/transaction cards that keep date, description, category/status and amount readable in a vertical sequence.
+- Import frame: selected file and account context, four sample preview cards, validation/attention summary, integrity copy and Continue to review action. Measured content fits inside the 390 × 1100 frame.
+- Review frame: import summary, three instances of a reusable Mobile / Transaction review card component for ready rows, highlighted possible-transfer and uncategorised review cards, integrity guidance and Confirm reviewed transactions action.
+- New editable text uses DM Sans. The repeated ordinary transaction card is componentized and reused rather than duplicated as unrelated visual structures.
+- Review content extends beyond the 1100px frame; the confirmation action is below the initial viewport and requires scrolling. Sticky/fixed action behaviour has not been established and must be reviewed. No claim of final mobile usability is made.
+- Duplicate integrity guidance is present, but a dedicated duplicate-candidate row and explicit resolution controls were not completed. The exact compare/keep-both/mark-duplicate interaction remains open.
+- Figma Starter MCP call limits stopped the final targeted layout pass; screenshot-based visual QA was also unavailable. The last attempted duplicate-card insertion failed before creating that card; prior successful mobile card-layout edits remain in place.
+- No production code, API, migration, microservice or contract was changed. The responsive Figma screens remain design drafts pending visual review and product-owner approval.
+- Next: finish duplicate candidate and resolution affordances, validate review scrolling and confirmation action discoverability, inspect typography/touch targets, then design responsive Overview, Accounts and Transactions. Preserve the API/data implementation gates.
