@@ -377,3 +377,15 @@ This scope blueprint is a product/UX planning baseline. It does not by itself ap
 - Visual screenshot validation was not available in this pass. Text wrapping, table readability, long-content scrolling, touch-target sizing, safe-area behaviour and fixed-action placement remain visual QA items; do not treat these variants as implementation-ready.
 - Responsive duplicates do not yet have prototype interactions wired; the ten approved desktop click-through links remain unchanged.
 - Next: visually refine mobile import and review tables into stacked transaction cards or controlled horizontal scrolling; verify account-form and long-screen action placement; then apply responsive rules to Overview, Accounts and Transactions. Obtain product-owner approval before freezing responsive UI contracts or beginning implementation.
+
+
+## 18. Mobile import and transaction-review refinement — 7 December 2026
+
+- Rebuilt the mobile CSV/XLSX import and transaction-review content as editable, vertically stacked cards instead of compressed desktop-style tables.
+- Import screen now presents the selected file, account context, individual preview rows (date, description, type/amount), validation checks and the attention count in a single-column reading order. The Continue action follows the validation explanation; the content measures within the 390 × 1100 frame.
+- Review screen now presents an import summary, reusable transaction-card component instances for ready rows, a separately highlighted possible-transfer review card, an uncategorised-transaction review card and explicit integrity guidance. A Confirm reviewed transactions action is placed after the review content.
+- Reusable mobile transaction card component created and instantiated for three ordinary sample rows. All new text uses DM Sans; the frame content remains editable.
+- Review content is longer than the 1100px frame and requires vertical scrolling to reach the confirmation action. This is intentional content flow, but scroll behaviour and action discoverability still require visual/prototype QA. The current pass did not establish a sticky bottom action.
+- Duplicate handling is explained in the integrity guidance, but a dedicated duplicate-candidate card and explicit duplicate-resolution controls remain unfinished. The design still needs a concrete compare/keep-both/mark-duplicate interaction decision before implementation.
+- Screenshot validation was unavailable, and the Figma Starter MCP call limit prevented the final duplicate-card/layout pass. These screens are an improved editable design draft, not final approved responsive specs.
+- Next: complete a concrete duplicate-candidate example and resolution affordances; validate the full mobile scroll and confirmation action; inspect text wrapping and touch targets; then create responsive Overview, Accounts and Transactions designs. Product-owner approval remains required before contract freeze or implementation.
